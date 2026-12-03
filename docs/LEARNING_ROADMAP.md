@@ -6,7 +6,7 @@
 
 Lộ trình gồm **23 video cốt lõi và 2 video bổ sung**, được chọn theo nhu cầu của project. Thứ tự, bài thực hành và tiêu chí chuyển chặng dưới đây là đề xuất học tập, không phải giáo trình chính thức của tác giả. Đây là lựa chọn dựa trên danh mục video đã kiểm tra, không phải đánh giá toàn bộ nội dung từng video.
 
-Học song song với [PLAN và SPECS của project](README.md). Không cần xem hết rồi mới bắt đầu mô phỏng; mỗi chặng cần tạo ra kết quả nhỏ có thể kiểm tra. Chưa chốt lịch theo tuần vì thời gian học thực tế và deadline chưa được xác nhận.
+Học song song với [PLAN](design/PLAN_OTFS_DE2_115.md) và [SPECS](design/OTFS_FPGA_SPEC_v0.3.md) của project. Không cần xem hết rồi mới bắt đầu mô phỏng; mỗi chặng cần tạo ra kết quả nhỏ có thể kiểm tra. Chưa chốt lịch theo tuần vì thời gian học thực tế và deadline chưa được xác nhận.
 
 ```mermaid
 flowchart TB
@@ -30,7 +30,7 @@ Mục tiêu: hiểu FPGA xử lý những con số gì và USRP đưa chúng ra 
 | ☐ | 5 | [What is a Baseband Equivalent Signal in Communications?](https://youtu.be/etZARaMNN2s) | Vì sao mô hình băng gốc biểu diễn được tín hiệu vô tuyến? |
 | ☐ | 6 | [How are Complex Baseband Digital Signals Transmitted?](https://youtu.be/0lkRJgnywkg) | Các mẫu I/Q được đưa ra đường truyền ra sao? |
 
-**Thực hành:** ánh xạ `00 01 11 10` thành bốn điểm QPSK bằng Python/MATLAB, vẽ constellation rồi giải ánh xạ về bit. Dùng đúng bảng mapping trong README.
+**Thực hành:** ánh xạ `00 01 11 10` thành bốn điểm QPSK bằng Python/MATLAB, vẽ constellation rồi giải ánh xạ về bit. Dùng đúng bảng mapping trong [PLAN mục 3](design/PLAN_OTFS_DE2_115.md).
 
 **Tiêu chí chuyển chặng:** phân biệt bit, symbol và sample; giải thích được vì sao I/Q 16+16 bit không đồng nghĩa một mẫu mang 32 bit thông tin người dùng.
 
@@ -126,7 +126,7 @@ Lưới thời gian–tần số
 Mẫu tín hiệu theo thời gian
 ```
 
-**Thực hành:** dùng lưới 16 × 8, viết TX/RX floating-point cho kênh lý tưởng. In kích thước mảng, tên trục và thứ tự serialize tại từng bước. Dùng quy ước README để tránh nhầm chỉ số giữa các tài liệu.
+**Thực hành:** dùng lưới 16 × 8, viết TX/RX floating-point cho kênh lý tưởng. In kích thước mảng, tên trục và thứ tự serialize tại từng bước. Dùng quy ước [PLAN mục 3](design/PLAN_OTFS_DE2_115.md) để tránh nhầm chỉ số giữa các tài liệu.
 
 **Tiêu chí trước khi viết RTL OTFS:**
 
@@ -135,7 +135,7 @@ Mẫu tín hiệu theo thời gian
 - [ ] Biết thứ tự đọc ma trận thành mẫu thời gian.
 - [ ] Khôi phục đúng bit ở kênh lý tưởng.
 - [ ] Ghép được từng khối model với sơ đồ bài báo.
-- [ ] Hiểu điều kiện áp dụng đường full và đường reduced trong README.
+- [ ] Hiểu điều kiện áp dụng đường full và đường reduced trong [PLAN mục 4.1](design/PLAN_OTFS_DE2_115.md).
 
 Có thể xem video này sớm một lượt để hình dung mục tiêu, rồi học kỹ lại sau chặng OFDM.
 
@@ -201,7 +201,7 @@ Bài kiểm tra tôi sẽ làm:
 
 - [ ] Xem video 1–3.
 - [ ] Vẽ đường đi bit → symbol → tín hiệu → symbol → bit.
-- [ ] Làm bảng QPSK bốn điểm theo README.
+- [ ] Làm bảng QPSK bốn điểm theo [PLAN mục 3](design/PLAN_OTFS_DE2_115.md).
 - [ ] Ánh xạ và giải ánh xạ chuỗi `00 01 11 10` bằng Python/MATLAB.
 - [ ] Tự trả lời: “Từ hai bit 01, tôi tạo ra I/Q nào, và receiver quyết định lại hai bit đó bằng cách nào?”
 

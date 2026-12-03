@@ -1,0 +1,15 @@
+# Quartus
+fpga/**/db/
+fpga/**/incremental_db/
+fpga/**/output_files/
+fpga/**/simulation/
+*.qws
+# Questa
+tb/**/work/
+transcript
+*.wlf
+# Python
+__pycache__/
+.pytest_cache/
+# Dữ liệu lớn của các lần chạy
+runs/**/*.iq

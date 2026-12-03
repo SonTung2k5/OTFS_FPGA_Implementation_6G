@@ -4,7 +4,7 @@
 
 **Nhóm:** [Tên nhóm] · **Thành viên:** [Họ tên, MSSV của TV1–TV4] · **Môn học:** [Tên môn học].
 
-Đề xuất chọn một nguyên mẫu chạy theo từng frame: FPGA thực hiện cả TX và RX, PC A điều khiển và chuyển dữ liệu, PC B mô phỏng kênh. Demo trình bày được đường đi của mẫu I/Q, vai trò của từng thiết bị và số lỗi bit do FPGA đếm. **P0 qua hai PC là sản phẩm tối thiểu đề xuất. Detector và tự ước lượng kênh trên P0 là mục tiêu kỹ thuật đầy đủ. P2 là mục tiêu mở rộng có điều kiện.** [Plan kỹ thuật DE2-115 và hai PC, mục 1–7](PLAN_OTFS_DE2_115_2PC.md)
+Đề xuất chọn một nguyên mẫu chạy theo từng frame: FPGA thực hiện cả TX và RX, PC A điều khiển và chuyển dữ liệu, PC B mô phỏng kênh. Demo trình bày được đường đi của mẫu I/Q, vai trò của từng thiết bị và số lỗi bit do FPGA đếm. **P0 qua hai PC là sản phẩm tối thiểu đề xuất. Detector và tự ước lượng kênh trên P0 là mục tiêu kỹ thuật đầy đủ. P2 là mục tiêu mở rộng có điều kiện.** [Plan kỹ thuật DE2-115 và hai PC, mục 1–7](../design/PLAN_OTFS_DE2_115.md)
 
 ## 1. Phạm vi và cách đọc survey
 
@@ -85,7 +85,7 @@ Các cải tiến dưới đây là nội dung nhóm đề xuất thực hiện 
 | TCP/LAN cổng 51020 theo plan | **PC A → PC B:** JSON cấu hình + I/Q TX. **PC B → PC A:** JSON kết quả + I/Q RX cùng `frame_id`. | PC B áp kênh số lên mẫu miền thời gian, lượng tử hóa và trả kết quả. PC A kiểm ID và kích thước trước khi ghi FPGA. |
 | Bên trong DE2-115 | PRBS → QPSK → OTFS TX → RAM TX. RAM RX → đồng bộ/bỏ CP → OTFS RX → quyết định ký hiệu → bit và bộ đếm. | FPGA giữ bit tham chiếu theo frame. PC A đọc bộ đếm và tổng hợp BER. |
 
-UART dùng `COBS(header || payload || crc32_le) || 0x00`. TCP dùng `meta_len:u32be || JSON UTF-8 || iq_bytes`. Mỗi mẫu I/Q có hai số signed 16 bit với 14 bit phần lẻ, little-endian, tổng 4 byte. FPGA xử lý một frame tại một thời điểm. [Plan, mục 2–3 và 6](PLAN_OTFS_DE2_115_2PC.md)
+UART dùng `COBS(header || payload || crc32_le) || 0x00`. TCP dùng `meta_len:u32be || JSON UTF-8 || iq_bytes`. Mỗi mẫu I/Q có hai số signed 16 bit với 14 bit phần lẻ, little-endian, tổng 4 byte. FPGA xử lý một frame tại một thời điểm. [Plan, mục 2–3 và 6](../design/PLAN_OTFS_DE2_115.md)
 
 ### 6.2. Yêu cầu chức năng
 
@@ -110,7 +110,7 @@ UART dùng `COBS(header || payload || crc32_le) || 0x00`. TCP dùng `meta_len:u3
 | N6 | Tái lập | Lưu profile, seed, SNR, tap, `frame_id`, phiên bản code/bitstream, trạng thái và bộ đếm. Công bố BER bằng tổng lỗi chia tổng bit hợp lệ. Đếm riêng frame lỗi transport hoặc sync/CSI/CG. Nếu không có bit hợp lệ, hiển thị **Không có dữ liệu** cho BER. |
 | N7 | Dễ hiểu khi trình bày | Từ màn hình demo, người xem xác định được ai sinh bit, ai mô phỏng kênh, ai khôi phục bit, đường JTAG và hai đường dữ liệu. Một frame có thể đối chiếu từ màn hình tới CSV/JSON bằng ID. |
 
-**Giới hạn đo:** 115200 baud với 8N1 cho tối đa 11.520 byte/s trước overhead. P2 bật training cần chuyển qua UART 69.760 byte I/Q hai chiều, tương đương **tối thiểu khoảng 6,06 s/frame** chỉ cho payload. **2 MS/s** là tốc độ mẫu của mô hình kênh. Vì vậy lấy P0 làm ca demo chính và lấy số chu kỳ FPGA trực tiếp từ bộ đếm trên board. [Plan, mục 1 và 7](PLAN_OTFS_DE2_115_2PC.md)
+**Giới hạn đo:** 115200 baud với 8N1 cho tối đa 11.520 byte/s trước overhead. P2 bật training cần chuyển qua UART 69.760 byte I/Q hai chiều, tương đương **tối thiểu khoảng 6,06 s/frame** chỉ cho payload. **2 MS/s** là tốc độ mẫu của mô hình kênh. Vì vậy lấy P0 làm ca demo chính và lấy số chu kỳ FPGA trực tiếp từ bộ đếm trên board. [Plan, mục 1 và 7](../design/PLAN_OTFS_DE2_115.md)
 
 ### 6.4. Non-specs — ngoài phạm vi cam kết
 
