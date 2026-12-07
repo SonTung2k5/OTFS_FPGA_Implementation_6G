@@ -6,6 +6,8 @@ Bắt đầu từ:
 
 - [Đặc tả](docs/design/OTFS_FPGA_SPEC_v0.3.md): port, định dạng dữ liệu và hành vi từng khối.
 - [Kế hoạch](docs/design/PLAN_OTFS_DE2_115.md): giao thức, fixture và checklist G0–G7.
+- [Tài liệu kiến trúc & Hướng dẫn](docs/guide/00_muc_luc.md): tổng hợp từng phần kiến trúc và sơ đồ trong [`figures/`](figures/).
+- [Phân chia dự án](docs/guide/09_phan_chia_du_an.md) & [Phân chia công việc, checkpoint và lịch trình](docs/guide/10_phan_chia_cong_viec.md): phân công nhóm, 4 điểm đồng bộ và lịch trình G0–G7.
 - [Báo cáo survey](docs/reports/BAO_CAO_SURVEY_CHON_DE_TAI_OTFS.md), [lộ trình học](docs/LEARNING_ROADMAP.md), [bài báo tham khảo](docs/references/).
 
 | Thư mục | Nội dung |
