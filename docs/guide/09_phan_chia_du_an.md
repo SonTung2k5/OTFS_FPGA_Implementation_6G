@@ -1,6 +1,8 @@
-﻿| **Mốc** | **Tên mốc** | **Nội dung xây dựng** | **Điều kiện qua mốc** |
+﻿# Phân chia dự án
+
+| **Mốc** | **Tên mốc** | **Nội dung xây dựng** | **Điều kiện qua mốc** |
 | :---: | :---: | :---: | :---: |
-| **G0** | **Khởi động Board & UART** | Quartus QSF/SDC (50 MHz), nháy LED, `uart_rx/tx`, `byte_fifo`, `cobs_codec`, `crc32`, `packet_endpoint` + `HELLO` | Programmer nhận FPGA; LED chạy; test UART `00 FF 55 AA` không sai; `HELLO` trả đúng P0 `(0, 0, 16, 8, 2, 2000000)` |
+| **G0** | **Khởi động Board & UART** | Quartus QSF/SDC (50 MHz), nháy LED, `uart_rx/tx`, `byte_fifo`, `cobs_codec`, `crc32`, `packet_endpoint`, `reset_sync`, `frame_ctrl` tối thiểu (`HELLO`, `GET_STATUS`), `host/{protocol,serial_link}.py`, `tests/test_g0_protocol.py` | Programmer nhận FPGA; LED chạy; test UART `00 FF 55 AA` không sai; `HELLO` trả đúng P0 `(0, 0, 16, 8, 2, 2000000)` |
 | **G1** | **Mô hình chuẩn Float (Python)** | `configs/{p0,p2,channel_cases}.json`, `model/{config,prbs,iq,otfs,channel,make_vectors}.py`, `tests/test_g1_model.py` | Sai số RMS giữa OTFS đầy đủ và rút gọn `≤ 1e-10`; kênh identity khôi phục 100% bit ở P0 (256 b) & P2 (8.192 b); xuất vector + manifest |
 | **G2** | **Fixed-Point & TX RTL** | `model/fixed.py`, `otfs_core` (TX), `frame_ram`, `dd_addr`, `fft_row_core`, `fft_arbiter`, `iq_quant`, `prbs32`, `qpsk_mapper`, `otfs_tx`, `cp_insert`, `tb/g2.do` | TX RTL P0 khớp `model/fixed.py` **từng mẫu một** (144 mẫu), kể cả khi bị stall (`valid && !ready`) và reset giữa burst |
 | **G3** | **RX Bypass & Loopback nội bộ** | `cp_remove`, `otfs_rx`, `qpsk_demapper`, `ber_counter`, `perf_counters`, `loopback_selftest`, `tb/g3.do` | Mô phỏng: identity = `(256, 0)`, `inject_err` = `(256, 1)`; self-test trên board chạy **≥ 10⁶ bit** (≥ 3.907 frame P0) với **0 lỗi** |
@@ -9,26 +11,9 @@
 | **G6** | **R2 Tự đồng bộ & CSI FPGA** | `model/estimator.py`, `training_gen`, `frame_sync`, `channel_estimator`, `tests/test_g6_estimator.py`, `tb/g6.do` | Tìm đúng `sync_offset` (`0, 8, 16`) và độ trễ tap trên ca sạch; R2 chạy **không** dùng `SET_CSI`; training lỗi → `SYNC_FAIL` / `BAD_ARG` |
 | **G7** | **Mở rộng P2 & Báo cáo cuối** | Build `configs/p2.json` trong `fpga/de2_115/`, chạy regression toàn bộ + báo cáo Quartus fit/timing 50 MHz & log board cho P2 (`128 × 32`) | Đạt post-fit 50 MHz + log board cho P2 (mở rộng có điều kiện; nếu P2 chưa fit/chưa đạt timing thì P0 vẫn nghiệm thu được kèm báo cáo nguyên nhân) |
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 ### **1. Board & Điều khiển (`rtl/board/`, `fpga/de2_115/`)**
+
+**Phụ trách:** Thành (RTL) · Tùng (Quartus)
 
 | **Module / File** | **Vai trò** | **Mốc** |
 | :---: | :---: | :---: |
@@ -42,6 +27,8 @@
 
 ### **2. Tầng truyền tải UART (`rtl/transport/`)**
 
+**Phụ trách:** Thành
+
 | **Module / File** | **Vai trò** | **Mốc** |
 | :---: | :---: | :---: |
 | `uart_rx.v`, `uart_tx.v` | Giao tiếp nối tiếp 8N1 (`115200 baud`, `DIV=434`), đồng bộ 2-FF và lấy mẫu giữa bit | G0 |
@@ -53,6 +40,8 @@
 ---
 
 ### **3. DSP & Bộ nhớ dùng chung (`rtl/common/`)**
+
+**Phụ trách:** Khôi
 
 | **Module / File** | **Vai trò** | **Mốc** |
 | :---: | :---: | :---: |
@@ -66,6 +55,8 @@
 ---
 
 ### **4. Đường dữ liệu TX & RX (`rtl/tx/`, `rtl/rx/`)**
+
+**Phụ trách:** Khôi
 
 | **Đường** | **Module / File** | **Vai trò** | **Mốc** |
 | :---: | :---: | :---: | :---: |
@@ -81,6 +72,8 @@
 
 ### **5. Mô hình chuẩn Python, Host PC & Kiểm chứng (`configs/`, `model/`, `host/`, `tb/`, `tests/`)**
 
+**Phụ trách:** Huy (`configs/`, `model/`) · Tùng (`host/`) · testbench theo khối: người viết khối
+
 | **Thư mục** | **Các file** | **Vai trò** | **Mốc** |
 | :---: | :---: | :---: | :---: |
 | `configs/` | `p0.json`, `p2.json`, `channel_cases.json` | Tham số profile P0/P2 và 5 kịch bản kênh chuẩn | G1 |
@@ -88,39 +81,3 @@
 | `model/` | `fixed.py`, `make_vectors.py`, `detector.py`, `estimator.py` | Reference fixed-point khớp bit với RTL, sinh vector/manifest cho Questa, mô hình CG & estimator | G2, G5–G6 |
 | `host/` | `protocol.py`, `serial_link.py`, `bridge.py`, `report.py` | Codec COBS/CRC32, driver COM, điều phối chạy frame + kênh cục bộ, xuất báo cáo CSV/JSON | G0, G4 |
 | `tb/`, `tests/` | `tb/g0.do`..`g6.do`, `tests/test_g*.py` | Testbench RTL trên Questa và bộ test Python bằng pytest | G0–G7 |
-
-
-
-
-
-Tóm tắt nhanh **5 nhóm module** của dự án, mỗi nhóm 2–3 ý chính:
-
-### **1. Board & Điều khiển (`rtl/board/`, `fpga/de2_115/`)**
-
-- Nối chân vật lý DE2-115 (`50 MHz`, `KEY[0/1]`, `UART`, 27 LED) và đồng bộ reset (`reset_sync`).
-- Điều phối vòng đời từng frame (`IDLE → DONE`) qua `frame_ctrl` để TX và RX không bao giờ chạy chồng lên nhau.
-- Cung cấp chế độ tự kiểm tra G3 (`loopback_selftest`, ≥ 10⁶ bit không cần UART) và file cấu hình Quartus (QSF/SDC).
-
-### **2. Tầng truyền tải UART (`rtl/transport/`)**
-
-- Đổi bit nối tiếp ↔ byte ở `115200 8N1` (`uart_rx/tx`) kèm bộ đệm `byte_fifo` 1.024 byte hai chiều.
-- Đóng/mở khung bằng **COBS** (dùng `0x00` làm dấu kết thúc) và kiểm tra toàn vẹn bằng **CRC32**.
-- `packet_endpoint` lọc bỏ mọi gói lỗi/timeout trước khi chuyển lệnh hợp lệ cho `frame_ctrl`.
-
-### **3. DSP & Bộ nhớ dùng chung (`rtl/common/`)**
-
-- `otfs_core` gom toàn bộ lõi xử lý tín hiệu sau một giao diện gọn duy nhất.
-- Dùng chung **1 lõi `fft_row_core`** (`fft_arbiter`) và **`grid_ram`** (`frame_ram`) cho cả TX, RX và CG để tiết kiệm tài nguyên FPGA.
-- Chứa các khối số học nền: lượng tử hóa `iq_quant` (`iq24 → iq16`), tính địa chỉ `dd_addr`, và bộ tính toán cho CG (`complex_mac`, `vec_alu`, `fixed_div`).
-
-### **4. Đường dữ liệu TX & RX (`rtl/tx/`, `rtl/rx/`)**
-
-- **TX:** Sinh bit `prbs32` (lưu `ref_bit_ram`) → `qpsk_mapper` → IFFT hàng `otfs_tx` → chèn CP `cp_insert` (+ `training_gen` ở R2).
-- **RX (R0):** Bỏ CP `cp_remove` → FFT hàng `otfs_rx` → `qpsk_demapper` → so sánh đếm lỗi `ber_counter` và chu kỳ `perf_counters`.
-- **RX (R1/R2):** Thêm cân bằng LMMSE-CG không lưu ma trận (`cg_solver`, `chan_apply`/`chan_adjoint`, `tap_ram`) và tự đồng bộ/ước lượng kênh (`frame_sync`, `channel_estimator`).
-
-### **5. Mô hình chuẩn Python, Host PC & Kiểm chứng (`configs/`, `model/`, `host/`, `tb/`, `tests/`)**
-
-- `model/` + `configs/`: Mô hình chuẩn float64 & fixed-point, bộ mô phỏng kênh cục bộ (`Fs = 2 MS/s`), và công cụ sinh vector test cho Verilog.
-- `host/`: Chương trình PC (`bridge.py`, `protocol.py`, `serial_link.py`, `report.py`) điều khiển board qua COM, chạy kênh và xuất log CSV/JSON.
-- `tb/` + `tests/`: Testbench Questa (`g0.do`–`g6.do`) và bộ test `pytest` kiểm chứng từng mốc `G0`–`G7`.

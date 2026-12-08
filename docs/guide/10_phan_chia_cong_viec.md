@@ -1,4 +1,13 @@
-﻿## **Mốc G0 — Khởi động Board & Giao tiếp UART**
+﻿# Phân chia công việc, checkpoint và lịch trình
+
+## **Hai cặp làm việc**
+
+Hai cặp chỉ trao đổi tại **bàn giao / checkpoint**. Ranh giới là **port của `otfs_core`** (spec mục 8.5).
+
+- **Khôi + Huy:** mọi thứ bên trong `otfs_core` và các mô hình Python. Không có Questa/Quartus/board: Khôi mô phỏng bằng **Icarus Verilog**, testbench viết bằng Verilog thuần để Questa chạy lại được.
+- **Thành + Tùng:** board, điều khiển, UART, chương trình PC, Questa, Quartus và lab.
+
+## **Mốc G0 — Khởi động Board & Giao tiếp UART**
 
 #### **1. Mục tiêu**
 
@@ -10,16 +19,18 @@ Chứng minh bo mạch DE2-115 thật, bộ công cụ Quartus/Questa, clock 50 
 - **Board RTL (`rtl/board/`):** `de2_115_top.v`, `reset_sync.v`, `frame_ctrl.v` bản tối thiểu (chỉ hỗ trợ `HELLO` + `GET_STATUS`, `caps = 0`).
 - **Transport RTL (`rtl/transport/`):** `uart_rx.v`, `uart_tx.v`, `byte_fifo.v`, `cobs_codec.v` (`cobs_dec`, `cobs_enc`), `crc32.v`, `packet_endpoint.v`.
 - **Host Python (`host/`):** `protocol.py` (COBS + CRC32 + header `<BBHIHH`), `serial_link.py` (`SerialLink.transact`).
+- **Test Python (`tests/`):** `tests/test_g0_protocol.py`.
 - **Kiểm chứng (`tb/`):** `tb/g0.do` (script Questa compile + chạy test; trả mã thoát khác 0 nếu fail).
 
 #### **3. Phân công nhóm cho G0**
 
 - **Thành (Trọn gói RTL + Mô phỏng G0):** Tự viết toàn bộ khối Verilog của G0 (`de2_115_top`, `reset_sync`, `uart_rx/tx`, `byte_fifo`, `cobs_codec`, `crc32`, `packet_endpoint`, `frame_ctrl` tối thiểu) **kèm** `tb/g0.do` để tự chạy mô phỏng và sửa lỗi UART/COBS/CRC ngay, không phải chờ ai.
-- **Tùng (Quartus + Nạp & Test trên Lab):** Dựng project `fpga/de2_115/` (QSF/SDC), biên dịch & nạp `.sof` lên bo DE2-115 tại lab, xác nhận **nháy LED → UART echo → `HELLO`** qua cổng COM thật, rồi ghi lại part/revision board và phiên bản Quartus/Questa.
+- **Tùng (Code PC + Quartus + Nạp & Test trên Lab):** Viết `host/protocol.py`, `host/serial_link.py`, `tests/test_g0_protocol.py`; dựng project `fpga/de2_115/` (QSF/SDC), biên dịch & nạp `.sof` lên bo DE2-115 tại lab, xác nhận **nháy LED → UART echo → `HELLO`** qua cổng COM thật, rồi ghi lại part/revision board và phiên bản Quartus/Questa.
 - *(Khôi + Huy không vướng vào G0 mà chạy song song* ***G1*** *luôn — không gây nghẽn giao tiếp.)*
 
 #### ***4. Điều kiện qua mốc (Bằng chứng bắt buộc)***
 
+- `python -m pytest -q tests/test_g0_protocol.py` pass.
 - ***Mô phỏng (******`vsim -c -do tb/g0.do`******):*** *Qua chuỗi* *`00 FF 55 AA`**, byte liền nhau, burst vượt biên FIFO, lỗi stop bit (**`frame_err`**) và* *`HELLO → (0, 0, 16, 8, 2, 2000000)`**.*
 - ***Board thật:*** *Quartus Programmer nhận đúng FPGA (**`SW19 = RUN`**);* *`LEDG[0]`* *nhấp nháy 1 Hz;* *`PC ↔ DE2-115`* *qua* ***cáp USB–RS-232 DB9 thật*** *(**`115200 8N1`**, tắt flow control) chạy thông echo và* *`HELLO`* *không sai byte nào.*
 
@@ -43,8 +54,8 @@ Xây dựng mô hình chuẩn float64 bằng Python cho **P0 và P2**, chứng m
 
 #### **3. Phân công gọn nhẹ (Chỉ 2 người phụ trách)**
 
-- **Khôi (Trọn gói Code + Test G1):** Tự viết toàn bộ `configs/`, `model/*.py`, `make_vectors.py` và `tests/test_g1_model.py`; chạy `pytest` và xuất vector P0/P2 + `manifest.json`.
-- **Huy (Kiểm tra Toán & Hợp đồng DSP):** Soát lại công thức toán và quy ước — thứ tự trục (`Xdd[m,k]`), biến đổi unitary (`norm="ortho"`), thứ tự CP theo cột, cách đo `Psignal` / pha Doppler — và xác nhận kết quả đối chiếu `full vs. reduced`.
+- **Huy (Model + Test G1):** Viết toàn bộ `configs/`, `model/{config,prbs,iq,otfs,channel,make_vectors}.py`, `tests/test_g1_model.py`; chạy `pytest` và xuất vector P0/P2 + `manifest.json`.
+- **Khôi (Review + chuẩn bị G2):** Soát toán và quy ước (thứ tự trục `Xdd[m,k]`, unitary `norm="ortho"`, CP theo cột, đối chiếu `full vs. reduced`) và bắt đầu sớm `fft_row_core.v`.
 - *(Thành + Tùng tập trung 100% cho* ***G0*** *song song.)*
 
 #### **4. Điều kiện qua mốc (Bằng chứng bắt buộc)**
@@ -68,16 +79,17 @@ Khóa chính xác độ rộng bit, hệ số scale FFT, quy tắc làm tròn v�
 - **Python (`model/`):** `fixed.py` (`fixed_tx`, khóa `iq24` W24 F18, bảng twiddle W18 F16, scale FFT, `iq_quant` làm tròn half-even + bão hòa); mở rộng `make_vectors.py` để xuất vector fixed theo từng stage.
 - **RTL dùng chung (`rtl/common/`):** `otfs_core.v` (phần TX), `frame_ram.v`, `dd_addr.v`, `fft_row_core.v`, `fft_arbiter.v`, `iq_quant.v`.
 - **TX RTL (`rtl/tx/`):** `prbs32.v`, `qpsk_mapper.v`, `otfs_tx.v`, `cp_insert.v`.
-- **Kiểm chứng (`tb/`):** `tb/g2.do` (scoreboard Questa + test stall và reset).
+- **Kiểm chứng (`tests/`, `tb/`):** `tests/test_g2_fixed.py`, `tb/g2.do` (scoreboard Questa + test stall và reset).
 
 #### **3. Phân công gọn nhẹ**
 
-- **Khôi (Fixed-Point + OTFS TX RTL):** Khóa `model/fixed.py` (`fixed_tx`, bảng twiddle, quy tắc scale/rounding), xuất vector bit-exact và viết các khối DSP OTFS TX (`dd_addr.v`, `fft_row_core.v`, `fft_arbiter.v`, `iq_quant.v`, `prbs32.v`, `qpsk_mapper.v`, `otfs_tx.v`, `cp_insert.v`).
-- **Thành (Giao diện `otfs_core` & RAM):** Viết khung tích hợp `otfs_core.v` + `frame_ram.v` và điều phối giao diện kết nối giữa khối OTFS TX của Khôi với `frame_ctrl`/UART.
-- **Tùng (Mô phỏng `tb/g2.do` + Quartus P0):** Chạy scoreboard `tb/g2.do` đối chiếu từng bit với `model/fixed.py` và chạy tổng hợp Quartus P0 ban đầu (LE/RAM/DSP). *(Huy cập nhật bảng thông số fixed-point đã khóa vào tài liệu.)*
+- **Huy (Fixed-Point):** Khóa `model/fixed.py` (`fixed_tx`, bảng twiddle, quy tắc scale/rounding), `tests/test_g2_fixed.py`, xuất vector bit-exact (**ưu tiên vector FFT trước**) và ghi bảng fixed-point vào tài liệu.
+- **Khôi (TX RTL + Testbench):** Viết `otfs_core.v` (phần TX), `frame_ram.v`, `dd_addr.v`, `fft_row_core.v`, `fft_arbiter.v`, `iq_quant.v`, `prbs32.v`, `qpsk_mapper.v`, `otfs_tx.v`, `cp_insert.v` và testbench G2; chạy bằng Icarus.
+- **Tùng (Questa + Quartus P0):** Viết `tb/g2.do`, chạy lại testbench trên Questa; tổng hợp Quartus P0 **ngay khi FFT chạy được** (LE/RAM/DSP, timing).
 
 #### **4. Điều kiện qua mốc (Bằng chứng bắt buộc)**
 
+- `python -m pytest -q tests/test_g2_fixed.py` pass.
 - `vsim -c -do tb/g2.do` pass: đủ **144 mẫu TX `iq16`** và **256 bit `ref_bit_ram`** khớp từng bit với `model/fixed.py`.
 - Khi chèn stall tại `sof`/`eof` và giữa hàng, tín hiệu `valid`, `data`, `sof`, `eof` giữ nguyên ổn định lúc `valid && !ready`.
 - Reset giữa burst xóa sạch frame dở, và frame kế tiếp ra đủ 144 mẫu khớp reference.
@@ -105,9 +117,10 @@ Xây dựng **đường thu RX bypass (R0)** trong `otfs_core`, xác minh `ber_c
 
 #### **3. Phân công gọn nhẹ**
 
-- **Khôi (RX Bypass RTL + `fixed_rx`):** Thêm `fixed_rx` vào `model/fixed.py` và viết các khối OTFS RX bypass (`cp_remove.v`, `otfs_rx.v`, `qpsk_demapper.v`, `ber_counter.v`, `perf_counters.v`).
-- **Thành (Tích hợp `otfs_core` RX):** Nối đường RX vào `otfs_core.v` (dùng chung `grid_ram` và `fft_row_core`) và thêm tham số `SELFTEST` vào `de2_115_top.v`.
-- **Tùng (`loopback_selftest` + `tb/g3.do` + Chạy Lab):** Viết `loopback_selftest.v` và `tb/g3.do`, build `SELFTEST=1`, nạp DE2-115 tại lab, nhấn `KEY[1]` và ghi lại log chạy ≥ 10⁶ bit 0 lỗi + `tx_cycles`/`rx_cycles`.
+- **Huy (`fixed_rx`):** Thêm `fixed_rx` vào `model/fixed.py` và xuất vector RX.
+- **Khôi (RX Bypass RTL + Testbench):** Viết `cp_remove.v`, `otfs_rx.v`, `qpsk_demapper.v`, `ber_counter.v`, `perf_counters.v`, nối đường RX trong `otfs_core.v` và testbench G3 (phần RX).
+- **Thành (`loopback_selftest`):** Viết `loopback_selftest.v`, ca self-test trong testbench G3 và thêm tham số `SELFTEST` vào `de2_115_top.v`.
+- **Tùng (Questa + Lab):** Viết `tb/g3.do`, build `SELFTEST=1`, nạp DE2-115, nhấn `KEY[1]` và ghi log ≥ 10⁶ bit 0 lỗi + `tx_cycles`/`rx_cycles`.
 
 #### **4. Điều kiện qua mốc (Bằng chứng bắt buộc)**
 
@@ -132,8 +145,8 @@ Ghép hoàn chỉnh đường truyền UART (`packet_endpoint` + `frame_ctrl`) v
 #### **3. Phân công gọn nhẹ**
 
 - **Thành (Hoàn thiện RTL G4 + Sim):** Hoàn thiện `frame_ctrl.v` + `packet_endpoint.v` và chạy pass `tb/g4.do` (gồm các ca lỗi CRC, sai ID, sai offset, thiếu chunk, timeout và `ABORT`).
-- **Khôi (Trọn gói Host PC + Test):** Viết `host/bridge.py`, `host/report.py`, `tests/test_g4_transport.py` và màn hình demo hiển thị I/Q trước/sau kênh, trạng thái, BER và thời gian từng công đoạn.
-- **Tùng (Chạy nghiệm thu trên Lab):** Nạp bitstream G4 lên DE2-115, ghép với `host/bridge.py` của Khôi, chạy 10 frame `identity` + `awgn_20` và lưu log CSV/JSON.
+- **Tùng (Host PC + Test + Nghiệm thu trên Lab):** Viết `host/bridge.py`, `host/report.py`, `tests/test_g4_transport.py` và màn hình demo hiển thị I/Q trước/sau kênh, trạng thái, BER và thời gian từng công đoạn (thử trước bằng cổng serial giả); nạp bitstream G4 lên DE2-115, chạy 10 frame `identity` + `awgn_20` và lưu log CSV/JSON.
+- *(Khôi + Huy không có việc ở G4, bắt đầu sớm **G5**.)*
 
 #### **4. Điều kiện qua mốc (Bằng chứng bắt buộc)**
 
@@ -157,9 +170,10 @@ Triển khai bộ phát hiện **LMMSE-CG không lưu ma trận** trên FPGA (`r
 
 #### **3. Phân công gọn nhẹ**
 
-- **Khôi + Huy (Model CG + RTL Detector):** Khôi viết `model/detector.py`, `model/fixed.py` (stage CG), `tests/test_g5_detector.py` và các khối DSP detector (`phase_nco`, `chan_apply`, `chan_adjoint`, `cg_solver`, `complex_mac`, `vec_alu`, `fixed_div`); Huy kiểm chứng adjoint `<Hu, v> ≈ <u, Hᴴv>`, đối chiếu dense vs. CG ở P0 và chốt số vòng CG (4/8/16), ngưỡng hội tụ và `λ`.
-- **Thành (Giao tiếp `SET_CSI` / `READ_TAPS`):** Cập nhật `frame_ctrl.v` (`SET_CSI`, `READ_TAPS`, mode 1), `tap_ram.v` và nối cổng CSI vào `otfs_core.v` để PC truyền tap xuống FPGA.
-- **Tùng (Kiểm chứng `tb/g5.do` + Chạy Lab):** Chạy `tb/g5.do`, nạp board đo `static_two_tap` rồi `doppler_three_tap` và lưu bảng đối chiếu BER R0/R1.
+- **Huy (Model Detector):** Viết `model/detector.py` (dense & CG), `model/fixed.py` (stage CG), `tests/test_g5_detector.py`; kiểm chứng adjoint `<Hu, v> ≈ <u, Hᴴv>`, đối chiếu dense vs. CG ở P0 và chốt số vòng CG (4/8/16), ngưỡng hội tụ và `λ`. Bắt đầu ngay sau khi **G1** pass.
+- **Khôi (RTL Detector + Testbench):** Viết `phase_nco.v`, `chan_apply.v`, `chan_adjoint.v`, `cg_solver.v`, `complex_mac.v`, `vec_alu.v`, `fixed_div.v`, `tap_ram.v`, nối cổng CSI trong `otfs_core.v` và testbench G5.
+- **Thành (Giao tiếp `SET_CSI` / `READ_TAPS`):** Cập nhật `frame_ctrl.v` (`SET_CSI`, `READ_TAPS`, mode 1).
+- **Tùng (Questa + Lab):** Viết/chạy `tb/g5.do`, nạp board đo `static_two_tap` rồi `doppler_three_tap` và lưu bảng đối chiếu BER R0/R1.
 
 #### **4. Điều kiện qua mốc (Bằng chứng bắt buộc)**
 
@@ -182,9 +196,10 @@ Hoàn thiện bộ thu độc lập **R2 (`rx_mode = 2`)**: bên phát chèn chu
 
 #### **3. Phân công gọn nhẹ**
 
-- **Khôi + Huy (Model & RTL Estimator):** Khôi viết `model/estimator.py`, `tests/test_g6_estimator.py`, cập nhật `host/bridge.py` cho R2 và viết `training_gen.v`, `frame_sync.v`, `channel_estimator.v`; Huy khóa ngưỡng đồng bộ, ngưỡng tin cậy `|C|` và dung sai Doppler/gain trên reference fixed-point.
-- **Thành (Điều phối R2 trên `frame_ctrl`):** Cập nhật `frame_ctrl.v` (mode 2, `timing = 0xFFFF`, đọc `READ_TAPS` từ estimator) và nối vào `otfs_core.v`.
-- **Tùng (Kiểm chứng `tb/g6.do` + Demo R2 Lab):** Chạy `tb/g6.do`, nạp board chạy demo R2 ở các offset `0, 8, 16` (không gọi `SET_CSI`) và đối chiếu bảng tap `READ_TAPS`.
+- **Huy (Model Estimator + Ngưỡng):** Viết `model/estimator.py`, `model/fixed.py` (stage estimator), `tests/test_g6_estimator.py`; khóa ngưỡng đồng bộ, ngưỡng tin cậy `|C|` và dung sai Doppler/gain.
+- **Khôi (RTL Estimator + Testbench):** Viết `training_gen.v`, `frame_sync.v`, `channel_estimator.v`, nối vào `otfs_core.v` và testbench G6.
+- **Thành (Điều phối R2 trên `frame_ctrl`):** Cập nhật `frame_ctrl.v` (mode 2, `timing = 0xFFFF`, đọc `READ_TAPS` từ estimator).
+- **Tùng (Questa + Demo R2 Lab):** Cập nhật `host/bridge.py` cho R2, viết/chạy `tb/g6.do`, nạp board chạy demo R2 ở các offset `0, 8, 16` (không gọi `SET_CSI`) và đối chiếu bảng tap `READ_TAPS`.
 
 #### **4. Điều kiện qua mốc (Bằng chứng bắt buộc)**
 
@@ -206,8 +221,9 @@ Thử tổng hợp và chạy cấu hình mở rộng **P2 (`128 × 32`, CP 16, 
 
 #### **3. Phân công gọn nhẹ**
 
-- **Thành + Tùng (Build P2 & Regression Lab):** Tùng chạy regression `tb/g0.do`–`g6.do`, build Quartus P2, lưu báo cáo LE/RAM/DSP và slack 50 MHz; nếu P2 đạt fit/timing thì nạp board chạy `identity`, `awgn_20` và `doppler_four_tap_p2`. Thành hỗ trợ tối ưu chia sẻ RAM nếu P2 vượt ngân sách.
-- **Khôi + Huy (Sweep, Đối chiếu & Báo cáo/Demo):** Khôi chạy sweep Python diện rộng, tạo đồ thị đối chiếu board vs. model và dọn hướng dẫn chạy; Huy tổng hợp báo cáo cuối kỳ, slide và dẫn kịch bản demo trực tiếp.
+- **Thành + Tùng (Build P2 & Regression Lab):** Tùng chạy regression `tb/g0.do`–`g6.do`, build Quartus P2, lưu báo cáo LE/RAM/DSP và slack 50 MHz, viết hướng dẫn chạy; nếu P2 đạt fit/timing thì nạp board chạy `identity`, `awgn_20` và `doppler_four_tap_p2`.
+- **Khôi (Tối ưu RAM P2):** Chia sẻ RAM trong `otfs_core` nếu P2 vượt ngân sách (theo báo cáo Quartus của Tùng).
+- **Huy (Sweep, Đối chiếu & Báo cáo/Demo):** Chạy sweep Python diện rộng, tạo đồ thị đối chiếu board vs. model, tổng hợp báo cáo cuối kỳ, slide và dẫn kịch bản demo trực tiếp.
 
 #### **4. Điều kiện qua mốc (Bằng chứng bắt buộc)**
 
@@ -220,40 +236,39 @@ Thử tổng hợp và chạy cấu hình mở rộng **P2 (`128 × 32`, CP 16, 
 
 ## **Tổng hợp công việc theo từng thành viên (`G0`–`G7`)**
 
-### **1. Lương Xuân Thành (Main UART / Giao tiếp PC ↔ FPGA & Tích hợp hệ thống)**
+### **1. Lương Xuân Thành (Board, UART & Điều khiển)**
 
 - **G0:** Viết trọn gói RTL board & UART (`de2_115_top.v`, `reset_sync.v`, `uart_rx/tx.v`, `byte_fifo.v`, `cobs_codec.v`, `crc32.v`, `packet_endpoint.v`, `frame_ctrl.v` tối thiểu) và `tb/g0.do`.
-- **G2–G3:** Viết khung tích hợp `otfs_core.v`, `frame_ram.v`, thêm `SELFTEST` vào `de2_115_top.v` và điều phối giao diện nối các khối OTFS TX/RX của Khôi với `frame_ctrl`/UART.
+- **G3:** Viết `loopback_selftest.v`, ca self-test trong testbench G3, thêm `SELFTEST` vào `de2_115_top.v`.
 - **G4:** Hoàn thiện `frame_ctrl.v` (đủ opcode P0) + `packet_endpoint.v` và chạy pass `tb/g4.do`.
-- **G5–G6:** Cập nhật `frame_ctrl.v` và `tap_ram.v` để hỗ trợ lệnh `SET_CSI`, `READ_TAPS`, mode 1 (R1) và mode 2 (R2, `timing = 0xFFFF`) giữa PC và `otfs_core.v`.
-- **G7:** Hỗ trợ kiểm tra giao tiếp UART/RAM khi build cấu hình mở rộng P2 (`128 × 32`).
+- **G5–G6:** Cập nhật `frame_ctrl.v` cho `SET_CSI`, `READ_TAPS`, mode 1 (R1) và mode 2 (R2, `timing = 0xFFFF`).
+- **G7:** Hỗ trợ kiểm tra giao tiếp UART khi build P2 (`128 × 32`).
 
-### **2. Lương Sơn Tùng (Co-Hardware / Lab Bring-Up / Testing & Review)**
+### **2. Lương Sơn Tùng (Host PC & UI / Questa / Quartus / Lab)**
 
-- **G0:** Dựng project Quartus (`fpga/de2_115/` QSF/SDC), xác nhận part/revision board, nạp `.sof` và test **nháy LED → UART echo → `HELLO`** trên DE2-115 tại lab.
-- **G2:** Chạy `tb/g2.do` đối chiếu TX RTL với `model/fixed.py` và chạy tổng hợp Quartus P0 ban đầu (LE/RAM/DSP).
-- **G3:** Viết `loopback_selftest.v` + `tb/g3.do`, build `SELFTEST=1`, nạp DE2-115 chạy self-test **≥ 10⁶ bit (0 lỗi)** và ghi `tx_cycles`/`rx_cycles`.
-- **G4:** Nạp bitstream G4 lên DE2-115, ghép với `host/bridge.py` chạy nghiệm thu **10 frame `identity` + `awgn_20`** và lưu log CSV/JSON.
-- **G5–G6:** Chạy `tb/g5.do`, `tb/g6.do`; nạp board đo R1 (`static_two_tap`, `doppler_three_tap`) và R2 (offset `0, 8, 16`, không gọi `SET_CSI`), lưu bảng đối chiếu BER R0/R1/R2 và `READ_TAPS`.
-- **G7:** Chạy regression `tb/g0.do`–`g6.do`, build Quartus P2, lưu báo cáo post-fit/timing 50 MHz và chạy board P2 nếu đạt.
+- **G0:** Viết `host/protocol.py`, `host/serial_link.py`, `tests/test_g0_protocol.py`; dựng project Quartus (`fpga/de2_115/` QSF/SDC), xác nhận part/revision board, nạp `.sof` và test **nháy LED → UART echo → `HELLO`** tại lab.
+- **G2:** Viết `tb/g2.do`, chạy lại testbench của Khôi trên Questa; tổng hợp Quartus P0 ngay khi FFT chạy được.
+- **G3:** Viết `tb/g3.do`, build `SELFTEST=1`, nạp DE2-115 chạy self-test **≥ 10⁶ bit (0 lỗi)** và ghi `tx_cycles`/`rx_cycles`.
+- **G4:** Viết `host/bridge.py`, `host/report.py`, `tests/test_g4_transport.py` và màn hình demo; nạp bitstream G4, chạy **10 frame `identity` + `awgn_20`** và lưu log CSV/JSON.
+- **G5–G6:** Cập nhật `host/bridge.py` cho R2; viết/chạy `tb/g5.do`, `tb/g6.do`; đo R1 và R2 trên board, lưu bảng đối chiếu BER R0/R1/R2 và `READ_TAPS`.
+- **G7:** Chạy regression `tb/g0.do`–`g6.do`, build Quartus P2, lưu báo cáo post-fit/timing, chạy board P2 nếu đạt và viết hướng dẫn chạy.
 
-### **3. Lê Anh Khôi (Main Dev OTFS Model / DSP RTL / Host PC & UI)**
+### **3. Lê Anh Khôi (RTL tín hiệu: `otfs_core`, TX, RX, Detector, Estimator)**
 
-- **G1:** Viết trọn gói `configs/` (`p0.json`, `p2.json`, `channel_cases.json`), `model/` (`config.py`, `prbs.py`, `iq.py`, `otfs.py`, `channel.py`, `make_vectors.py`), `tests/test_g1_model.py` và xuất vector + `manifest.json`.
-- **G2:** Khóa `model/fixed.py` (`fixed_tx`, bảng twiddle, scale/rounding) và viết các khối DSP OTFS TX (`dd_addr.v`, `fft_row_core.v`, `fft_arbiter.v`, `iq_quant.v`, `prbs32.v`, `qpsk_mapper.v`, `otfs_tx.v`, `cp_insert.v`).
-- **G3:** Thêm `fixed_rx` vào `model/fixed.py` và viết các khối OTFS RX bypass (`cp_remove.v`, `otfs_rx.v`, `qpsk_demapper.v`, `ber_counter.v`, `perf_counters.v`).
-- **G4:** Hoàn thiện `host/protocol.py`, `host/serial_link.py`, `host/bridge.py`, `host/report.py`, `tests/test_g4_transport.py` và màn hình demo.
-- **G5:** Viết `model/detector.py` (dense & CG), cập nhật `model/fixed.py`, `tests/test_g5_detector.py` và các khối DSP detector (`phase_nco.v`, `chan_apply.v`, `chan_adjoint.v`, `cg_solver.v`, `complex_mac.v`, `vec_alu.v`, `fixed_div.v`).
-- **G6:** Viết `model/estimator.py`, `tests/test_g6_estimator.py`, cập nhật `host/bridge.py` cho R2 và viết `training_gen.v`, `frame_sync.v`, `channel_estimator.v`.
-- **G7:** Chạy sweep Python diện rộng, vẽ đồ thị đối chiếu board vs. model và hoàn thiện hướng dẫn chạy.
+- **G1:** Soát toán và quy ước trong model của Huy; bắt đầu sớm `fft_row_core.v`.
+- **G2:** `otfs_core.v` (TX), `frame_ram.v`, `dd_addr.v`, `fft_row_core.v`, `fft_arbiter.v`, `iq_quant.v`, `prbs32.v`, `qpsk_mapper.v`, `otfs_tx.v`, `cp_insert.v` + testbench (Icarus).
+- **G3:** `cp_remove.v`, `otfs_rx.v`, `qpsk_demapper.v`, `ber_counter.v`, `perf_counters.v`, đường RX trong `otfs_core.v` + testbench.
+- **G5:** `phase_nco.v`, `chan_apply.v`, `chan_adjoint.v`, `cg_solver.v`, `complex_mac.v`, `vec_alu.v`, `fixed_div.v`, `tap_ram.v` + testbench.
+- **G6:** `training_gen.v`, `frame_sync.v`, `channel_estimator.v` + testbench.
+- **G7:** Tối ưu chia sẻ RAM trong `otfs_core` nếu P2 vượt ngân sách.
 
-### **4. Bùi Quang Huy (Lý thuyết OTFS/DSP / Tài liệu & Thuyết trình chính)**
+### **4. Bùi Quang Huy (Mô hình Python / Báo cáo & Thuyết trình chính)**
 
-- **G1:** Kiểm chứng toán học & hợp đồng DSP (thứ tự trục `Xdd[m,k]`, unitary FFT/IFFT, CP theo cột, công thức kênh `Psignal`/Doppler) và xác nhận `full vs. reduced ≤ 1e-10`.
-- **G2:** Cập nhật bảng thông số fixed-point đã khóa theo từng stage vào tài liệu thiết kế.
-- **G5:** Kiểm chứng phép liên hợp chuyển vị `<Hu, v> ≈ <u, Hᴴv>`, đối chiếu dense vs. CG ở P0 và chốt số vòng CG (4/8/16), ngưỡng hội tụ và `λ`.
-- **G6:** Khóa ngưỡng năng lượng `frame_sync`, ngưỡng tin cậy `|C|` và dung sai Doppler/gain trên reference fixed-point.
-- **G7:** Tổng hợp báo cáo cuối kỳ, hoàn thiện slide và dẫn kịch bản demo trực tiếp.
+- **G1:** Viết `configs/`, `model/{config,prbs,iq,otfs,channel,make_vectors}.py`, `tests/test_g1_model.py`; xuất vector + `manifest.json`.
+- **G2–G3:** Viết `model/fixed.py` (`fixed_tx`, `fixed_rx`), `tests/test_g2_fixed.py`, vector cho testbench và bảng fixed-point.
+- **G5:** Viết `model/detector.py`, stage CG trong `fixed.py`, `tests/test_g5_detector.py`; chốt số vòng CG, ngưỡng hội tụ và `λ`.
+- **G6:** Viết `model/estimator.py`, stage estimator trong `fixed.py`, `tests/test_g6_estimator.py`; khóa các ngưỡng và dung sai.
+- **G7:** Sweep Python, đồ thị board vs. model, báo cáo cuối kỳ, slide và dẫn demo.
 
 
 ---
@@ -264,10 +279,10 @@ Trước khi chuyển sang giai đoạn tiếp theo, cả 4 thành viên bắt b
 
 | Checkpoint | Thời điểm | Đầu ra bắt buộc của từng người trước khi đi tiếp | Quyết định chốt chung |
 |---|---|---|---|
-| **CP1 · Khóa nền tảng** | Sau **G0 + G1** → Trước **G2** | **Thành + Tùng:** DE2-115 chạy thông LED, UART echo và `HELLO`.<br>**Khôi + Huy:** `pytest` G1 pass (`full == reduced ≤ 1e-10`), có `manifest.json` P0. | Chốt giao diện `otfs_core` và bảng độ rộng bit fixed-point trước khi viết RTL OTFS. |
-| **CP2 · Khóa lõi Modem** | Sau **G2 + G3** → Trước **G4** | **Khôi:** TX/RX bypass RTL khớp bit với `model/fixed.py`.<br>**Thành:** Ghép xong `otfs_core` + `frame_ram`.<br>**Tùng:** `SELFTEST=1` chạy trên DE2-115 đạt **≥ 10⁶ bit, 0 lỗi**.<br>**Huy:** Lưu bảng fixed-point & `tx_cycles`/`rx_cycles`. | Xác nhận lõi TX/RX sạch lỗi 100% trước khi ghép với UART/PC ở G4. |
-| **CP3 · Chốt Demo tối thiểu** | Sau **G4** → Trước **G5** | **Thành + Khôi + Tùng:** Chạy thông vòng **FPGA ↔ COM ↔ PC** đủ **10 frame `identity` (2.560 bit, 0 lỗi)** + `awgn_20`, có log CSV/JSON và màn hình demo.<br>**Huy:** Duyệt kịch bản trình diễn R0. | **Tag bản demo an toàn (`G4`)** trên Git trước khi thêm R1/R2 để luôn có sản phẩm tối thiểu chạy được. |
-| **CP4 · Chốt R1/R2 & Quyết định P2** | Sau **G5 + G6** → Trước **G7** | **Khôi + Huy:** Khóa model/ngưỡng CG & estimator.<br>**Thành:** Hoàn thiện `SET_CSI` / `READ_TAPS` / mode 1–2.<br>**Tùng:** Có log board R1/R2 (`static_two_tap`, `doppler_three_tap`, offset `0/8/16`) và bảng so BER **R0 ↔ R1 ↔ R2**. | Đánh giá ngân sách RAM/timing để quyết định phạm vi build P2 (`G7`) và chuyển sang tổng hợp báo cáo + slide cuối kỳ. |
+| **CP1 · Khóa nền tảng** | Sau **G0 + G1** → Trước **G2** | **Thành + Tùng:** DE2-115 chạy thông LED, UART echo và `HELLO`.<br>**Khôi + Huy:** `pytest` G1 pass (`full == reduced ≤ 1e-10`), có `manifest.json` P0 và hàm `apply_channel` cho chương trình PC. | Chốt giao diện `otfs_core` và bảng độ rộng bit fixed-point trước khi viết RTL OTFS. |
+| **CP2 · Khóa lõi Modem** | Sau **G2 + G3** → Trước **G4** | **Khôi:** `otfs_core` TX/RX bypass pass trên Icarus.<br>**Huy:** Vector + bảng fixed-point đã khóa.<br>**Thành:** `loopback_selftest` + `SELFTEST` xong.<br>**Tùng:** Questa pass, `SELFTEST=1` trên DE2-115 đạt **≥ 10⁶ bit, 0 lỗi**, ghi `tx_cycles`/`rx_cycles`. | Xác nhận lõi TX/RX sạch lỗi 100% trước khi ghép với UART/PC ở G4. |
+| **CP3 · Chốt Demo tối thiểu** | Sau **G4** → Trước **G5** | **Thành + Tùng:** Chạy thông vòng **FPGA ↔ COM ↔ PC** đủ **10 frame `identity` (2.560 bit, 0 lỗi)** + `awgn_20`, có log CSV/JSON và màn hình demo.<br>**Huy:** Duyệt kịch bản trình diễn R0. | **Tag bản demo an toàn (`G4`)** trên Git trước khi thêm R1/R2 để luôn có sản phẩm tối thiểu chạy được. |
+| **CP4 · Chốt R1/R2 & Quyết định P2** | Sau **G5 + G6** → Trước **G7** | **Khôi + Huy:** Khóa model/ngưỡng và RTL detector & estimator.<br>**Thành:** Hoàn thiện `SET_CSI` / `READ_TAPS` / mode 1–2.<br>**Tùng:** Có log board R1/R2 (`static_two_tap`, `doppler_three_tap`, offset `0/8/16`) và bảng so BER **R0 ↔ R1 ↔ R2**. | Đánh giá ngân sách RAM/timing để quyết định phạm vi build P2 (`G7`) và chuyển sang tổng hợp báo cáo + slide cuối kỳ. |
 
 
 ---
@@ -276,8 +291,10 @@ Trước khi chuyển sang giai đoạn tiếp theo, cả 4 thành viên bắt b
 
 > [!IMPORTANT]
 > Cả hai phương án đều **dành riêng 2–3 ngày cuối** để viết báo cáo, làm slide và chạy thử demo trực tiếp (dry-run). Sau mốc **đóng băng code**, không thêm tính năng mới.
+>
+> **Rủi ro:** cặp Khôi + Huy gánh khoảng 2/3 công việc; vector `fixed.py` của Huy trễ thì Khôi không kiểm được RTL. Ở phương án 1, **G4 là mục tiêu phải đạt; G5 là phần cộng thêm**.
 
-### **Phương án 1: Deadline 17/12/2026 (10 ngày — Sprint gấp, ưu tiên chắc chắn G4 + G5)**
+### **Phương án 1: Deadline 17/12/2026 (10 ngày — Sprint gấp, chắc chắn G4, G5 nếu kịp)**
 
 | Thời gian | Mốc / Hoạt động | Đầu ra & Checkpoint |
 |---|---|---|
@@ -285,7 +302,7 @@ Trước khi chuyển sang giai đoạn tiếp theo, cả 4 thành viên bắt b
 | **10/12 – 11/12** | **G2** (Fixed-point + TX RTL) & **G3** (RX bypass + `SELFTEST=1`) | **CP2 (tối 11/12):** TX/RX khớp `model/fixed.py`; DE2-115 chạy self-test **≥ 10⁶ bit, 0 lỗi**. |
 | **12/12 – 13/12** | **G4** (Ghép UART + `host/bridge.py`, chạy nghiệm thu P0 trên board) | **CP3 (tối 13/12):** Đạt **10 frame `identity` (2.560 bit, 0 lỗi)** + `awgn_20` + log CSV/JSON. **Tag bản demo an toàn.** |
 | **14/12** | **G5** (R1 LMMSE-CG); chỉ mở **G6** (R2) nếu G5 xong sớm | **CP4 (tối 14/12 — Đóng băng code):** Có bảng so BER R0/R1 trên `static_two_tap` / `doppler_three_tap` và báo cáo Quartus P0. |
-| **15/12 – 16/12** | **Viết báo cáo & làm slide** (2 ngày) | Huy tổng hợp báo cáo/slide; Khôi xuất đồ thị; Thành + Tùng rà bảng tài nguyên/cycles/log. |
+| **15/12 – 16/12** | **Viết báo cáo & làm slide** (2 ngày) | Huy xuất đồ thị, tổng hợp báo cáo/slide; Thành + Tùng rà bảng tài nguyên/cycles/log. |
 | **17/12** | **Dry-run & Báo cáo / Demo** | Kiểm tra cáp USB-Blaster + USB–RS-232, chạy thử kịch bản demo và trình bày. |
 
 ---
