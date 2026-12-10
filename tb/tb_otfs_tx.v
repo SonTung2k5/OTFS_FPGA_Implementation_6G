@@ -1,7 +1,9 @@
-// otfs_tx + grid_ram + fft_row_core together, checked against a real-number IDFT per row. Run:
+// otfs_tx or otfs_rx + grid_ram + fft_row_core, checked against a real-number (I)DFT per row. Run:
 //   iverilog -g2001 -o /tmp/tx tb/tb_otfs_tx.v rtl/tx/otfs_tx.v rtl/common/fft_row_core.v rtl/common/frame_ram.v && vvp -N /tmp/tx
+// For otfs_rx: add -Ptb_otfs_tx.RX=1 and the file rtl/rx/otfs_rx.v
 `timescale 1ns/1ps
 module tb_otfs_tx;
+    parameter  RX = 0;
     localparam M = 16, N = 8, MN = M * N, TOL = 32;
 
     reg clk = 0, rst = 1, start = 0, go_in = 0, go_out = 0;
@@ -20,10 +22,17 @@ module tb_otfs_tx;
     frame_ram #(.DEPTH(MN), .WIDTH(48)) grid (.clk(clk), .a_we(g_we), .a_addr(g_addr),
         .a_wdata(g_wdata), .a_rdata(g_rdata), .b_addr(7'd0), .b_rdata(unused_b));
 
-    otfs_tx #(.M(M), .N(N)) dut (.clk(clk), .rst(rst), .start(start), .busy(busy), .done(done),
-        .g_we(g_we), .g_addr(g_addr), .g_wdata(g_wdata), .g_rdata(g_rdata), .inverse(inverse),
-        .m_valid(tx_valid), .m_ready(core_sready & go_in), .m_data(tx_data), .m_sof(tx_sof),
-        .m_eof(tx_eof), .s_valid(core_valid & go_out), .s_ready(tx_sready), .s_data(core_data));
+    generate if (RX) begin : g
+        otfs_rx #(.M(M), .N(N)) dut (.clk(clk), .rst(rst), .start(start), .busy(busy), .done(done),
+                .g_we(g_we), .g_addr(g_addr), .g_wdata(g_wdata), .g_rdata(g_rdata), .inverse(inverse),
+                .m_valid(tx_valid), .m_ready(core_sready & go_in), .m_data(tx_data), .m_sof(tx_sof),
+                .m_eof(tx_eof), .s_valid(core_valid & go_out), .s_ready(tx_sready), .s_data(core_data));
+    end else begin : g
+        otfs_tx #(.M(M), .N(N)) dut (.clk(clk), .rst(rst), .start(start), .busy(busy), .done(done),
+                .g_we(g_we), .g_addr(g_addr), .g_wdata(g_wdata), .g_rdata(g_rdata), .inverse(inverse),
+                .m_valid(tx_valid), .m_ready(core_sready & go_in), .m_data(tx_data), .m_sof(tx_sof),
+                .m_eof(tx_eof), .s_valid(core_valid & go_out), .s_ready(tx_sready), .s_data(core_data));
+    end endgenerate
 
     fft_row_core #(.N(N)) fft (.clk(clk), .rst(rst), .inverse(inverse),
         .s_valid(tx_valid & go_in), .s_ready(core_sready), .s_data(tx_data), .s_sof(tx_sof),
@@ -43,8 +52,13 @@ module tb_otfs_tx;
     task load_grid;
         begin
             for (i = 0; i < MN; i = i + 1) begin
-                xr[i] = ($random & 1) ? -131072 : 131072;      // QPSK points
-                xi[i] = ($random & 1) ? -131072 : 131072;
+                if (RX) begin                                  // received samples: any value
+                    xr[i] = $random % 262144;
+                    xi[i] = $random % 262144;
+                end else begin                                 // QPSK points
+                    xr[i] = ($random & 1) ? -131072 : 131072;
+                    xi[i] = ($random & 1) ? -131072 : 131072;
+                end
                 grid.mem[i] = {xi[i][23:0], xr[i][23:0]};
             end
         end
@@ -66,7 +80,7 @@ module tb_otfs_tx;
                     er = 0;
                     ei = 0;
                     for (k = 0; k < N; k = k + 1) begin
-                        a  = 2.0 * 3.14159265358979323846 * n * k / N;
+                        a  = (RX ? -2.0 : 2.0) * 3.14159265358979323846 * n * k / N;
                         er = er + xr[m*N+k] * $cos(a) - xi[m*N+k] * $sin(a);
                         ei = ei + xr[m*N+k] * $sin(a) + xi[m*N+k] * $cos(a);
                     end
@@ -106,7 +120,7 @@ module tb_otfs_tx;
             if (busy || done) fail("busy/done not cleared");
             check_grid;
         end
-        $display("PASS tb_otfs_tx (last frame took %0d cycles with stalls)", cycles);
+        $display("PASS tb_otfs_tx RX=%0d (last frame took %0d cycles with stalls)", RX, cycles);
         $finish;
     end
 endmodule

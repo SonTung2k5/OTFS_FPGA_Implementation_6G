@@ -1,6 +1,7 @@
-// End-to-end TX test of otfs_core (P0): seed -> 144 iq16 samples, checked against a reference
-// computed here with real numbers (bit-exact check comes with model/fixed.py). Run:
-//   iverilog -g2001 -o /tmp/core tb/tb_otfs_core.v rtl/common/*.v rtl/tx/*.v && vvp -N /tmp/core
+// End-to-end test of otfs_core (P0). TX: seed -> 144 iq16 samples, checked against a reference
+// computed here with real numbers (bit-exact check comes with model/fixed.py).
+// RX: the TX samples are copied into rx_ram (ideal channel) and the bit errors counted. Run:
+//   iverilog -g2001 -o /tmp/core tb/tb_otfs_core.v rtl/common/*.v rtl/tx/*.v rtl/rx/*.v && vvp -N /tmp/core
 `timescale 1ns/1ps
 module tb_otfs_core;
     localparam M = 16, N = 8, LCP = 2, MN = M * N, LDATA = N * (M + LCP);
@@ -13,17 +14,35 @@ module tb_otfs_core;
     wire [15:0] tx_len;
     wire [31:0] txr_rdata, tx_cycles, clip_tx;
 
+    reg         rxw_we = 0, rx_start = 0, inject_err = 0;
+    reg  [7:0]  rxw_addr = 0;
+    reg  [31:0] rxw_wdata = 0;
+    reg  [1:0]  rx_mode = 0;
+    reg  [15:0] rx_timing = 0;
+    wire        rx_busy, rx_done;
+    wire [31:0] bits_checked, bit_errors, rx_cycles, clip_rx, flags;
+    wire [15:0] sync_offset;
+
     otfs_core #(.M(M), .N(N), .LCP(LCP)) dut (.clk(clk), .rst(rst), .core_abort(core_abort),
         .tx_start(tx_start), .tx_seed(tx_seed), .tx_train(1'b0), .tx_busy(tx_busy),
         .tx_done(tx_done), .tx_len(tx_len), .txr_addr(txr_addr), .txr_rdata(txr_rdata),
-        .tx_cycles(tx_cycles), .clip_tx(clip_tx));
+        .tx_cycles(tx_cycles), .clip_tx(clip_tx),
+        .rxw_we(rxw_we), .rxw_addr(rxw_addr), .rxw_wdata(rxw_wdata), .rx_start(rx_start),
+        .rx_mode(rx_mode), .rx_timing(rx_timing), .rx_train(1'b0), .rx_max_iters(8'd0),
+        .rx_lambda_q16(32'd0), .rx_busy(rx_busy), .rx_done(rx_done), .csi_we(1'b0),
+        .csi_idx(2'd0), .csi_wdata(80'd0), .csi_count(3'd0), .tap_raddr(2'd0), .tap_rdata(),
+        .tap_count(), .bits_checked(bits_checked), .bit_errors(bit_errors), .rx_cycles(rx_cycles),
+        .clip_rx(clip_rx), .flags(flags), .cg_iters(), .sync_offset(sync_offset),
+        .inject_err(inject_err));
 
     always #10 clk = ~clk;
 
     integer busy_count = 0, total, t;
     always @(posedge clk) if (tx_busy) busy_count = busy_count + 1;
 
-    reg [1:0] pair [0:MN-1];
+    reg [1:0]  pair [0:MN-1];
+    reg [31:0] air [0:LDATA-1];           // TX samples on their way to RX
+    integer    rx_total;
 
     task fail(input [8*48-1:0] why);
         begin $display("FAIL: %0s (seed %h, index %0d)", why, tx_seed, t); $stop; end
@@ -112,9 +131,81 @@ module tb_otfs_core;
         end
     endtask
 
+    // copy tx_ram into rx_ram, delayed by `delay` samples; negate = invert the whole signal
+    task channel(input integer delay, input negate);
+        integer a;
+        begin
+            for (a = 0; a < LDATA; a = a + 1) begin
+                @(negedge clk); txr_addr = a;
+                @(posedge clk); #1;
+                air[a] = txr_rdata;
+                if (negate) air[a] = {16'd0 - txr_rdata[31:16], 16'd0 - txr_rdata[15:0]};
+            end
+            for (a = 0; a < LDATA + 32; a = a + 1) begin
+                @(negedge clk);
+                rxw_we    = 1;
+                rxw_addr  = a;
+                rxw_wdata = (a >= delay && a < delay + LDATA) ? air[a - delay] : 32'd0;
+            end
+            @(negedge clk); rxw_we = 0;
+        end
+    endtask
+
+    task receive(input [1:0] mode, input [15:0] timing);
+        begin
+            @(negedge clk); rx_mode = mode; rx_timing = timing; rx_start = 1;
+            @(negedge clk); rx_start = 0;
+            while (!rx_done) @(negedge clk);
+            @(negedge clk);
+            if (rx_busy || rx_done) fail("rx busy/done not cleared");
+        end
+    endtask
+
+    task loopback(input [31:0] seed, input integer delay, input negate, input inject,
+                  input integer errs);
+        begin
+            frame(seed);
+            channel(delay, negate);
+            inject_err = inject;
+            receive(0, delay);
+            inject_err = 0;
+            if (bits_checked !== 256 || bit_errors !== errs) begin
+                $display("got (%0d, %0d) want (256, %0d)", bits_checked, bit_errors, errs);
+                fail("loopback bit count");
+            end
+            if (flags !== 0 || sync_offset !== delay || clip_rx !== 0 || rx_cycles == 0)
+                fail("loopback status");
+            rx_total = rx_cycles;
+        end
+    endtask
+
     initial begin
         repeat (3) @(negedge clk);
         rst = 0;
+        loopback(32'h12345678, 0, 0, 0, 0);       // identity: 256 bits, 0 errors
+        loopback(32'h12345678, 0, 0, 1, 1);       // injected error is counted
+        loopback(32'h00000001, 5, 0, 0, 0);       // delayed by 5 samples
+        loopback(32'hDEADBEEF, 16, 0, 0, 0);      // largest delay
+        loopback(32'h12345678, 0, 1, 0, 256);     // inverted signal: every bit wrong
+
+        frame(32'h12345678);                      // modes not built yet must not report bits
+        receive(1, 0);
+        if (flags !== 32'd2 || bits_checked !== 0) fail("mode 1 should raise CSI_FAIL");
+        receive(0, 16'hFFFF);
+        if (flags !== 32'd1 || sync_offset !== 16'hFFFF || bits_checked !== 0)
+            fail("self-sync should raise SYNC_FAIL");
+
+        frame(32'h12345678);                      // abort during RX
+        channel(0, 0);
+        @(negedge clk); rx_mode = 0; rx_timing = 0; rx_start = 1;
+        @(negedge clk); rx_start = 0;
+        repeat (rx_total / 2) @(negedge clk);
+        core_abort = 1;
+        @(negedge clk); core_abort = 0;
+        repeat (3) @(negedge clk);
+        if (rx_busy || rx_done) fail("abort did not stop RX");
+        loopback(32'h12345678, 0, 0, 0, 0);
+
         frame(32'h12345678);
         total = tx_cycles;
         frame(32'h00000001);
@@ -124,9 +215,11 @@ module tb_otfs_core;
         frame(32'hDEADBEEF);
         abort_after(total - 60);               // while writing tx_ram
         frame(32'h12345678);
-        $display("PASS tb_otfs_core: %0d samples per frame, %0d cycles", LDATA, total);
+        loopback(32'h12345678, 0, 0, 0, 0);
+        $display("PASS tb_otfs_core: TX %0d cycles, RX %0d cycles, loopback 256 bits 0 errors",
+                 total, rx_total);
         $finish;
     end
 
-    initial begin #5000000; fail("timeout"); end
+    initial begin #20000000; fail("timeout"); end
 endmodule

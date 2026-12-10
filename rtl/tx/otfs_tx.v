@@ -2,7 +2,8 @@
 // m_* sends a row to the FFT core, s_* receives the result. M and N are powers of two.
 module otfs_tx #(
     parameter M = 16,
-    parameter N = 8
+    parameter N = 8,
+    parameter INVERSE = 1'b1              // 1 = IFFT (TX); otfs_rx sets 0
 ) (
     input                        clk,
     input                        rst,
@@ -37,7 +38,7 @@ module otfs_tx #(
     assign g_addr  = {row, col};               // row*N + col
     assign g_we    = (state == RECV) && s_valid;
     assign g_wdata = s_data;
-    assign inverse = 1'b1;
+    assign inverse = INVERSE;
     assign m_valid = (state == SEND);
     assign m_data  = g_rdata;                  // stable in SEND because the address is held
     assign m_sof   = m_valid && col == 0;
