@@ -13,16 +13,17 @@ module tb_packet_endpoint;
         .m_valid(s_valid), .m_ready(s_ready), .m_data(s_data), .overflow(f_ovf), .level(f_level));
     reg req_ack; reg [9:0] pl_raddr; wire [7:0] pl_rdata;
     wire req_valid, err_pulse, m_valid, rb_ready, rsp_busy;
+    reg mrdy, rsp_start, rb_valid, rb_last; reg [7:0] rsp_opcode, rb_data; reg [15:0] rsp_seq, rsp_len; reg [31:0] rsp_frame_id;
     wire [7:0] req_opcode, m_data; wire [15:0] req_seq, req_len; wire [31:0] req_frame_id; wire [2:0] err_code;
 
     packet_endpoint #(.MAX_PAYLOAD(520), .TIMEOUT_CYC(1000)) dut (
         .clk(clk), .rst(rst),
         .s_valid(s_valid), .s_ready(s_ready), .s_data(s_data),
-        .m_valid(m_valid), .m_ready(1'b1), .m_data(m_data),
+        .m_valid(m_valid), .m_ready(mrdy), .m_data(m_data),
         .req_valid(req_valid), .req_ack(req_ack), .req_opcode(req_opcode), .req_seq(req_seq),
         .req_frame_id(req_frame_id), .req_len(req_len), .pl_raddr(pl_raddr), .pl_rdata(pl_rdata),
-        .rsp_start(1'b0), .rsp_opcode(8'd0), .rsp_seq(16'd0), .rsp_frame_id(32'd0), .rsp_len(16'd0),
-        .rb_valid(1'b0), .rb_ready(rb_ready), .rb_data(8'd0), .rb_last(1'b0), .rsp_busy(rsp_busy),
+        .rsp_start(rsp_start), .rsp_opcode(rsp_opcode), .rsp_seq(rsp_seq), .rsp_frame_id(rsp_frame_id), .rsp_len(rsp_len),
+        .rb_valid(rb_valid), .rb_ready(rb_ready), .rb_data(rb_data), .rb_last(rb_last), .rsp_busy(rsp_busy),
         .err_pulse(err_pulse), .err_code(err_code));
 
     task fail(input [8*40-1:0] why);
@@ -70,6 +71,65 @@ module tb_packet_endpoint;
             $fclose(fd);
         end
     endtask
+
+    // --- response side: capture m_*, check rsp_busy edges, drive rb_* with random gaps
+    reg [7:0] cap [0:1023]; integer cap_n, stall_en;
+    reg [7:0] exp [0:1023]; integer exp_n;
+    reg [7:0] txp [0:1023];
+    reg zero_prev;
+    always @(posedge clk) begin
+        if (rst) begin cap_n = 0; zero_prev = 0; end
+        else begin
+            if (zero_prev && rsp_busy) fail("busy not low after 0x00");
+            zero_prev = 0;
+            if (m_valid && mrdy) begin
+                if (cap_n < 1024) cap[cap_n] = m_data;
+                cap_n = cap_n + 1;
+                if (m_data == 8'h00) begin zero_prev = 1; if (!rsp_busy) fail("0x00 while !busy"); end
+            end
+            if (stall_en) mrdy <= ({$random(seed)} % 4) != 0;
+        end
+    end
+    task load_exp(input [8*40-1:0] f);
+        begin
+            fd = $fopen(f, "r");
+            if (fd == 0) fail("vector file");
+            r = $fscanf(fd, "%h", lo); r = $fscanf(fd, "%h", hi);
+            exp_n = lo + 256 * hi;
+            for (j = 0; j < exp_n; j = j + 1) begin r = $fscanf(fd, "%h", lo); exp[j] = lo[7:0]; end
+            $fclose(fd);
+        end
+    endtask
+    task rb_send(input integer len);   // stream txp[0:len-1] with random gaps; rb_last on the final byte
+        integer q;
+        begin
+            for (q = 0; q < len; q = q + 1) begin
+                rb_data <= txp[q]; rb_last <= (q == len - 1); rb_valid <= 1'b1;
+                @(posedge clk); while (!rb_ready) @(posedge clk);
+                rb_valid <= 1'b0; rb_last <= 1'b0;
+                repeat ({$random(seed)} % 5) @(posedge clk);
+            end
+        end
+    endtask
+    task rsp_run(input [7:0] op, input [15:0] sq, input [31:0] fid, input [15:0] len, input dbl);
+        begin
+            if (rsp_busy) fail("busy before start");
+            cap_n = 0;
+            rsp_opcode <= op; rsp_seq <= sq; rsp_frame_id <= fid; rsp_len <= len; rsp_start <= 1'b1;
+            @(posedge clk); rsp_start <= 1'b0;
+            #1 if (!rsp_busy) fail("busy not up after start");
+            @(posedge clk); #1 if (!rsp_busy) fail("busy dropped");
+            if (dbl) begin   // second start while busy must be ignored
+                rsp_opcode <= 8'hEE; rsp_seq <= 16'hEEEE; rsp_frame_id <= 32'hEEEEEEEE; rsp_len <= 16'd3; rsp_start <= 1'b1;
+                @(posedge clk); rsp_start <= 1'b0;
+            end
+            rb_send(len);
+            while (rsp_busy) @(posedge clk);
+            repeat (20) @(posedge clk);
+            if (cap_n != exp_n) begin $display("cap_n %0d exp_n %0d", cap_n, exp_n); fail("rsp length"); end
+            for (j = 0; j < exp_n; j = j + 1) if (cap[j] !== exp[j]) begin $display("byte %0d: %h vs %h", j, cap[j], exp[j]); fail("rsp bytes"); end
+        end
+    endtask
     task settle; begin repeat (1500) @(posedge clk); end endtask
     task clr; begin req_n = 0; err_n = 0; end endtask
     task expect_err(input [2:0] code, input [8*40-1:0] why);
@@ -88,7 +148,9 @@ module tb_packet_endpoint;
     endtask
 
     initial begin
-        seed = 1; busy_fc = 0; clr; c_err = 0;
+        seed = 1; busy_fc = 0; mrdy = 1; stall_en = 0; rsp_start = 0; rb_valid = 0; rb_last = 0; rb_data = 0;
+        rsp_opcode = 0; rsp_seq = 0; rsp_frame_id = 0; rsp_len = 0; cap_n = 0; exp_n = 0; zero_prev = 0;
+        clr; c_err = 0;
         rst = 1; f_valid = 0; f_data = 0; ack_delay = 5; gap_max = 21; req_ack = 0; pl_raddr = 0;
         repeat (4) @(posedge clk); rst <= 0; repeat (4) @(posedge clk);
 
@@ -141,7 +203,27 @@ module tb_packet_endpoint;
         if (req_n != 2 || err_n != 0 || c_op != 8'd3 || c_seq != 16'd8) begin $display("%0d %0d %0d %0d", req_n, err_n, c_op, c_seq); fail("two_back_to_back"); end
         clr; gap_max = 21;
 
-        $display("PASS tb_packet_endpoint req/err/timeout/len/payload/back_to_back");
+        // response path: random m_ready stalls and rb_valid gaps
+        stall_en = 1;
+        load_exp("tb/vectors/g0/rsp_hello_p0.hex");
+        txp[0]=8'h00; txp[1]=8'h00; txp[2]=8'h00; txp[3]=8'h10; txp[4]=8'h00; txp[5]=8'h08; txp[6]=8'h00;
+        txp[7]=8'h02; txp[8]=8'h00; txp[9]=8'h80; txp[10]=8'h84; txp[11]=8'h1E; txp[12]=8'h00;
+        rsp_run(8'h81, 7, 0, 13, 0);                       // rsp_hello
+        load_exp("tb/vectors/g0/rsp_bad_frame_id.hex");
+        txp[0] = 8'h03;
+        rsp_run(8'h81, 14, 5, 1, 0);                       // rsp_status_only
+        load_exp("tb/vectors/g0/rsp_hello_p0.hex");
+        txp[0]=8'h00; txp[1]=8'h00; txp[2]=8'h00; txp[3]=8'h10; txp[4]=8'h00; txp[5]=8'h08; txp[6]=8'h00;
+        txp[7]=8'h02; txp[8]=8'h00; txp[9]=8'h80; txp[10]=8'h84; txp[11]=8'h1E; txp[12]=8'h00;
+        rsp_run(8'h81, 7, 0, 13, 1);                       // rsp_busy_window: 2nd start ignored
+        // rsp_len = 0: packet(0x81, 9, 2, b"") from gen_vectors.py
+        exp_n = 18;
+        exp[0]=4; exp[1]=1; exp[2]=129; exp[3]=9; exp[4]=2; exp[5]=2; exp[6]=1; exp[7]=1; exp[8]=1;
+        exp[9]=1; exp[10]=1; exp[11]=1; exp[12]=5; exp[13]=232; exp[14]=76; exp[15]=47; exp[16]=232; exp[17]=0;
+        rsp_run(8'h81, 9, 2, 0, 0);
+        stall_en = 0; mrdy = 1;
+
+        $display("PASS tb_packet_endpoint req/err/timeout/len/payload/back_to_back/rsp");
         $finish;
     end
 endmodule
