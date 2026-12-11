@@ -26,7 +26,15 @@ module tb_top_selftest;
         if (ledg1[5]) seen_pass <= 1'b1;
         else if (seen_pass) pass_fell <= 1'b1;
     end
-    task clear_mon; begin @(negedge clk); txd_low = 0; seen_pass = 0; pass_fell = 0; end endtask
+    integer starts, go_run; reg go_d, busy_seen, g0_busy;
+    always @(posedge clk) begin
+        if (st.c_tx_start && st.g_st.lb.frames_done == 0) starts <= starts + 1;   // run starts
+        go_d <= st.g_st.go;
+        if (st.g_st.go && go_d) go_run <= go_run + 1;                             // go wider than 1 cycle
+        if (ledg1[4]) busy_seen <= 1'b1;
+        if (ledg[4]) g0_busy <= 1'b1;
+    end
+    task clear_mon; begin @(negedge clk); starts = 0; go_run = 0; busy_seen = 0; txd_low = 0; seen_pass = 0; pass_fell = 0; end endtask
 
     reg [7:0] rxq [0:255]; integer rx_n; reg [7:0] rb;
     initial begin rx_n = 0; uart_rx_bit_cycles = BIT; end
@@ -49,17 +57,19 @@ module tb_top_selftest;
     endtask
 
     initial begin
+        starts = 0; go_run = 0; go_d = 0; busy_seen = 0; g0_busy = 0;
         key = 4'hF; key0 = 4'hF; uart_line = 1'b1;
         @(posedge clk); press_reset; clear_mon;
         if (ledg1[5] !== 1'b0 || ledg1[4] !== 1'b0 || txd1 !== 1'b1) fail("selftest reset outputs");
 
-        // key1_starts
-        key[1] = 1'b0; repeat (1000) @(posedge clk); key[1] = 1'b1;
-        repeat (20000) @(posedge clk);
+        // key1_starts: KEY[1] held low well past DONE (level must not restart)
+        key[1] = 1'b0; repeat (25000) @(posedge clk);
         if (ledg1[5] !== 1'b1) fail("key1_starts: no pass");
+        if (pass_fell || starts != 1) fail("key1_starts: held key restarted");
+        if (go_run != 0) fail("key1_starts: go wider than 1 cycle");
         if (txd_low) fail("key1_starts: UART_TXD moved");
-        repeat (2000) @(posedge clk);
-        if (pass_fell) fail("key1_starts: restarted");
+        if (!busy_seen) fail("key1_starts: LEDG[4] never busy");
+        key[1] = 1'b1; repeat (50) @(posedge clk);
 
         // key1_bounce: 5 bounces in 200 cycles, still one run
         press_reset; clear_mon;
@@ -69,7 +79,8 @@ module tb_top_selftest;
         repeat (20000) @(posedge clk);
         if (ledg1[5] !== 1'b1) fail("key1_bounce: no pass");
         repeat (2000) @(posedge clk);
-        if (pass_fell) fail("key1_bounce: restarted");
+        if (pass_fell || starts != 1) fail("key1_bounce: not exactly one run");
+        if (go_run != 0) fail("key1_bounce: go wider than 1 cycle");
         if (txd_low) fail("key1_bounce: UART_TXD moved");
 
         // selftest0_elab: SELFTEST=0 instance still answers HELLO
@@ -83,6 +94,7 @@ module tb_top_selftest;
         if (rx_n != n) fail("selftest0 reply length");
         for (k = 0; k < n; k = k + 1) if (rxq[k] !== rxq[200 + k]) fail("selftest0 reply byte");
         if (ledg[5] !== 1'b0) fail("selftest0 LEDG[5]");
+        if (g0_busy) fail("selftest0 LEDG[4] busy");
 
         $display("PASS tb_top_selftest key1_starts key1_bounce selftest0_elab");
         $finish;
