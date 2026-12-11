@@ -131,7 +131,8 @@ module tb_frame_ctrl_g0;
         // unknown_op_g0: a truly unknown opcode with a valid-looking id
         request(8'h0E, 16'd15, 32'd1, 16'd0);
         expect_status(8'h02);
-        for (i = 5; i < 256; i = i + 37) begin
+        // opcodes 5..7 (BEGIN_RX/WRITE_RX/COMMIT_RX) are state-checked in IDLE: covered by tb_frame_ctrl
+        for (i = 8; i < 256; i = i + 37) begin
             request(i, 16'd16, 32'd0, 16'd0); expect_status(8'h02);
         end
         // hello_with_payload / get_status_with_payload

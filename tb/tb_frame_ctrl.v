@@ -97,11 +97,11 @@ module tb_frame_ctrl;
 
     // req(op, id, len): payload already in pl[]; returns status and rb[0..rlen-1] (rb[0] = status)
     reg [7:0] status; reg [15:0] sq;
-    reg [2:0] pre_state; reg [31:0] pre_id; integer pre_txs, pre_abt;
+    reg [2:0] pre_state; reg [31:0] pre_id; integer pre_txs, pre_abt; reg [31:0] pre_rxw, exp_rxw;
     task req(input [7:0] op, input [31:0] id, input [15:0] len);
         integer t;
         begin
-            pre_state = dut.state; pre_id = dut.active_frame_id; pre_txs = txs_n; pre_abt = abt_n;
+            pre_state = dut.state; pre_id = dut.active_frame_id; pre_rxw = dut.rx_written; pre_txs = txs_n; pre_abt = abt_n;
             rsp_n = 0; ack_n = 0; ack_after_start = 1; sq = sq + 16'd1;
             req_opcode <= op; req_seq <= sq; req_frame_id <= id; req_len <= len; req_valid <= 1'b1;
             t = 0;
@@ -122,13 +122,14 @@ module tb_frame_ctrl;
     task expect_unchanged;
         begin
             if (dut.state !== pre_state || dut.active_frame_id !== pre_id) fail("state/active_frame_id changed");
+            if (dut.rx_written !== pre_rxw) fail("rx_written changed");
             if (txs_n != pre_txs || abt_n != pre_abt) fail("core pulsed on a rejected request");
         end
     endtask
     task start_pl(input [31:0] s, input [7:0] f);
         begin pl[0] = s[7:0]; pl[1] = s[15:8]; pl[2] = s[23:16]; pl[3] = s[31:24]; pl[4] = f; end
     endtask
-    // GET_STATUS and compare state, active_frame_id, tx_bytes, rx_written (= 0 here)
+    // GET_STATUS and compare state, active_frame_id, tx_bytes, rx_written (= exp_rxw)
     task get_status(input [7:0] st, input [31:0] id, input [31:0] txb);
         begin
             req(8'h03, 32'd0, 16'd0);
@@ -136,7 +137,7 @@ module tb_frame_ctrl;
             if (rb[1] !== st) fail("GET_STATUS state");
             if ({rb[5], rb[4], rb[3], rb[2]} !== id) fail("GET_STATUS active_frame_id");
             if ({rb[9], rb[8], rb[7], rb[6]} !== txb) fail("GET_STATUS tx_bytes");
-            if ({rb[13], rb[12], rb[11], rb[10]} !== 32'd0) fail("GET_STATUS rx_written");
+            if ({rb[13], rb[12], rb[11], rb[10]} !== exp_rxw) fail("GET_STATUS rx_written");
         end
     endtask
     task wait_tx_ready;
@@ -177,9 +178,40 @@ module tb_frame_ctrl;
         end
     endtask
 
+    // BEGIN_RX payload: sample_count u32 LE, timing u16 LE
+    task brx_pl(input [31:0] sc, input [15:0] tm);
+        begin
+            pl[0] = sc[7:0]; pl[1] = sc[15:8]; pl[2] = sc[23:16]; pl[3] = sc[31:24]; pl[4] = tm[7:0]; pl[5] = tm[15:8];
+        end
+    endtask
+    // WRITE_RX: payload = offset u32 LE + ln bytes of ex[off..] (ex filled by ex_fill)
+    reg [7:0] ex [0:703];
+    task ex_fill(input zero);
+        integer k;
+        begin for (k = 0; k < 704; k = k + 1) ex[k] = zero ? 8'h00 : $random(seed); end
+    endtask
+    task wr_pl(input [31:0] off, input integer ln);
+        integer k;
+        begin
+            pl[0] = off[7:0]; pl[1] = off[15:8]; pl[2] = off[23:16]; pl[3] = off[31:24];
+            for (k = 0; k < ln; k = k + 1) pl[4 + k] = ex[off + k];
+        end
+    endtask
+    // WRITE_RX ok: OK, next_offset = off + ln, rx_ram words match ex
+    task wr_chk(input [31:0] off, input integer ln);
+        integer k;
+        begin
+            wr_pl(off, ln); req(8'h06, 32'd3, 16'd4 + ln); expect_status(8'h00);
+            if (rlen != 5 || {rb[4], rb[3], rb[2], rb[1]} !== off + ln) fail("WRITE_RX next_offset");
+            exp_rxw = off + ln;
+            for (k = 0; k < ln; k = k + 4)
+                if (u_core.rx_ram.mem[(off + k) / 4] !== {ex[off+k+3], ex[off+k+2], ex[off+k+1], ex[off+k]}) fail("rx_ram word");
+        end
+    endtask
+
     integer q;
     initial begin
-        seed = 21; sq = 0; txs_n = 0; abt_n = 0; ab_watch = 0;
+        seed = 21; sq = 0; exp_rxw = 0; txs_n = 0; abt_n = 0; ab_watch = 0;
         rst = 1; req_valid = 0; rsp_busy = 0; rb_ready = 0; link_err_in = 0; prev_v = 0;
         repeat (5) @(posedge clk); #1 rst = 0;
         if (state !== 3'd0 || dut.active_frame_id !== 32'd0 || core_abort || tx_start) fail("reset values");
@@ -258,12 +290,52 @@ module tb_frame_ctrl;
         for (q = 0; q < 576; q = q + 1) zg = zg + (gotb[q] == 8'h00);
         if (zr != zg) fail("zero byte count");
         if (zr == 0) $display("NOTE: tx_ram has no 0x00 byte, zero check is weak");
-        // read_tx_wrong_state in LOAD_RX: state forced (LOAD_RX opcode arrives in Task 16)
-        force dut.fsm_state = 3'd3; @(posedge clk); #1;
-        rd_pl(0, 16'd4); req(8'h04, 32'd3, 16'd6); expect_status(8'h01);
-        force dut.fsm_state = 3'd2; @(posedge clk); release dut.fsm_state; @(posedge clk); #1;
+        // begin_rx_bad: each 02 and unchanged
+        brx_pl(32'd175, 16'd0);      req(8'h05, 32'd3, 16'd6); expect_status(8'h02); expect_unchanged;
+        brx_pl(32'd176, 16'd17);     req(8'h05, 32'd3, 16'd6); expect_status(8'h02); expect_unchanged;
+        brx_pl(32'd176, 16'hFFFF);   req(8'h05, 32'd3, 16'd6); expect_status(8'h02); expect_unchanged;
+        // begin_rx_ok
+        exp_rxw = 0;
+        brx_pl(32'd176, 16'd0);      req(8'h05, 32'd3, 16'd6); expect_status(8'h00);
+        if (rlen != 1 || dut.state !== 3'd3 || dut.rx_written !== 32'd0 || dut.rx_count !== 32'd176) fail("BEGIN_RX accept");
+        get_status(8'd3, 32'd3, 32'd576);
+        // read_tx_wrong_state in LOAD_RX (real path)
+        rd_pl(0, 16'd4); req(8'h04, 32'd3, 16'd6); expect_status(8'h01); expect_unchanged;
+        brx_pl(32'd176, 16'd0);      req(8'h05, 32'd3, 16'd6); expect_status(8'h01); expect_unchanged;
+        // write_rx bad: 04 (unchanged incl. rx_written)
+        ex_fill(0);
+        wr_pl(4, 512);   req(8'h06, 32'd3, 16'd516); expect_status(8'h04); expect_unchanged;  // out of order
+        wr_pl(0, 6);     req(8'h06, 32'd3, 16'd10);  expect_status(8'h04); expect_unchanged;  // len 6
+        wr_pl(0, 0);     req(8'h06, 32'd3, 16'd4);   expect_status(8'h04); expect_unchanged;  // len 0
+        wr_pl(0, 516);   req(8'h06, 32'd3, 16'd520); expect_status(8'h04); expect_unchanged;  // len 516
+        wr_pl(0, 512);   req(8'h06, 32'd3, 16'd515); expect_status(8'h04); expect_unchanged;  // len 511
+        // commit before anything is written: 01
+        req(8'h07, 32'd3, 16'd0); expect_status(8'h01); expect_unchanged;
+        // write_rx_two_chunks
+        wr_chk(0, 512);
+        wr_pl(512, 256); req(8'h06, 32'd3, 16'd260); expect_status(8'h04); expect_unchanged;  // 768 > 704
+        // commit_short
+        req(8'h07, 32'd3, 16'd0); expect_status(8'h01); expect_unchanged;
+        wr_chk(512, 192);
+        wr_pl(704, 4);   req(8'h06, 32'd3, 16'd8); expect_status(8'h04); expect_unchanged;   // past the end
+        req(8'h07, 32'd3, 16'd0); expect_status(8'h00);
+        if (rlen != 1 || dut.state !== 3'd4) fail("COMMIT_RX accept");
+        get_status(8'd4, 32'd3, 32'd576);
+        // write_rx_after_commit
+        wr_pl(704, 4);   req(8'h06, 32'd3, 16'd8); expect_status(8'h01); expect_unchanged;
+        // second frame: all-zero 512-byte chunk over the old random contents, then random 192
+        req(8'h0C, 32'd0, 16'd0); expect_status(8'h00); exp_rxw = 0;
+        start_pl(32'h12345678, 8'h00); req(8'h02, 32'd3, 16'd5); expect_status(8'h00);
+        wait_tx_ready;
+        brx_pl(32'd176, 16'd16);     req(8'h05, 32'd3, 16'd6); expect_status(8'h00);
+        if (dut.timing !== 16'd16) fail("timing");
+        ex_fill(1); wr_chk(0, 512);
+        for (q = 0; q < 128; q = q + 1) if (u_core.rx_ram.mem[q] !== 32'd0) fail("zero chunk not zero");
+        ex_fill(0); wr_chk(512, 192);
+        req(8'h07, 32'd3, 16'd0); expect_status(8'h00);
+        if (dut.state !== 3'd4 || dut.rx_written !== 32'd704) fail("second COMMIT_RX");
 
-        $display("PASS tb_frame_ctrl read_tx_two_chunks read_tx_zero_bytes read_tx_bad_offsets read_tx_wrong_state read_tx_len_field start_tx_ok get_status_make_tx busy_in_make_tx start_tx_seed0 start_tx_flags2 start_tx_train_no_en start_tx_id0 start_tx_len4 start_tx_twice release_wrong_state abort_from_tx_ready abort_in_make_tx unknown_op");
+        $display("PASS tb_frame_ctrl read_tx_two_chunks read_tx_zero_bytes read_tx_bad_offsets read_tx_wrong_state read_tx_len_field start_tx_ok get_status_make_tx busy_in_make_tx start_tx_seed0 start_tx_flags2 start_tx_train_no_en start_tx_id0 start_tx_len4 start_tx_twice release_wrong_state abort_from_tx_ready abort_in_make_tx unknown_op begin_rx_ok begin_rx_bad write_rx_two_chunks write_rx_all_zero_chunk write_rx_bad commit_short write_rx_after_commit");
         $finish;
     end
 endmodule
