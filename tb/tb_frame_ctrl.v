@@ -152,6 +152,32 @@ module tb_frame_ctrl;
         end
     endtask
 
+    // READ_TX request: payload = offset u32 LE, length u16 LE
+    task rd_pl(input [31:0] off, input [15:0] ln);
+        begin
+            pl[0] = off[7:0]; pl[1] = off[15:8]; pl[2] = off[23:16]; pl[3] = off[31:24];
+            pl[4] = ln[7:0]; pl[5] = ln[15:8];
+        end
+    endtask
+    // READ_TX(off, ln) must answer OK with echoed offset and every sample byte equal to u_core.u_tx_ram
+    reg [7:0] gotb [0:575]; integer zr, zg, ck;
+    reg [31:0] smp;
+    task read_chk(input [31:0] off, input [15:0] ln, input integer base);
+        integer j, k;
+        begin
+            rd_pl(off, ln); req(8'h04, 32'd3, 16'd6); expect_status(8'h00);
+            if (rlen != 5 + ln) fail("READ_TX rsp_len");
+            if ({rb[4], rb[3], rb[2], rb[1]} !== off) fail("READ_TX offset echo");
+            for (j = 0; j < ln; j = j + 1) begin
+                k = (off + j) / 4;
+                smp = u_core.tx_ram.mem[k];
+                if (rb[5 + j] !== smp[8*((off + j) % 4) +: 8]) fail("READ_TX data byte");
+                gotb[base + j] = rb[5 + j];
+            end
+        end
+    endtask
+
+    integer q;
     initial begin
         seed = 21; sq = 0; txs_n = 0; abt_n = 0; ab_watch = 0;
         rst = 1; req_valid = 0; rsp_busy = 0; rb_ready = 0; link_err_in = 0; prev_v = 0;
@@ -204,7 +230,37 @@ module tb_frame_ctrl;
         wait_tx_ready;
         get_status(8'd2, 32'd3, 32'd576);
 
-        $display("PASS tb_frame_ctrl start_tx_ok get_status_make_tx busy_in_make_tx start_tx_seed0 start_tx_flags2 start_tx_train_no_en start_tx_id0 start_tx_len4 start_tx_twice release_wrong_state abort_from_tx_ready abort_in_make_tx unknown_op");
+        // read_tx_wrong_state: before START_TX, id 1 -> BAD_FRAME_ID (03)
+        rd_pl(0, 16'd4); req(8'h04, 32'd1, 16'd6); expect_status(8'h03); expect_unchanged;
+        // READ_TX in TX_READY
+        get_status(8'd2, 32'd3, 32'd576);
+        // read_tx_len_field, then bad offset/length, each BAD_OFFSET (04) and unchanged
+        rd_pl(0, 16'd4); req(8'h04, 32'd3, 16'd5); expect_status(8'h02); expect_unchanged;
+        rd_pl(2, 16'd4);   req(8'h04, 32'd3, 16'd6); expect_status(8'h04); expect_unchanged;
+        rd_pl(0, 16'd6);   req(8'h04, 32'd3, 16'd6); expect_status(8'h04); expect_unchanged;
+        rd_pl(0, 16'd0);   req(8'h04, 32'd3, 16'd6); expect_status(8'h04); expect_unchanged;
+        rd_pl(0, 16'd516); req(8'h04, 32'd3, 16'd6); expect_status(8'h04); expect_unchanged;
+        rd_pl(512, 16'd128); req(8'h04, 32'd3, 16'd6); expect_status(8'h04); expect_unchanged;
+        rd_pl(0, 16'd4);   req(8'h04, 32'd2, 16'd6); expect_status(8'h03); expect_unchanged;
+        // read_tx_two_chunks
+        read_chk(0, 16'd512, 0);
+        read_chk(512, 16'd64, 512);
+        read_chk(572, 16'd4, 0);                 // last sample alone
+        // read_tx_zero_bytes: zero bytes of the 576 read-back vs the RAM
+        read_chk(0, 16'd512, 0); read_chk(512, 16'd64, 512);
+        zr = 0; zg = 0;
+        for (q = 0; q < 144; q = q + 1) begin
+            smp = u_core.tx_ram.mem[q];
+            zr = zr + (smp[7:0] == 0) + (smp[15:8] == 0) + (smp[23:16] == 0) + (smp[31:24] == 0);
+        end
+        for (q = 0; q < 576; q = q + 1) zg = zg + (gotb[q] == 8'h00);
+        if (zr != zg) fail("zero byte count");
+        // read_tx_wrong_state in LOAD_RX: state forced (LOAD_RX opcode arrives in Task 16)
+        force dut.fsm_state = 3'd3; @(posedge clk); #1;
+        rd_pl(0, 16'd4); req(8'h04, 32'd3, 16'd6); expect_status(8'h01);
+        force dut.fsm_state = 3'd2; @(posedge clk); release dut.fsm_state; @(posedge clk); #1;
+
+        $display("PASS tb_frame_ctrl read_tx_two_chunks read_tx_zero_bytes read_tx_bad_offsets read_tx_wrong_state read_tx_len_field start_tx_ok get_status_make_tx busy_in_make_tx start_tx_seed0 start_tx_flags2 start_tx_train_no_en start_tx_id0 start_tx_len4 start_tx_twice release_wrong_state abort_from_tx_ready abort_in_make_tx unknown_op");
         $finish;
     end
 endmodule

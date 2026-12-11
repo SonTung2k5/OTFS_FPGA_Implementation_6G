@@ -128,10 +128,10 @@ module tb_frame_ctrl_g0;
         // hello_bad_id
         request(8'h01, 16'd14, 32'd5, 16'd0);
         expect_status(8'h03);
-        // unknown_op_g0: opcode check comes before the frame_id check
-        request(8'h02, 16'd15, 32'd1, 16'd0);
+        // unknown_op_g0: a truly unknown opcode with a valid-looking id
+        request(8'h0E, 16'd15, 32'd1, 16'd0);
         expect_status(8'h02);
-        for (i = 4; i < 256; i = i + 37) begin
+        for (i = 5; i < 256; i = i + 37) begin
             request(i, 16'd16, 32'd0, 16'd0); expect_status(8'h02);
         end
         // hello_with_payload / get_status_with_payload
