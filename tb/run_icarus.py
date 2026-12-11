@@ -6,7 +6,8 @@ import sys
 
 MILESTONES = {
     "g0": [("tb_reset_sync", ["tb/tb_reset_sync.v", "rtl/board/reset_sync.v"]),
-           ("tb_uart_tx", ["tb/tb_uart_tx.v", "rtl/transport/uart_tx.v"])],
+           ("tb_uart_tx", ["tb/tb_uart_tx.v", "rtl/transport/uart_tx.v"]),
+           ("tb_uart_rx", ["tb/tb_uart_rx.v", "rtl/transport/uart_rx.v"])],
 }
 
 
