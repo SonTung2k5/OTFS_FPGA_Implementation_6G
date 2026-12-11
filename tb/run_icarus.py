@@ -11,7 +11,7 @@ MILESTONES = {
            ("tb_byte_fifo", ["tb/tb_byte_fifo.v", "rtl/transport/byte_fifo.v"]),
            ("tb_crc32", ["tb/tb_crc32.v", "rtl/transport/crc32.v"]),
            ("tb_cobs", ["tb/tb_cobs.v", "rtl/transport/cobs_codec.v"]),
-           ("tb_packet_endpoint", ["tb/tb_packet_endpoint.v", "rtl/transport/packet_endpoint.v",
+           ("tb_packet_endpoint", ["tb/tb_packet_endpoint.v", "rtl/transport/byte_fifo.v", "rtl/transport/packet_endpoint.v",
                                    "rtl/transport/cobs_codec.v", "rtl/transport/crc32.v"])],
 }
 

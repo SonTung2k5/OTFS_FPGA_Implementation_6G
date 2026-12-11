@@ -1,11 +1,16 @@
-// Run: iverilog -g2001 -I tb -o build/tb_packet_endpoint.vvp tb/tb_packet_endpoint.v rtl/transport/packet_endpoint.v rtl/transport/cobs_codec.v rtl/transport/crc32.v && vvp -N build/tb_packet_endpoint.vvp
+// Run: iverilog -g2001 -I tb -o build/tb_packet_endpoint.vvp tb/tb_packet_endpoint.v rtl/transport/byte_fifo.v rtl/transport/packet_endpoint.v rtl/transport/cobs_codec.v rtl/transport/crc32.v && vvp -N build/tb_packet_endpoint.vvp
 `timescale 1ns/1ps
 module tb_packet_endpoint;
     reg clk, rst;
     initial clk = 0;
     always #10 clk = ~clk;
 
-    reg s_valid; reg [7:0] s_data; wire s_ready;
+    reg f_valid; reg [7:0] f_data; wire f_ready;      // TB byte driver -> byte_fifo
+    wire s_valid, s_ready; wire [7:0] s_data;          // byte_fifo -> DUT
+    wire f_ovf; wire [10:0] f_level;
+    byte_fifo #(.DEPTH(1024)) fifo (
+        .clk(clk), .rst(rst), .s_valid(f_valid), .s_ready(f_ready), .s_data(f_data),
+        .m_valid(s_valid), .m_ready(s_ready), .m_data(s_data), .overflow(f_ovf), .level(f_level));
     reg req_ack; reg [9:0] pl_raddr; wire [7:0] pl_rdata;
     wire req_valid, err_pulse, m_valid, rb_ready, rsp_busy;
     wire [7:0] req_opcode, m_data; wire [15:0] req_seq, req_len; wire [31:0] req_frame_id; wire [2:0] err_code;
@@ -26,6 +31,7 @@ module tb_packet_endpoint;
 
     // --- frame_ctrl stand-in: capture request, read payload, ack after 5 cycles
     integer req_n, err_n, i, seed;
+    integer ack_delay = 5, gap_max = 21;   // TB knobs; set inside initial before use
     reg busy_fc;
     reg [7:0]  c_op; reg [15:0] c_seq, c_len; reg [31:0] c_fid;
     reg [2:0]  c_err;
@@ -40,7 +46,7 @@ module tb_packet_endpoint;
         for (i = 0; i < c_len; i = i + 1) begin
             pl_raddr <= i; @(posedge clk); #1 pl[i] = pl_rdata;
         end
-        repeat (5) @(posedge clk);
+        repeat (ack_delay) @(posedge clk);
         req_ack <= 1'b1; req_n = req_n + 1;
         @(posedge clk); req_ack <= 1'b0; wait (!req_valid); busy_fc = 0;
     end
@@ -48,10 +54,10 @@ module tb_packet_endpoint;
     integer n, j, fd, r, lo, hi;
     task send_byte(input [7:0] b);
         begin
-            s_data <= b; s_valid <= 1'b1;
-            @(posedge clk); while (!s_ready) @(posedge clk);
-            s_valid <= 1'b0;
-            repeat ({$random(seed)} % 21) @(posedge clk);
+            f_data <= b; f_valid <= 1'b1;
+            @(posedge clk); while (!f_ready) @(posedge clk);
+            f_valid <= 1'b0;
+            if (gap_max > 0) repeat ({$random(seed)} % gap_max) @(posedge clk);
         end
     endtask
     task send_vec(input [8*40-1:0] f);
@@ -83,7 +89,7 @@ module tb_packet_endpoint;
 
     initial begin
         seed = 1; busy_fc = 0; clr; c_err = 0;
-        rst = 1; s_valid = 0; s_data = 0; req_ack = 0; pl_raddr = 0;
+        rst = 1; f_valid = 0; f_data = 0; ack_delay = 5; gap_max = 21; req_ack = 0; pl_raddr = 0;
         repeat (4) @(posedge clk); rst <= 0; repeat (4) @(posedge clk);
 
         expect_hello("hello_ok");
@@ -124,7 +130,18 @@ module tb_packet_endpoint;
         for (j = 0; j < 16; j = j + 1) if (pl[j] !== j[7:0]) fail("payload16 data");
         clr;
 
-        $display("PASS tb_packet_endpoint req/err/timeout/len/payload");
+        // two packets back to back; first request is held 3000 cycles, second must wait in the FIFO
+        ack_delay = 3000; gap_max = 0;
+        send_vec("tb/vectors/g0/pkt_hello.hex");
+        send_vec("tb/vectors/g0/pkt_get_status.hex");
+        repeat (1500) @(posedge clk);
+        if (!req_valid || f_level == 0) fail("second pkt not held");
+        ack_delay = 5;                      // first request already latched its 3000
+        repeat (2500) @(posedge clk); settle;
+        if (req_n != 2 || err_n != 0 || c_op != 8'd3 || c_seq != 16'd8) begin $display("%0d %0d %0d %0d", req_n, err_n, c_op, c_seq); fail("two_back_to_back"); end
+        clr; gap_max = 21;
+
+        $display("PASS tb_packet_endpoint req/err/timeout/len/payload/back_to_back");
         $finish;
     end
 endmodule
