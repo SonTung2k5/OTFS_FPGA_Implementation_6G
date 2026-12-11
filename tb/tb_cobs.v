@@ -38,14 +38,15 @@ module tb_cobs;
     reg [7:0] eo [0:1023]; integer eo_n;
     reg [7:0] dout [0:1023]; integer do_n, dev_n, der_n;
     reg [7:0] co [0:1023]; integer co_n, cev_n, cer_n;
+    integer exp_d, exp_c;   // expected frame length at end_valid (-1 = unchecked)
     reg [7:0] hold_e, hold_d, hold_c; reg hv_e, hv_d, hv_c;
     always @(posedge clk) if (!rst) begin
         if (e_mv && rdy_e) begin eo[eo_n] <= e_md; eo_n <= eo_n + 1; end
         if (d_mv && rdy_d) begin dout[do_n] <= d_md; do_n <= do_n + 1; end
         if (c_mv && rdy_c) begin co[co_n] <= c_md; co_n <= co_n + 1; end
-        if (d_ev) dev_n <= dev_n + 1;
+        if (d_ev) begin dev_n <= dev_n + 1; if (exp_d >= 0 && do_n != exp_d) fail("dec end_valid before all data"); end
         if (d_er) der_n <= der_n + 1;
-        if (c_ev) cev_n <= cev_n + 1;
+        if (c_ev) begin cev_n <= cev_n + 1; if (exp_c >= 0 && co_n != exp_c) fail("chain end_valid before all data"); end
         if (c_er) cer_n <= cer_n + 1;
         // stability: valid && !ready must hold valid and data
         if (hv_e && !(e_mv && e_md == hold_e)) fail("enc m_* not held");
@@ -127,7 +128,7 @@ module tb_cobs;
                 clear_caps;
                 for (q = 0; q < cod_n; q = q + 1) stim[q] = cod[q];
                 stim[cod_n] = 8'h00; stim_n = cod_n + 1;
-                dec_feed; chk_dec;
+                exp_d = raw_n; dec_feed; exp_d = -1; chk_dec;
             end
         end
     endtask
@@ -145,7 +146,7 @@ module tb_cobs;
         #0;
         seed = 32'h0C0B5; stall_en = 0; rr = 0;
         rst = 1; e_sv = 0; e_sl = 0; e_sd = 0; d_sv = 0; d_sd = 0; c_sv = 0; c_sl = 0; c_sd = 0;
-        hv_e = 0; hv_d = 0; hv_c = 0; clear_caps;
+        hv_e = 0; hv_d = 0; hv_c = 0; exp_d = -1; exp_c = -1; clear_caps;
         repeat (4) @(posedge clk);
         #1 rst = 0;
         repeat (2) @(posedge clk);
@@ -173,13 +174,22 @@ module tb_cobs;
         raw_n = 3; raw[0] = 0; raw[1] = 0; raw[2] = 0; cod_n = 4; cod[0] = 1; cod[1] = 1; cod[2] = 1; cod[3] = 1; vector(0);
         raw_n = 2; raw[0] = 0; raw[1] = 8'h11; cod_n = 3; cod[0] = 1; cod[1] = 2; cod[2] = 8'h11; vector(0);
         raw_n = 2; raw[0] = 8'h11; raw[1] = 0; cod_n = 3; cod[0] = 2; cod[1] = 8'h11; cod[2] = 1; vector(0);
+        // 508 / 509 non-zero (two FF blocks), 254 nz + 00 + X (zero right after an FF block)
+        set_raw_seq(254); for (i = 0; i < 254; i = i + 1) raw[254+i] = i + 1;
+        raw_n = 508; cod_n = 510; cod[0] = 8'hFF; cod[255] = 8'hFF;
+        for (i = 0; i < 254; i = i + 1) begin cod[i+1] = i + 1; cod[i+256] = i + 1; end
+        vector(0);
+        raw[508] = 8'h07; raw_n = 509; cod_n = 512; cod[510] = 2; cod[511] = 8'h07; vector(0);
+        set_raw_seq(254); raw[254] = 0; raw[255] = 8'h33; raw_n = 256; cod_n = 258; cod[0] = 8'hFF;
+        for (i = 0; i < 254; i = i + 1) cod[i+1] = i + 1;
+        cod[255] = 1; cod[256] = 2; cod[257] = 8'h33; vector(0);
         $display("enc_vectors/dec_vectors ok");
 
         // dec_extra_01: FF 01..FE 01 00 -> 01..FE
         set_raw_seq(254); stim[0] = 8'hFF;
         for (i = 0; i < 254; i = i + 1) stim[i+1] = i + 1;
         stim[255] = 1; stim[256] = 0;
-        dec_run(257); chk_dec;
+        exp_d = 254; dec_run(257); exp_d = -1; chk_dec;
 
         // dec_empty: 00 00
         stim[0] = 0; stim[1] = 0; dec_run(2);
@@ -194,14 +204,14 @@ module tb_cobs;
 
         // roundtrip_random
         stall_en = 1; clear_caps;
-        for (pk = 0; pk < 200; pk = pk + 1) begin
+        for (pk = 0; pk < 220; pk = pk + 1) begin
             plen = 1 + ({$random(seed)} % 536);
             for (i = 0; i < plen; i = i + 1) begin
-                t = {$random(seed)} % 100;
-                raw[i] = (t < 30) ? 8'h00 : 1 + ({$random(seed)} % 255);
+                t = {$random(seed)} % 1000;   // first 200 packets ~30% zeros, last 20 ~0.5%
+                raw[i] = (t < ((pk < 200) ? 300 : 5)) ? 8'h00 : 1 + ({$random(seed)} % 255);
             end
             raw_n = plen;
-            k = cev_n;
+            k = cev_n; exp_c = plen;
             for (i = 0; i < plen; i = i + 1) begin
                 c_sv = 1; c_sd = raw[i]; c_sl = (i == plen - 1);
                 @(posedge clk); while (!c_sr) @(posedge clk);
@@ -215,9 +225,9 @@ module tb_cobs;
             if (cer_n != 0) fail("roundtrip end_err");
             if (co_n != plen) fail("roundtrip length");
             for (i = 0; i < plen; i = i + 1) if (co[i] != raw[i]) fail("roundtrip mismatch");
-            co_n = 0;
+            exp_c = -1; co_n = 0;
         end
-        $display("PASS tb_cobs (vectors, extra_01, empty, truncated, 200 random roundtrips)");
+        $display("PASS tb_cobs (vectors, extra_01, empty, truncated, 220 random roundtrips (20 sparse-zero), 508/509/254+00+X)");
         $finish;
     end
 
