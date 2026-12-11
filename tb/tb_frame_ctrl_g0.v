@@ -21,14 +21,20 @@ module tb_frame_ctrl_g0;
         .req_frame_id(req_frame_id), .req_len(req_len), .pl_raddr(pl_raddr), .pl_rdata(pl_rdata),
         .rsp_start(rsp_start), .rsp_opcode(rsp_opcode), .rsp_seq(rsp_seq), .rsp_frame_id(rsp_frame_id),
         .rsp_len(rsp_len), .rb_valid(rb_valid), .rb_ready(rb_ready), .rb_data(rb_data), .rb_last(rb_last),
-        .rsp_busy(rsp_busy), .link_err_in(link_err_in), .state(state), .link_errors(link_errors));
+        .rsp_busy(rsp_busy), .link_err_in(link_err_in), .state(state), .link_errors(link_errors),
+        .tx_busy(1'b0), .tx_done(1'b0), .tx_len(16'd0), .txr_rdata(32'd0), .rx_busy(1'b0), .rx_done(1'b0),
+        .tap_rdata(80'd0), .tap_count(8'd0), .bits_checked(32'd0), .bit_errors(32'd0), .tx_cycles(32'd0),
+        .rx_cycles(32'd0), .clip_tx(32'd0), .clip_rx(32'd0), .flags(32'd0), .cg_iters(8'd0), .sync_offset(16'd0));
     frame_ctrl #(.PROFILE_ID(2), .CAPS(8'h00), .M(128), .N(32), .LCP(16)) dut2 (
         .clk(clk), .rst(rst),
         .req_valid(req_valid), .req_ack(req_ack2), .req_opcode(req_opcode), .req_seq(req_seq),
         .req_frame_id(req_frame_id), .req_len(req_len), .pl_raddr(pl_raddr2), .pl_rdata(pl_rdata),
         .rsp_start(rsp_start2), .rsp_opcode(rsp_opcode2), .rsp_seq(rsp_seq2), .rsp_frame_id(rsp_frame_id2),
         .rsp_len(rsp_len2), .rb_valid(rb_valid2), .rb_ready(rb_ready), .rb_data(rb_data2), .rb_last(rb_last2),
-        .rsp_busy(rsp_busy), .link_err_in(link_err_in), .state(state2), .link_errors(link_errors2));
+        .rsp_busy(rsp_busy), .link_err_in(link_err_in), .state(state2), .link_errors(link_errors2),
+        .tx_busy(1'b0), .tx_done(1'b0), .tx_len(16'd0), .txr_rdata(32'd0), .rx_busy(1'b0), .rx_done(1'b0),
+        .tap_rdata(80'd0), .tap_count(8'd0), .bits_checked(32'd0), .bit_errors(32'd0), .tx_cycles(32'd0),
+        .rx_cycles(32'd0), .clip_tx(32'd0), .clip_rx(32'd0), .flags(32'd0), .cg_iters(8'd0), .sync_offset(16'd0));
 
     task fail(input [8*40-1:0] why);
         begin $display("FAIL: %0s", why); $stop; end

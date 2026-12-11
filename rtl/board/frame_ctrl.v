@@ -1,9 +1,12 @@
-// frame_ctrl (spec 8.4), G0 subset: HELLO and GET_STATUS; every other opcode -> BAD_ARG.
-// Per request: EVAL (status from req_* only), ACCEPT (one cycle, writes registers if OK;
-// nothing to write at G0), RESPOND (rsp_start + req_ack together, then rsp_len bytes on rb_*).
-// Response byte i comes from a mux on opcode and i; all fields little-endian.
+// frame_ctrl (spec 8.4). Per request: LOAD (first 6 payload bytes into pb, little-endian),
+// EVAL (status in SPEC 8.4 rule order; a rejected request writes nothing), ACCEPT (one cycle:
+// writes registers and pulses tx_start/core_abort if OK), RESPOND (rsp_start + req_ack together),
+// then rsp_len bytes on rb_*. Response byte i comes from a mux on opcode and i.
+// Done: HELLO, GET_STATUS, START_TX, RELEASE, ABORT. Other known opcodes run the frame_id and BUSY
+// checks, then return BAD_ARG (shortcut: until READ_TX/BEGIN_RX/WRITE_RX/COMMIT_RX/START_RX/... land in Tasks 15-17).
 module frame_ctrl #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter M = 16, parameter N = 8,
-                    parameter LCP = 2) (
+                    parameter LCP = 2, parameter TRAIN_EN = 0,
+                    parameter TX_AW = $clog2(N * (M + LCP)), parameter RX_AW = $clog2(N * (M + LCP) + 32)) (
     input clk, input rst,
     input req_valid, output req_ack,
     input [7:0] req_opcode, input [15:0] req_seq, input [31:0] req_frame_id, input [15:0] req_len,
@@ -14,30 +17,74 @@ module frame_ctrl #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter 
     input rsp_busy,
     input link_err_in,
     output [2:0] state,
-    output reg [31:0] link_errors
+    output reg [31:0] link_errors,
+    // otfs_core control (SPEC 8.5, reverse direction)
+    output core_abort,
+    output tx_start, output [31:0] tx_seed, output tx_train,
+    input tx_busy, input tx_done, input [15:0] tx_len,
+    output [TX_AW-1:0] txr_addr, input [31:0] txr_rdata,
+    output rxw_we, output [RX_AW-1:0] rxw_addr, output [31:0] rxw_wdata,
+    output rx_start, output [1:0] rx_mode, output [15:0] rx_timing, output rx_train,
+    output [7:0] rx_max_iters, output [31:0] rx_lambda_q16,
+    input rx_busy, input rx_done,
+    output csi_we, output [1:0] csi_idx, output [79:0] csi_wdata, output [2:0] csi_count,
+    output [1:0] tap_raddr, input [79:0] tap_rdata, input [7:0] tap_count,
+    input [31:0] bits_checked, input [31:0] bit_errors, input [31:0] tx_cycles, input [31:0] rx_cycles,
+    input [31:0] clip_tx, input [31:0] clip_rx, input [31:0] flags, input [7:0] cg_iters,
+    input [15:0] sync_offset,
+    output inject_err
 );
-    localparam OP_HELLO = 8'h01, OP_GET_STATUS = 8'h03;
-    localparam ST_OK = 8'd0, ST_BAD_ARG = 8'd2, ST_BAD_FRAME_ID = 8'd3;
-    localparam P_IDLE = 2'd0, P_ACCEPT = 2'd1, P_RESPOND = 2'd2, P_STREAM = 2'd3;
+    localparam OP_HELLO = 8'h01, OP_START_TX = 8'h02, OP_GET_STATUS = 8'h03, OP_RELEASE = 8'h0B,
+               OP_ABORT = 8'h0C, OP_LAST = 8'h0D;
+    localparam ST_OK = 8'd0, ST_BAD_STATE = 8'd1, ST_BAD_ARG = 8'd2, ST_BAD_FRAME_ID = 8'd3, ST_BUSY = 8'd5;
+    localparam S_IDLE = 3'd0, S_MAKE_TX = 3'd1, S_TX_READY = 3'd2, S_LOAD_RX = 3'd3, S_RX_READY = 3'd4,
+               S_RUN_RX = 3'd5, S_DONE = 3'd7;
+    localparam P_IDLE = 3'd0, P_LOAD = 3'd1, P_EVAL = 3'd2, P_ACCEPT = 3'd3, P_RESPOND = 3'd4, P_STREAM = 3'd5;
     localparam [31:0] FS = 32'd2_000_000;
 
-    // EVAL, in SPEC 8.4 order: opcode, frame_id, state (any for both), parameters
-    reg [7:0] ev_st;
-    always @* begin
-        if (req_opcode != OP_HELLO && req_opcode != OP_GET_STATUS) ev_st = ST_BAD_ARG;
-        else if (req_frame_id != 32'd0)                            ev_st = ST_BAD_FRAME_ID;
-        else if (req_len != 16'd0)                                 ev_st = ST_BAD_ARG;
-        else                                                       ev_st = ST_OK;
-    end
-
-    reg [1:0]  ph;
+    reg [2:0]  ph, fsm_state;
     reg [7:0]  st, op;
     reg [15:0] sq, len, i;
-    reg [31:0] fid, le_snap;
-    reg [2:0]  fsm_state;                          // wire state; stays IDLE at G0
+    reg [31:0] fid;
+    reg [47:0] pb;                                 // request payload bytes 0..5, byte 0 in pb[7:0]
+    reg [135:0] snap;                              // GET_STATUS fields, taken at ACCEPT
+    reg [31:0] active_frame_id, tx_bytes, rx_count, rx_written;
+    reg [15:0] timing;
+    reg        train, csi_loaded;
+
+    // EVAL, in SPEC 8.4 order: opcode, frame_id, state, parameters
+    wire core_run = (fsm_state == S_MAKE_TX) || (fsm_state == S_RUN_RX);
+    reg id_ok, state_ok, arg_ok;
+    reg [7:0] ev_st;
+    always @* begin
+        case (req_opcode)
+            OP_HELLO, OP_GET_STATUS, OP_ABORT: id_ok = (req_frame_id == 32'd0);
+            OP_START_TX:                       id_ok = (req_frame_id != 32'd0);
+            default:                           id_ok = (req_frame_id == active_frame_id);
+        endcase
+        case (req_opcode)
+            OP_HELLO, OP_GET_STATUS, OP_ABORT: state_ok = 1'b1;
+            OP_START_TX:                       state_ok = (fsm_state == S_IDLE);
+            OP_RELEASE:                        state_ok = (fsm_state == S_DONE);
+            default:                           state_ok = !core_run;
+        endcase
+        case (req_opcode)
+            OP_HELLO, OP_GET_STATUS, OP_RELEASE, OP_ABORT: arg_ok = (req_len == 16'd0);
+            OP_START_TX: arg_ok = (req_len == 16'd5) && (pb[31:0] != 32'd0) && (pb[39:33] == 7'd0) &&
+                                  (!pb[32] || TRAIN_EN != 0);
+            default:     arg_ok = 1'b0;
+        endcase
+        if (req_opcode == 8'd0 || req_opcode > OP_LAST) ev_st = ST_BAD_ARG;
+        else if (!id_ok)                                ev_st = ST_BAD_FRAME_ID;
+        else if (!state_ok)                             ev_st = core_run ? ST_BUSY : ST_BAD_STATE;
+        else if (!arg_ok)                               ev_st = ST_BAD_ARG;
+        else                                            ev_st = ST_OK;
+    end
+
+    wire accept_ok = (ph == P_ACCEPT) && (st == ST_OK);
 
     assign state        = fsm_state;
-    assign pl_raddr     = 10'd0;                   // no request payload is read at G0
+    assign pl_raddr     = i[9:0];
     assign rsp_start    = (ph == P_RESPOND);       // P_IDLE only leaves when rsp_busy = 0
     assign req_ack      = (ph == P_RESPOND);
     assign rsp_opcode   = op | 8'h80;
@@ -46,6 +93,27 @@ module frame_ctrl #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter 
     assign rsp_len      = len;
     assign rb_valid     = (ph == P_STREAM);
     assign rb_last      = (ph == P_STREAM) && (i == len - 16'd1);
+
+    assign core_abort    = accept_ok && (op == OP_ABORT);
+    assign tx_start      = accept_ok && (op == OP_START_TX);
+    assign tx_seed       = pb[31:0];               // sampled by the core only with tx_start
+    assign tx_train      = pb[32];
+    assign txr_addr      = {TX_AW{1'b0}};
+    assign rxw_we        = 1'b0;
+    assign rxw_addr      = {RX_AW{1'b0}};
+    assign rxw_wdata     = 32'd0;
+    assign rx_start      = 1'b0;
+    assign rx_mode       = 2'd0;
+    assign rx_timing     = timing;
+    assign rx_train      = train;
+    assign rx_max_iters  = 8'd0;
+    assign rx_lambda_q16 = 32'd0;
+    assign csi_we        = 1'b0;
+    assign csi_idx       = 2'd0;
+    assign csi_wdata     = 80'd0;
+    assign csi_count     = 3'd0;
+    assign tap_raddr     = 2'd0;
+    assign inject_err    = 1'b0;
 
     wire [15:0] m16 = M, n16 = N, lcp16 = LCP;
     always @* begin
@@ -60,33 +128,54 @@ module frame_ctrl #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter 
             16'd11: rb_data = FS[23:16];   16'd12: rb_data = FS[31:24];
             default: ;
         endcase
-        // GET_STATUS: state, active_frame_id, tx_bytes, rx_written (all 0 at G0), link_errors
-        else case (i)
-            16'd1: rb_data = {5'd0, fsm_state};
-            16'd14: rb_data = le_snap[7:0];   16'd15: rb_data = le_snap[15:8];
-            16'd16: rb_data = le_snap[23:16]; 16'd17: rb_data = le_snap[31:24];
-            default: ;
-        endcase
+        // GET_STATUS: state, active_frame_id, tx_bytes, rx_written, link_errors
+        else if (i <= 16'd17) rb_data = snap[8*(i-1) +: 8];
     end
 
     always @(posedge clk) begin
         if (rst) begin
-            ph <= P_IDLE; fsm_state <= 3'd0; link_errors <= 32'd0; i <= 16'd0;
-            st <= 8'd0; op <= 8'd0; sq <= 16'd0; len <= 16'd0; fid <= 32'd0; le_snap <= 32'd0;
+            ph <= P_IDLE; fsm_state <= S_IDLE; link_errors <= 32'd0; i <= 16'd0;
+            st <= 8'd0; op <= 8'd0; sq <= 16'd0; len <= 16'd0; fid <= 32'd0; pb <= 48'd0; snap <= 136'd0;
+            active_frame_id <= 32'd0; tx_bytes <= 32'd0; rx_count <= 32'd0; rx_written <= 32'd0;
+            timing <= 16'd0; train <= 1'b0; csi_loaded <= 1'b0;
         end else begin
             if (link_err_in && link_errors != 32'hFFFF_FFFF) link_errors <= link_errors + 32'd1;
+            if (tx_done && fsm_state == S_MAKE_TX) begin
+                fsm_state <= S_TX_READY; tx_bytes <= {14'd0, tx_len, 2'b00};
+            end
             case (ph)
-                P_IDLE: if (req_valid && !rsp_busy) begin
+                P_IDLE: if (req_valid && !rsp_busy) begin i <= 16'd0; ph <= P_LOAD; end
+                P_LOAD: begin                      // pl_raddr = i, pl_rdata is byte i-1
+                    if (i != 16'd0) pb <= {pl_rdata, pb[47:8]};
+                    i <= i + 16'd1;
+                    if (i == 16'd6) ph <= P_EVAL;
+                end
+                P_EVAL: begin
                     st <= ev_st; op <= req_opcode; sq <= req_seq; fid <= req_frame_id;
-                    len <= (ev_st != ST_OK) ? 16'd1 : (req_opcode == OP_HELLO) ? 16'd13 : 16'd18;
+                    len <= (ev_st != ST_OK) ? 16'd1 : (req_opcode == OP_HELLO) ? 16'd13 :
+                           (req_opcode == OP_GET_STATUS) ? 16'd18 : 16'd1;
                     ph <= P_ACCEPT;
                 end
-                P_ACCEPT: begin le_snap <= link_errors; ph <= P_RESPOND; end
+                P_ACCEPT: begin
+                    snap <= {link_errors, rx_written, tx_bytes, active_frame_id, 5'd0, fsm_state};
+                    if (st == ST_OK) case (op)
+                        OP_START_TX: begin
+                            active_frame_id <= fid; train <= pb[32]; fsm_state <= S_MAKE_TX;
+                        end
+                        OP_RELEASE, OP_ABORT: begin
+                            active_frame_id <= 32'd0; train <= 1'b0; tx_bytes <= 32'd0; rx_count <= 32'd0;
+                            rx_written <= 32'd0; timing <= 16'd0; csi_loaded <= 1'b0; fsm_state <= S_IDLE;
+                        end
+                        default: ;
+                    endcase
+                    ph <= P_RESPOND;
+                end
                 P_RESPOND: begin i <= 16'd0; ph <= P_STREAM; end
                 P_STREAM: if (rb_ready) begin
                     i <= i + 16'd1;
                     if (rb_last) ph <= P_IDLE;
                 end
+                default: ph <= P_IDLE;
             endcase
         end
     end

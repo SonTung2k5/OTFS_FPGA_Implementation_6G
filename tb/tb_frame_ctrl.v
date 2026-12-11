@@ -1,0 +1,210 @@
+// Run: iverilog -g2001 -I tb -o build/tb_frame_ctrl.vvp tb/tb_frame_ctrl.v rtl/board/frame_ctrl.v rtl/common/*.v rtl/tx/*.v rtl/rx/*.v && vvp -N build/tb_frame_ctrl.vvp
+`timescale 1ns/1ps
+module tb_frame_ctrl;
+    localparam M = 16, N = 8, LCP = 2;
+    localparam TXAW = $clog2(N * (M + LCP)), RXAW = $clog2(N * (M + LCP) + 32);
+    reg clk, rst;
+    initial clk = 0;
+    always #10 clk = ~clk;
+
+    // TB plays packet_endpoint; frame_ctrl drives the real otfs_core (P0)
+    reg req_valid, rsp_busy, rb_ready, link_err_in;
+    reg [7:0] req_opcode, pl_rdata; reg [15:0] req_seq, req_len; reg [31:0] req_frame_id;
+    wire req_ack, rsp_start, rb_valid, rb_last;
+    wire [9:0] pl_raddr;
+    wire [7:0] rsp_opcode, rb_data;
+    wire [15:0] rsp_seq, rsp_len;
+    wire [31:0] rsp_frame_id, link_errors;
+    wire [2:0] state;
+
+    wire        core_abort, tx_start, tx_train, tx_busy, tx_done, rxw_we, rx_start, rx_train, rx_busy, rx_done;
+    wire        csi_we, inject_err;
+    wire [31:0] tx_seed, txr_rdata, rxw_wdata, rx_lambda_q16, bits_checked, bit_errors, tx_cycles, rx_cycles;
+    wire [31:0] clip_tx, clip_rx, flags;
+    wire [15:0] tx_len, rx_timing, sync_offset;
+    wire [TXAW-1:0] txr_addr;
+    wire [RXAW-1:0] rxw_addr;
+    wire [1:0]  rx_mode, csi_idx, tap_raddr;
+    wire [7:0]  rx_max_iters, tap_count, cg_iters;
+    wire [79:0] csi_wdata, tap_rdata;
+    wire [2:0]  csi_count;
+
+    frame_ctrl #(.PROFILE_ID(0), .CAPS(8'h00), .M(M), .N(N), .LCP(LCP), .TRAIN_EN(0)) dut (
+        .clk(clk), .rst(rst),
+        .req_valid(req_valid), .req_ack(req_ack), .req_opcode(req_opcode), .req_seq(req_seq),
+        .req_frame_id(req_frame_id), .req_len(req_len), .pl_raddr(pl_raddr), .pl_rdata(pl_rdata),
+        .rsp_start(rsp_start), .rsp_opcode(rsp_opcode), .rsp_seq(rsp_seq), .rsp_frame_id(rsp_frame_id),
+        .rsp_len(rsp_len), .rb_valid(rb_valid), .rb_ready(rb_ready), .rb_data(rb_data), .rb_last(rb_last),
+        .rsp_busy(rsp_busy), .link_err_in(link_err_in), .state(state), .link_errors(link_errors),
+        .core_abort(core_abort), .tx_start(tx_start), .tx_seed(tx_seed), .tx_train(tx_train),
+        .tx_busy(tx_busy), .tx_done(tx_done), .tx_len(tx_len), .txr_addr(txr_addr), .txr_rdata(txr_rdata),
+        .rxw_we(rxw_we), .rxw_addr(rxw_addr), .rxw_wdata(rxw_wdata), .rx_start(rx_start), .rx_mode(rx_mode),
+        .rx_timing(rx_timing), .rx_train(rx_train), .rx_max_iters(rx_max_iters), .rx_lambda_q16(rx_lambda_q16),
+        .rx_busy(rx_busy), .rx_done(rx_done), .csi_we(csi_we), .csi_idx(csi_idx), .csi_wdata(csi_wdata),
+        .csi_count(csi_count), .tap_raddr(tap_raddr), .tap_rdata(tap_rdata), .tap_count(tap_count),
+        .bits_checked(bits_checked), .bit_errors(bit_errors), .tx_cycles(tx_cycles), .rx_cycles(rx_cycles),
+        .clip_tx(clip_tx), .clip_rx(clip_rx), .flags(flags), .cg_iters(cg_iters), .sync_offset(sync_offset),
+        .inject_err(inject_err));
+
+    otfs_core #(.M(M), .N(N), .LCP(LCP)) u_core (
+        .clk(clk), .rst(rst), .core_abort(core_abort),
+        .tx_start(tx_start), .tx_seed(tx_seed), .tx_train(tx_train), .tx_busy(tx_busy), .tx_done(tx_done),
+        .tx_len(tx_len), .txr_addr(txr_addr), .txr_rdata(txr_rdata),
+        .rxw_we(rxw_we), .rxw_addr(rxw_addr), .rxw_wdata(rxw_wdata), .rx_start(rx_start), .rx_mode(rx_mode),
+        .rx_timing(rx_timing), .rx_train(rx_train), .rx_max_iters(rx_max_iters), .rx_lambda_q16(rx_lambda_q16),
+        .rx_busy(rx_busy), .rx_done(rx_done), .csi_we(csi_we), .csi_idx(csi_idx), .csi_wdata(csi_wdata),
+        .csi_count(csi_count), .tap_raddr(tap_raddr), .tap_rdata(tap_rdata), .tap_count(tap_count),
+        .bits_checked(bits_checked), .bit_errors(bit_errors), .tx_cycles(tx_cycles), .rx_cycles(rx_cycles),
+        .clip_tx(clip_tx), .clip_rx(clip_rx), .flags(flags), .cg_iters(cg_iters), .sync_offset(sync_offset),
+        .inject_err(inject_err));
+
+    task fail(input [8*40-1:0] why);
+        begin $display("FAIL: %0s", why); $stop; end
+    endtask
+
+    // request payload buffer, read with 1-cycle latency like packet_endpoint
+    reg [7:0] pl [0:1023];
+    always @(posedge clk) pl_rdata <= pl[pl_raddr];
+
+    // --- endpoint model: latch rsp_start, collect rb_* with random rb_ready, rsp_busy until done
+    integer seed, rlen, rsp_n, ack_n, ack_after_start;
+    reg [7:0] rb [0:1023];
+    reg [7:0] c_op; reg [15:0] c_seq; reg [31:0] c_fid;
+    reg prev_v; reg [7:0] prev_d;
+    // pulse counters, and an abort watch: cycles from core_abort until u_core.tx_busy = 0
+    integer txs_n, abt_n, ab_cyc; reg ab_watch, ab_busy;
+    always @(posedge clk) if (!rst) begin
+        if (rsp_start && rsp_busy) fail("rsp_start while rsp_busy");
+        if (req_ack && !req_valid) fail("req_ack without req_valid");
+        if (req_ack) begin ack_n = ack_n + 1; if (rsp_n == 0 && !rsp_start) ack_after_start = 0; end
+        if (prev_v && (!rb_valid || rb_data !== prev_d)) fail("rb_* changed while stalled");
+        if (rsp_start) begin
+            rsp_n = rsp_n + 1; rlen = 0; rsp_busy <= 1'b1;
+            c_op = rsp_opcode; c_seq = rsp_seq; c_fid = rsp_frame_id;
+        end
+        if (rb_valid && rb_ready) begin
+            if (!rsp_busy) fail("rb byte outside a response");
+            if (rb_last !== (rlen == rsp_len - 1)) fail("rb_last wrong");
+            rb[rlen] = rb_data; rlen = rlen + 1;
+            if (rb_last) rsp_busy <= 1'b0;
+        end
+        prev_v = rb_valid && !rb_ready; prev_d = rb_data;
+        rb_ready <= ({$random(seed)} % 3) != 0;
+        if (tx_start) txs_n = txs_n + 1;
+        if (ab_watch) begin ab_cyc = ab_cyc + 1; if (!u_core.tx_busy) ab_watch = 0; end
+        if (core_abort) begin abt_n = abt_n + 1; ab_cyc = 0; ab_watch = 1; ab_busy = u_core.tx_busy; end
+    end
+
+    // req(op, id, len): payload already in pl[]; returns status and rb[0..rlen-1] (rb[0] = status)
+    reg [7:0] status; reg [15:0] sq;
+    reg [2:0] pre_state; reg [31:0] pre_id; integer pre_txs, pre_abt;
+    task req(input [7:0] op, input [31:0] id, input [15:0] len);
+        integer t;
+        begin
+            pre_state = dut.state; pre_id = dut.active_frame_id; pre_txs = txs_n; pre_abt = abt_n;
+            rsp_n = 0; ack_n = 0; ack_after_start = 1; sq = sq + 16'd1;
+            req_opcode <= op; req_seq <= sq; req_frame_id <= id; req_len <= len; req_valid <= 1'b1;
+            t = 0;
+            @(posedge clk); while (!req_ack) begin @(posedge clk); t = t + 1; if (t > 2000) fail("no req_ack"); end
+            req_valid <= 1'b0; req_opcode <= 8'hxx; req_seq <= 16'hxxxx; req_frame_id <= 32'hxxxxxxxx; req_len <= 16'hxxxx;
+            t = 0;
+            @(posedge clk); while (rsp_busy || rsp_n == 0) begin @(posedge clk); t = t + 1; if (t > 5000) fail("no response"); end
+            @(posedge clk);
+            if (rsp_n != 1 || ack_n != 1) fail("not one rsp_start + one req_ack");
+            if (!ack_after_start) fail("req_ack before rsp_start");
+            if (c_op !== (op | 8'h80) || c_seq !== sq || c_fid !== id) fail("header echo");
+            status = rb[0];
+        end
+    endtask
+    task expect_status(input [7:0] st);
+        begin if (status !== st || (st != 8'h00 && rlen != 1)) fail("status"); end
+    endtask
+    task expect_unchanged;
+        begin
+            if (dut.state !== pre_state || dut.active_frame_id !== pre_id) fail("state/active_frame_id changed");
+            if (txs_n != pre_txs || abt_n != pre_abt) fail("core pulsed on a rejected request");
+        end
+    endtask
+    task start_pl(input [31:0] s, input [7:0] f);
+        begin pl[0] = s[7:0]; pl[1] = s[15:8]; pl[2] = s[23:16]; pl[3] = s[31:24]; pl[4] = f; end
+    endtask
+    // GET_STATUS and compare state, active_frame_id, tx_bytes, rx_written (= 0 here)
+    task get_status(input [7:0] st, input [31:0] id, input [31:0] txb);
+        begin
+            req(8'h03, 32'd0, 16'd0);
+            if (rlen != 18 || status !== 8'h00) fail("GET_STATUS length/status");
+            if (rb[1] !== st) fail("GET_STATUS state");
+            if ({rb[5], rb[4], rb[3], rb[2]} !== id) fail("GET_STATUS active_frame_id");
+            if ({rb[9], rb[8], rb[7], rb[6]} !== txb) fail("GET_STATUS tx_bytes");
+            if ({rb[13], rb[12], rb[11], rb[10]} !== 32'd0) fail("GET_STATUS rx_written");
+        end
+    endtask
+    task wait_tx_ready;
+        integer t;
+        begin
+            t = 0;
+            while (!u_core.tx_done) begin
+                if (dut.state !== 3'd1) fail("left MAKE_TX before tx_done");
+                @(posedge clk); t = t + 1; if (t > 5000) fail("no tx_done");
+            end
+            @(posedge clk); #1;
+            if (dut.state !== 3'd2) fail("not TX_READY after tx_done");
+        end
+    endtask
+
+    initial begin
+        seed = 21; sq = 0; txs_n = 0; abt_n = 0; ab_watch = 0;
+        rst = 1; req_valid = 0; rsp_busy = 0; rb_ready = 0; link_err_in = 0; prev_v = 0;
+        repeat (5) @(posedge clk); #1 rst = 0;
+        if (state !== 3'd0 || dut.active_frame_id !== 32'd0 || core_abort || tx_start) fail("reset values");
+
+        // START_TX parameter errors in IDLE
+        start_pl(32'd0, 8'h00);        req(8'h02, 32'd1, 16'd5); expect_status(8'h02); expect_unchanged; // start_tx_seed0
+        start_pl(32'h12345678, 8'h02); req(8'h02, 32'd1, 16'd5); expect_status(8'h02); expect_unchanged; // start_tx_flags2
+        start_pl(32'h12345678, 8'h01); req(8'h02, 32'd1, 16'd5); expect_status(8'h02); expect_unchanged; // start_tx_train_no_en
+        start_pl(32'h12345678, 8'h00); req(8'h02, 32'd0, 16'd5); expect_status(8'h03); expect_unchanged; // start_tx_id0
+        start_pl(32'h12345678, 8'h00); req(8'h02, 32'd1, 16'd4); expect_status(8'h02); expect_unchanged; // start_tx_len4
+        // unknown_op
+        req(8'h0E, 32'd0, 16'd0); expect_status(8'h02); expect_unchanged;
+        req(8'h81, 32'd0, 16'd0); expect_status(8'h02); expect_unchanged;
+
+        // start_tx_ok: OK at once, state 1 while the core runs
+        start_pl(32'h12345678, 8'h00); req(8'h02, 32'd1, 16'd5); expect_status(8'h00);
+        if (rlen != 1 || txs_n != pre_txs + 1) fail("START_TX rsp_len / tx_start pulse");
+        if (dut.state !== 3'd1 || dut.active_frame_id !== 32'd1 || !u_core.tx_busy) fail("not MAKE_TX");
+        if (u_core.tx_seed !== 32'h12345678 || u_core.tx_train !== 1'b0) fail("tx_seed/tx_train");
+        // get_status_make_tx
+        get_status(8'd1, 32'd1, 32'd0);
+        if (!u_core.tx_busy) fail("core finished too early for the test");
+        // busy_in_make_tx
+        pl[0] = 0; pl[1] = 0; pl[2] = 0; pl[3] = 0; pl[4] = 8'h40; pl[5] = 0;
+        req(8'h04, 32'd1, 16'd6); expect_status(8'h05); expect_unchanged;
+        wait_tx_ready;
+        get_status(8'd2, 32'd1, 32'd576);
+        if (dut.tx_bytes !== 32'd576) fail("tx_bytes");
+
+        // start_tx_twice, release_wrong_state
+        start_pl(32'h1, 8'h00); req(8'h02, 32'd2, 16'd5); expect_status(8'h01); expect_unchanged;
+        req(8'h0B, 32'd1, 16'd0); expect_status(8'h01); expect_unchanged;
+
+        // abort_from_tx_ready
+        req(8'h0C, 32'd0, 16'd0); expect_status(8'h00);
+        if (rlen != 1 || abt_n != pre_abt + 1) fail("ABORT rsp_len / core_abort pulse");
+        if (dut.state !== 3'd0 || dut.active_frame_id !== 32'd0) fail("ABORT did not clear");
+        get_status(8'd0, 32'd0, 32'd0);
+        req(8'h0C, 32'd1, 16'd0); expect_status(8'h03); expect_unchanged;
+
+        // abort_in_make_tx
+        start_pl(32'hCAFEF00D, 8'h00); req(8'h02, 32'd2, 16'd5); expect_status(8'h00);
+        if (!u_core.tx_busy) fail("core not busy before ABORT");
+        req(8'h0C, 32'd0, 16'd0); expect_status(8'h00);
+        if (!ab_busy || ab_watch || ab_cyc > 4) fail("tx_busy not cleared within 4 cycles");
+        if (dut.state !== 3'd0 || dut.active_frame_id !== 32'd0) fail("ABORT in MAKE_TX did not clear");
+        start_pl(32'h12345678, 8'h00); req(8'h02, 32'd3, 16'd5); expect_status(8'h00);
+        wait_tx_ready;
+        get_status(8'd2, 32'd3, 32'd576);
+
+        $display("PASS tb_frame_ctrl start_tx_ok get_status_make_tx busy_in_make_tx start_tx_seed0 start_tx_flags2 start_tx_train_no_en start_tx_id0 start_tx_len4 start_tx_twice release_wrong_state abort_from_tx_ready abort_in_make_tx unknown_op");
+        $finish;
+    end
+endmodule
