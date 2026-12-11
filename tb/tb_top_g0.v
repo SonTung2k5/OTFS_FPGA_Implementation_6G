@@ -25,7 +25,7 @@ module tb_top_g0;
 
     integer fd, r, lo, hi, n, j, seed;
     reg [7:0] vec [0:255]; integer vec_n;
-    reg [7:0] exp [0:255]; integer exp_n;
+    reg [7:0] expv [0:255]; integer exp_n;
     task load(input [8*40-1:0] f);
         begin
             fd = $fopen(f, "r");
@@ -45,9 +45,9 @@ module tb_top_g0;
     endtask
     task load_exp(input [8*40-1:0] f);
         integer k;
-        begin load(f); exp_n = vec_n; for (k = 0; k < vec_n; k = k + 1) exp[k] = vec[k]; end
+        begin load(f); exp_n = vec_n; for (k = 0; k < vec_n; k = k + 1) expv[k] = vec[k]; end
     endtask
-    // wait for exp_n bytes, then a quiet gap; the reply must be exactly exp[]
+    // wait for exp_n bytes, then a quiet gap; the reply must be exactly expv[]
     task expect_reply;
         integer k, t;
         begin
@@ -55,7 +55,7 @@ module tb_top_g0;
             while (rx_n < exp_n) begin @(posedge clk); t = t + 1; if (t > 40 * BIT * exp_n) fail("reply timeout"); end
             repeat (30 * BIT) @(posedge clk);
             if (rx_n != exp_n) fail("reply length");
-            for (k = 0; k < exp_n; k = k + 1) if (rxq[k] !== exp[k]) fail("reply byte");
+            for (k = 0; k < exp_n; k = k + 1) if (rxq[k] !== expv[k]) fail("reply byte");
             rx_n = 0;
         end
     endtask

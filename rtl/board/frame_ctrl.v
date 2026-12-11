@@ -72,6 +72,7 @@ module frame_ctrl #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter 
     always @(posedge clk) begin
         if (rst) begin
             ph <= P_IDLE; fsm_state <= 3'd0; link_errors <= 32'd0; i <= 16'd0;
+            st <= 8'd0; op <= 8'd0; sq <= 16'd0; len <= 16'd0; fid <= 32'd0; le_snap <= 32'd0;
         end else begin
             if (link_err_in && link_errors != 32'hFFFF_FFFF) link_errors <= link_errors + 32'd1;
             case (ph)

@@ -1,4 +1,4 @@
-// de2_115_top (spec 8.3), G0: UART -> byte_fifo -> packet_endpoint <-> frame_ctrl -> UART.
+// de2_115_top (spec 8.3), G0: UART -> rxfifo -> packet_endpoint <-> frame_ctrl; packet_endpoint -> txfifo -> UART.
 // otfs_core is instantiated with every input tied to 0; frame_ctrl drives it from G4.
 // LEDG[0] heartbeat, LEDG[3:1] state, LEDR[0] link error (sticky until reset), other LEDs 0.
 module de2_115_top #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter BAUD = 115200,
@@ -40,8 +40,15 @@ module de2_115_top #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter
         .rsp_start(rsp_start), .rsp_opcode(rsp_opcode), .rsp_seq(rsp_seq), .rsp_frame_id(rsp_frame_id),
         .rsp_len(rsp_len), .rb_valid(rb_valid), .rb_ready(rb_ready), .rb_data(rb_data), .rb_last(rb_last),
         .rsp_busy(rsp_busy), .err_pulse(pe_err), .err_code(pe_err_code));
+    // txfifo.overflow is left out of link_err_in: it only marks backpressure (s_valid && !s_ready), never lost data
+    wire       t_valid, t_ready, t_ovf;
+    wire [7:0] t_data;
+    wire [10:0] t_level;
+    byte_fifo #(.DEPTH(1024)) txfifo (
+        .clk(clk), .rst(rst), .s_valid(m_valid), .s_ready(m_ready), .s_data(m_data),
+        .m_valid(t_valid), .m_ready(t_ready), .m_data(t_data), .overflow(t_ovf), .level(t_level));
     uart_tx #(.CLK_HZ(50_000_000), .BAUD(BAUD)) utx (
-        .clk(clk), .rst(rst), .s_valid(m_valid), .s_ready(m_ready), .s_data(m_data), .txd(UART_TXD));
+        .clk(clk), .rst(rst), .s_valid(t_valid), .s_ready(t_ready), .s_data(t_data), .txd(UART_TXD));
 
     wire link_err_in = pe_err | f_ovf | rx_ferr;
     frame_ctrl #(.PROFILE_ID(PROFILE_ID), .CAPS(CAPS), .M(M), .N(N), .LCP(LCP)) fc (

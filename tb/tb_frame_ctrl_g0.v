@@ -47,7 +47,7 @@ module tb_frame_ctrl_g0;
         if (rsp_start && rsp_busy) fail("rsp_start while rsp_busy");
         if (req_ack && !req_valid) fail("req_ack without req_valid");
         if (req_ack) begin ack_n = ack_n + 1; if (rsp_n == 0 && !rsp_start) ack_after_start = 0; end
-        if (prev_v && !rb_ready && (!rb_valid || rb_data !== prev_d)) fail("rb_* changed while stalled");
+        if (prev_v && (!rb_valid || rb_data !== prev_d)) fail("rb_* changed while stalled");
         if (rsp_start) begin
             rsp_n = rsp_n + 1; got_n = 0; rsp_busy <= 1'b1;
             c_op = rsp_opcode; c_seq = rsp_seq; c_fid = rsp_frame_id; c_len = rsp_len;
@@ -139,6 +139,13 @@ module tb_frame_ctrl_g0;
         request(8'h01, 16'hFFFF, 32'd0, 16'd0);
         expect_bytes(0, 104'h00_00_00_10_00_08_00_02_00_80_84_1E_00, 13);
 
+        // link_errors saturates at 0xFFFFFFFF
+        force dut.link_errors = 32'hFFFF_FFFE; @(posedge clk); #1 release dut.link_errors;
+        @(posedge clk); link_err_in <= 1; repeat (3) @(posedge clk); link_err_in <= 0; @(posedge clk);
+        if (dut.link_errors !== 32'hFFFF_FFFF) fail("link_errors not saturated");
+        request(8'h03, 16'd19, 32'd0, 16'd0);
+        expect_bytes(0, 144'h00_00_00000000_00000000_00000000_FFFFFFFF, 18);
+
         // response held off by rsp_busy: no rsp_start until it falls
         rsp_busy <= 1'b1; rsp_n = 0;
         req_opcode <= 8'h01; req_seq <= 16'd20; req_frame_id <= 32'd0; req_len <= 16'd0; req_valid <= 1'b1;
@@ -148,7 +155,7 @@ module tb_frame_ctrl_g0;
         request(8'h01, 16'd20, 32'd0, 16'd0);
         expect_bytes(0, 104'h00_00_00_10_00_08_00_02_00_80_84_1E_00, 13);
 
-        $display("PASS tb_frame_ctrl_g0 hello hello_p2 get_status_idle link_errors_count hello_bad_id unknown_op_g0 hello_with_payload seq_echo");
+        $display("PASS tb_frame_ctrl_g0 hello hello_p2 get_status_idle link_errors_count hello_bad_id unknown_op_g0 hello_with_payload seq_echo link_errors_sat");
         $finish;
     end
 endmodule
