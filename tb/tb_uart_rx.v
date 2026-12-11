@@ -59,8 +59,11 @@ module tb_uart_rx;
 
         // glitch: 100-cycle low pulse
         n_rx = 0; n_err = 0;
-        uart_line = 1'b0; repeat (100) @(posedge clk); uart_line = 1'b1; idle;
+        uart_line = 1'b0; repeat (100) @(posedge clk); uart_line = 1'b1;
+        repeat (5000) @(posedge clk);   // longer than a full phantom frame
         if (n_rx != 0 || n_err != 0) fail("glitch");
+        uart_send_byte(8'h5A, 434, 1'b1); idle;
+        if (n_rx != 1 || n_err != 0 || got[0] !== 8'h5A) fail("glitch recovery");
 
         // BFM self-check: uart_recv_byte sees what uart_send_byte sends
         fork
