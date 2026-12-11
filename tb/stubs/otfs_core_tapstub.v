@@ -4,7 +4,8 @@
 module otfs_core #(
     parameter M   = 16,
     parameter N   = 8,
-    parameter LCP = 2
+    parameter LCP = 2,
+    parameter TRAIN_EN = 0
 ) (
     input                                   clk,
     input                                   rst,
@@ -12,15 +13,15 @@ module otfs_core #(
     // TX
     input                                   tx_start,
     input      [31:0]                       tx_seed,
-    input                                   tx_train,      // shortcut: ignored, add training_gen in G6
+    input                                   tx_train,      // adds 4096 samples to tx_len (no training waveform)
     output                                  tx_busy,
     output                                  tx_done,
     output reg [15:0]                       tx_len,        // samples written to tx_ram
-    input      [$clog2(N*(M+LCP))-1:0]      txr_addr,      // read tx_ram only while tx_busy = 0
+    input      [$clog2(TRAIN_EN*4096+N*(M+LCP))-1:0] txr_addr,      // read tx_ram only while tx_busy = 0
     output     [31:0]                       txr_rdata,
     // RX
     input                                   rxw_we,        // write rx_ram
-    input      [$clog2(N*(M+LCP)+32)-1:0]   rxw_addr,
+    input      [$clog2(TRAIN_EN*4096+N*(M+LCP)+32)-1:0] rxw_addr,
     input      [31:0]                       rxw_wdata,
     input                                   rx_start,
     input      [1:0]                        rx_mode,
@@ -69,9 +70,9 @@ module otfs_core #(
         if (rst || core_abort) begin
             tbusy <= 1'b0; rbusy <= 1'b0; tc <= 5'd0; rc <= 5'd0; tapc <= 8'd0; tx_len <= 16'd0; flags <= 32'd0; sync_offset <= 16'd0;
         end else begin
-            if (tx_start && !tbusy) begin tbusy <= 1'b1; tc <= 5'd0; tx_len <= N * (M + LCP); end
+            if (tx_start && !tbusy) begin tbusy <= 1'b1; tc <= 5'd0; tx_len <= N * (M + LCP) + (tx_train ? 4096 : 0); end
             else if (tbusy) begin tc <= tc + 5'd1; if (tc == 5'd19) begin tbusy <= 1'b0; txd <= 1'b1; end end
-            if (rx_start && !rbusy) begin rbusy <= 1'b1; rc <= 5'd0; tapc <= (rx_mode == 2'd1) ? {5'd0, csi_count} : 8'd0; end
+            if (rx_start && !rbusy) begin rbusy <= 1'b1; rc <= 5'd0; tapc <= (rx_mode == 2'd1) ? {5'd0, csi_count} : (rx_mode == 2'd2) ? 8'd2 : 8'd0; end
             else if (rbusy) begin rc <= rc + 5'd1; if (rc == 5'd19) begin rbusy <= 1'b0; rxd <= 1'b1; end end
         end
     end

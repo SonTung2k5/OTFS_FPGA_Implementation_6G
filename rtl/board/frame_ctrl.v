@@ -6,7 +6,7 @@
 // READ_TAPS (P_TAPS phase fetches up to 4 taps), SET_CSI (P_CSI phase streams taps to the core), RELEASE, ABORT.
 module frame_ctrl #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter M = 16, parameter N = 8,
                     parameter LCP = 2, parameter TRAIN_EN = 0,
-                    parameter TX_AW = $clog2(N * (M + LCP)), parameter RX_AW = $clog2(N * (M + LCP) + 32)) (
+                    parameter TX_AW = $clog2(TRAIN_EN * 4096 + N * (M + LCP)), parameter RX_AW = $clog2(TRAIN_EN * 4096 + N * (M + LCP) + 32)) (
     input clk, input rst,
     input req_valid, output req_ack,
     input [7:0] req_opcode, input [15:0] req_seq, input [31:0] req_frame_id, input [15:0] req_len,
@@ -40,7 +40,7 @@ module frame_ctrl #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter 
     localparam ST_OK = 8'd0, ST_BAD_STATE = 8'd1, ST_BAD_ARG = 8'd2, ST_BAD_FRAME_ID = 8'd3, ST_BAD_OFFSET = 8'd4, ST_BUSY = 8'd5;
     localparam S_IDLE = 3'd0, S_MAKE_TX = 3'd1, S_TX_READY = 3'd2, S_LOAD_RX = 3'd3, S_RX_READY = 3'd4,
                S_RUN_RX = 3'd5, S_DONE = 3'd7;
-    localparam P_IDLE = 3'd0, P_LOAD = 3'd1, P_EVAL = 3'd2, P_ACCEPT = 3'd3, P_RESPOND = 3'd4, P_STREAM = 3'd5, P_WRITE = 3'd6, P_TAPS = 3'd7, P_CSI = 4'd8;
+    localparam P_IDLE = 4'd0, P_LOAD = 4'd1, P_EVAL = 4'd2, P_ACCEPT = 4'd3, P_RESPOND = 4'd4, P_STREAM = 4'd5, P_WRITE = 4'd6, P_TAPS = 4'd7, P_CSI = 4'd8;
     localparam [31:0] FS = 32'd2_000_000;
 
     reg [3:0]  ph;

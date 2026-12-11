@@ -1,13 +1,13 @@
 // Run: iverilog -g2001 -I tb -o build/tb_frame_ctrl_g5.vvp tb/tb_frame_ctrl_g5.v rtl/board/frame_ctrl.v tb/stubs/otfs_core_tapstub.v && vvp -N build/tb_frame_ctrl_g5.vvp
 `timescale 1ns/1ps
 module tb_frame_ctrl_g5;
-    localparam M = 16, N = 8, LCP = 2;
-    localparam TXAW = $clog2(N * (M + LCP)), RXAW = $clog2(N * (M + LCP) + 32);
+    localparam M = 16, N = 8, LCP = 2, TRAIN_EN = 1;
+    localparam TXAW = $clog2(TRAIN_EN * 4096 + N * (M + LCP)), RXAW = $clog2(TRAIN_EN * 4096 + N * (M + LCP) + 32);
     reg clk, rst;
     initial clk = 0;
     always #10 clk = ~clk;
 
-    // TB plays packet_endpoint; frame_ctrl drives the otfs_core tap stub (CAPS[2] set)
+    // TB plays packet_endpoint; frame_ctrl drives the otfs_core tap stub (CAPS = 8'h07, TRAIN_EN = 1)
     reg req_valid, rsp_busy, rb_ready, link_err_in;
     reg [7:0] req_opcode, pl_rdata; reg [15:0] req_seq, req_len; reg [31:0] req_frame_id;
     wire req_ack, rsp_start, rb_valid, rb_last;
@@ -29,7 +29,8 @@ module tb_frame_ctrl_g5;
     wire [79:0] csi_wdata, tap_rdata;
     wire [2:0]  csi_count;
 
-    frame_ctrl #(.PROFILE_ID(0), .CAPS(8'h04), .M(M), .N(N), .LCP(LCP), .TRAIN_EN(0)) dut (
+    frame_ctrl #(.PROFILE_ID(0), .CAPS(8'h07), .M(M), .N(N), .LCP(LCP), .TRAIN_EN(TRAIN_EN),
+                    .TX_AW(TXAW), .RX_AW(RXAW)) dut (
         .clk(clk), .rst(rst),
         .req_valid(req_valid), .req_ack(req_ack), .req_opcode(req_opcode), .req_seq(req_seq),
         .req_frame_id(req_frame_id), .req_len(req_len), .pl_raddr(pl_raddr), .pl_rdata(pl_rdata),
@@ -46,7 +47,7 @@ module tb_frame_ctrl_g5;
         .clip_tx(clip_tx), .clip_rx(clip_rx), .flags(flags), .cg_iters(cg_iters), .sync_offset(sync_offset),
         .inject_err(inject_err));
 
-    otfs_core #(.M(M), .N(N), .LCP(LCP)) u_core (
+    otfs_core #(.M(M), .N(N), .LCP(LCP), .TRAIN_EN(TRAIN_EN)) u_core (
         .clk(clk), .rst(rst), .core_abort(core_abort),
         .tx_start(tx_start), .tx_seed(tx_seed), .tx_train(tx_train), .tx_busy(tx_busy), .tx_done(tx_done),
         .tx_len(tx_len), .txr_addr(txr_addr), .txr_rdata(txr_rdata),
@@ -158,6 +159,7 @@ module tb_frame_ctrl_g5;
     endtask
 
     reg [31:0] cid;
+    reg [7:0] cs [0:48];
     task srx_pl(input [7:0] mode, input [7:0] it, input [31:0] lam);
         begin pl[0] = mode; pl[1] = it; pl[2] = lam[7:0]; pl[3] = lam[15:8]; pl[4] = lam[23:16]; pl[5] = lam[31:24]; end
     endtask
@@ -169,21 +171,53 @@ module tb_frame_ctrl_g5;
             pl[9+12*k] = ii[7:0]; pl[10+12*k] = ii[15:8]; pl[11+12*k] = qq[7:0]; pl[12+12*k] = qq[15:8];
         end
     endtask
-    // frame to RX_READY: START_TX, wait TX_READY, BEGIN_RX(176), WRITE_RX 512 + 192, COMMIT_RX
-    task to_rx_ready(input [31:0] id);
-        integer t;
+    // frame to RX_READY: START_TX(flags), wait TX_READY, BEGIN_RX(cnt, timing), WRITE_RX in 512-byte chunks, COMMIT_RX
+    task to_rx_ready_t(input [31:0] id, input [7:0] flags, input [31:0] cnt, input [15:0] tm);
+        integer t; reg [31:0] off, nb;
         begin
             cid = id; exp_rxw = 0;
-            start_pl(32'h1234_5678, 8'h00); req(8'h02, id, 16'd5); expect_status(8'h00);
+            start_pl(32'h1234_5678, flags); req(8'h02, id, 16'd5); expect_status(8'h00);
             t = 0; while (dut.state !== 3'd2) begin @(posedge clk); t = t + 1; if (t > 200) fail("no TX_READY"); end
-            pl[0] = 8'd176; pl[1] = 8'd0; pl[2] = 8'd0; pl[3] = 8'd0; pl[4] = 8'd0; pl[5] = 8'd0;
+            pl[0] = cnt[7:0]; pl[1] = cnt[15:8]; pl[2] = cnt[23:16]; pl[3] = cnt[31:24]; pl[4] = tm[7:0]; pl[5] = tm[15:8];
             req(8'h05, id, 16'd6); expect_status(8'h00);
-            pl[0] = 8'd0; pl[1] = 8'd0; pl[2] = 8'd0; pl[3] = 8'd0;
-            req(8'h06, id, 16'd516); expect_status(8'h00);
-            pl[0] = 8'd0; pl[1] = 8'd2; pl[2] = 8'd0; pl[3] = 8'd0;
-            req(8'h06, id, 16'd196); expect_status(8'h00);
+            for (off = 0; off < 4 * cnt; off = off + nb) begin
+                nb = (4 * cnt - off > 512) ? 512 : 4 * cnt - off;
+                pl[0] = off[7:0]; pl[1] = off[15:8]; pl[2] = off[23:16]; pl[3] = off[31:24];
+                req(8'h06, id, nb[15:0] + 16'd4); expect_status(8'h00);
+            end
             req(8'h07, id, 16'd0); expect_status(8'h00);
             if (dut.state !== 3'd4) fail("not RX_READY");
+        end
+    endtask
+    task to_rx_ready(input [31:0] id);
+        begin to_rx_ready_t(id, 8'h00, 32'd176, 16'd0); end
+    endtask
+    // START_TX(flags), wait TX_READY (BEGIN_RX parameters are set by the caller)
+    task to_tx_ready(input [31:0] id, input [7:0] flags);
+        integer t;
+        begin
+            start_pl(32'h1234_5678, flags); req(8'h02, id, 16'd5); expect_status(8'h00);
+            t = 0; while (dut.state !== 3'd2) begin @(posedge clk); t = t + 1; if (t > 200) fail("no TX_READY"); end
+        end
+    endtask
+    task begin_rx(input [31:0] id, input [31:0] cnt, input [15:0] tm, input [7:0] st);
+        begin
+            pl[0] = cnt[7:0]; pl[1] = cnt[15:8]; pl[2] = cnt[23:16]; pl[3] = cnt[31:24]; pl[4] = tm[7:0]; pl[5] = tm[15:8];
+            req(8'h05, id, 16'd6); expect_status(st);
+            if (st != 8'h00) expect_unchanged;
+        end
+    endtask
+    // READ_TAPS reply of n taps against cs[]
+    task chk_taps(input integer n);
+        integer k;
+        begin
+            req(8'h0D, cid, 16'd0); expect_status(8'h00);
+            if (rlen != 2 + 12 * n || rb[1] !== n) fail("READ_TAPS count/len");
+            for (k = 0; k < n; k = k + 1) begin
+                if ({rb[2+12*k+1], rb[2+12*k]} !== {cs[2+12*k], cs[1+12*k]} || {rb[2+12*k+3], rb[2+12*k+2]} !== 16'd0) fail("READ_TAPS delay/reserved");
+                if ({rb[2+12*k+7], rb[2+12*k+6], rb[2+12*k+5], rb[2+12*k+4]} !== {cs[8+12*k], cs[7+12*k], cs[6+12*k], cs[5+12*k]}) fail("READ_TAPS phase");
+                if ({rb[2+12*k+9], rb[2+12*k+8], rb[2+12*k+11], rb[2+12*k+10]} !== {cs[10+12*k], cs[9+12*k], cs[12+12*k], cs[11+12*k]}) fail("READ_TAPS IQ");
+            end
         end
     endtask
     task wait_done;
@@ -206,7 +240,6 @@ module tb_frame_ctrl_g5;
         .tap_rdata(80'd0), .tap_count(8'd0), .bits_checked(32'd0), .bit_errors(32'd0), .tx_cycles(32'd0), .rx_cycles(32'd0),
         .clip_tx(32'd0), .clip_rx(32'd0), .flags(32'd0), .cg_iters(8'd0), .sync_offset(16'd0));
 
-    reg [7:0] cs [0:48];
     integer q, w;
     initial begin
         rst = 1; req_valid = 0; rsp_busy = 0; rb_ready = 0; link_err_in = 0; pl_rdata = 0; req0 = 0; pl0 = 8'd1;
@@ -244,13 +277,7 @@ module tb_frame_ctrl_g5;
         srx_pl(8'd1, 8'd8, 32'h0000_0800); req(8'h09, 32'd1, 16'd6); expect_status(8'h00);
         if (cap_mode !== 2'd1 || cap_it !== 8'd8 || cap_lam !== 32'h800 || dut.state !== 3'd5) fail("START_RX mode 1");
         wait_done;
-        req(8'h0D, 32'd1, 16'd0); expect_status(8'h00);
-        if (rlen != 38 || rb[1] !== 8'd3) fail("READ_TAPS count/len");
-        for (q = 0; q < 3; q = q + 1) begin
-            if ({rb[2+12*q+1], rb[2+12*q]} !== {cs[2+12*q], cs[1+12*q]} || {rb[2+12*q+3], rb[2+12*q+2]} !== 16'd0) fail("READ_TAPS delay/reserved");
-            if ({rb[2+12*q+7], rb[2+12*q+6], rb[2+12*q+5], rb[2+12*q+4]} !== {cs[8+12*q], cs[7+12*q], cs[6+12*q], cs[5+12*q]}) fail("READ_TAPS phase");
-            if ({rb[2+12*q+9], rb[2+12*q+8], rb[2+12*q+11], rb[2+12*q+10]} !== {cs[10+12*q], cs[9+12*q], cs[12+12*q], cs[11+12*q]}) fail("READ_TAPS IQ");
-        end
+        chk_taps(3);
         req(8'h0B, 32'd1, 16'd0); expect_status(8'h00);
         if (dut.csi_loaded !== 1'b0) fail("RELEASE keeps csi_loaded");
 
@@ -272,14 +299,62 @@ module tb_frame_ctrl_g5;
         pl[0] = 8'd1; req(8'h08, 32'd4, 16'd13); expect_status(8'h01); expect_unchanged;
         req(8'h0C, 32'd0, 16'd0); expect_status(8'h00);
 
+        // set_csi_4_taps; a rejected SET_CSI (count 5) after a good load keeps csi_loaded; mode 1; READ_TAPS count 4
+        to_rx_ready(32'd6);
+        pl[0] = 8'd4;
+        csi_tap(0, 16'd0, 32'h0000_0001, 16'h7FFF, 16'h0001);
+        csi_tap(1, 16'd1, 32'hFFFF_F000, 16'hE000, 16'h1234);
+        csi_tap(2, 16'd2, 32'h0001_2345, 16'h0800, 16'h8001);
+        csi_tap(3, 16'd5, 32'h8000_0001, 16'h0123, 16'hFEDC);
+        for (q = 0; q < 49; q = q + 1) cs[q] = pl[q];
+        req(8'h08, 32'd6, 16'd49); expect_status(8'h00);
+        if (csin_n < 4 || dut.csi_loaded !== 1'b1 || dut.csi_count !== 3'd4) fail("SET_CSI 4 taps");
+        pl[0] = 8'd5; req(8'h08, 32'd6, 16'd61); expect_status(8'h02); expect_unchanged;
+        if (dut.csi_loaded !== 1'b1) fail("rejected SET_CSI cleared csi_loaded");
+        for (q = 0; q < 49; q = q + 1) pl[q] = cs[q];
+        srx_pl(8'd1, 8'd8, 32'h800); req(8'h09, 32'd6, 16'd6); expect_status(8'h00);
+        wait_done; chk_taps(4);
+        req(8'h0C, 32'd0, 16'd0); expect_status(8'h00);
+
+        // G6 (CAPS = 07, TRAIN_EN = 1)
+        // start_tx_train: flags 1 accepted, tx_bytes = 4 * (144 + 4096); flags 0 accepted too; flags 0x02 rejected
+        start_pl(32'h1234_5678, 8'h02); req(8'h02, 32'd7, 16'd5); expect_status(8'h02); expect_unchanged;
+        to_tx_ready(32'd7, 8'h01);
+        if (dut.train !== 1'b1) fail("train not stored");
+        exp_rxw = 0; get_status(8'd2, 32'd7, 32'd16960);
+        // begin_rx_ffff: sample_count 4272 with timing 0xFFFF; 4271 and timing 17 rejected
+        begin_rx(32'd7, 32'd4271, 16'hFFFF, 8'h02);
+        begin_rx(32'd7, 32'd4272, 16'd17, 8'h02);
+        begin_rx(32'd7, 32'd4272, 16'hFFFF, 8'h00);
+        if (dut.timing !== 16'hFFFF) fail("timing not stored");
+        req(8'h0C, 32'd0, 16'd0); expect_status(8'h00);
+        // ffff_without_train
+        to_tx_ready(32'd8, 8'h00);
+        begin_rx(32'd8, 32'd176, 16'hFFFF, 8'h02);
+        req(8'h0C, 32'd0, 16'd0); expect_status(8'h00);
+        // mode2_ok: full train frame, START_RX mode 2, READ_TAPS count 2
+        to_rx_ready_t(32'd9, 8'h01, 32'd4272, 16'hFFFF);
+        srx_pl(8'd2, 8'd0, 32'h800); req(8'h09, 32'd9, 16'd6); expect_status(8'h02); expect_unchanged;
+        srx_pl(8'd2, 8'd8, 32'd0); req(8'h09, 32'd9, 16'd6); expect_status(8'h02); expect_unchanged;
+        srx_pl(8'd2, 8'd8, 32'h800); req(8'h09, 32'd9, 16'd6); expect_status(8'h00);
+        if (cap_mode !== 2'd2 || cap_tm !== 16'hFFFF || cap_it !== 8'd8 || cap_lam !== 32'h800 || dut.state !== 3'd5) fail("START_RX mode 2");
+        wait_done;
+        req(8'h0D, 32'd9, 16'd0); expect_status(8'h00);
+        if (rlen != 26 || rb[1] !== 8'd2) fail("READ_TAPS mode 2 count");
+        req(8'h0B, 32'd9, 16'd0); expect_status(8'h00);
+        // mode2_no_train: train = 0 frame
+        to_rx_ready(32'd10);
+        srx_pl(8'd2, 8'd8, 32'h800); req(8'h09, 32'd10, 16'd6); expect_status(8'h02); expect_unchanged;
+        req(8'h0C, 32'd0, 16'd0); expect_status(8'h00);
+
         // caps0_still_rejects
         @(posedge clk); dut0.fsm_state = 3'd4; @(posedge clk);
         req0 = 1; w = 0;
-        while (dut0.ph !== 3'd4) begin @(posedge clk); w = w + 1; if (w > 50) fail("dut0 no response"); end
+        while (!ack0) begin @(posedge clk); w = w + 1; if (w > 50) fail("dut0 no response"); end
+        req0 <= 1'b0;
         if (dut0.st !== 8'd2 || dut0.csi_we !== 1'b0) fail("CAPS=0 SET_CSI not BAD_ARG");
-        @(posedge clk); req0 = 0;
 
-        $display("PASS tb_frame_ctrl_g5 set_csi_3_taps mode1_no_csi set_csi_bad start_rx_mode1_bad csi_loaded_cleared set_csi_bad_state caps0_still_rejects");
+        $display("PASS tb_frame_ctrl_g5 set_csi_3_taps mode1_no_csi set_csi_bad start_rx_mode1_bad csi_loaded_cleared set_csi_bad_state caps0_still_rejects set_csi_4_taps csi_loaded_kept start_tx_train begin_rx_ffff ffff_without_train mode2_ok mode2_no_train");
         $finish;
     end
 endmodule
