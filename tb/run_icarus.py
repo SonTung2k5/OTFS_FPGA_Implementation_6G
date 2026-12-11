@@ -23,6 +23,7 @@ MILESTONES = {
            ("tb_frame_ctrl_g0", ["tb/tb_frame_ctrl_g0.v", "rtl/board/frame_ctrl.v"]),
            ("tb_top_g0", ["tb/tb_top_g0.v", "rtl/board/de2_115_top.v", "rtl/board/reset_sync.v", "rtl/board/frame_ctrl.v",
                           *TRANSPORT, *CORE])],
+    "g3": [("tb_loopback_selftest", ["tb/tb_loopback_selftest.v", "rtl/board/loopback_selftest.v", *CORE])],
 }
 
 
