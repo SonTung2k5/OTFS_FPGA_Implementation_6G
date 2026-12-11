@@ -174,8 +174,8 @@ module frame_ctrl #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter 
                 end
                 P_ACCEPT: begin
                     snap <= {link_errors, rx_written, tx_bytes, active_frame_id, 5'd0, fsm_state};
-                    wi <= pb[TX_AW+1:2];
                     if (st == ST_OK) case (op)
+                        OP_READ_TX: wi <= pb[TX_AW+1:2];
                         OP_START_TX: begin
                             active_frame_id <= fid; train <= pb[32]; fsm_state <= S_MAKE_TX;
                         end

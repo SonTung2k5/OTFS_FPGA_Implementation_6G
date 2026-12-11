@@ -218,6 +218,10 @@ module tb_frame_ctrl;
         if (rlen != 1 || abt_n != pre_abt + 1) fail("ABORT rsp_len / core_abort pulse");
         if (dut.state !== 3'd0 || dut.active_frame_id !== 32'd0) fail("ABORT did not clear");
         get_status(8'd0, 32'd0, 32'd0);
+        // read_tx_wrong_state in IDLE (id 1 mismatches active id 0 -> 03; id 0 matches, state -> 01)
+        if (dut.state !== 3'd0) fail("not IDLE");
+        rd_pl(0, 16'd4); req(8'h04, 32'd1, 16'd6); expect_status(8'h03); expect_unchanged;
+        rd_pl(0, 16'd4); req(8'h04, 32'd0, 16'd6); expect_status(8'h01); expect_unchanged;
         req(8'h0C, 32'd1, 16'd0); expect_status(8'h03); expect_unchanged;
 
         // abort_in_make_tx
@@ -230,8 +234,6 @@ module tb_frame_ctrl;
         wait_tx_ready;
         get_status(8'd2, 32'd3, 32'd576);
 
-        // read_tx_wrong_state: before START_TX, id 1 -> BAD_FRAME_ID (03)
-        rd_pl(0, 16'd4); req(8'h04, 32'd1, 16'd6); expect_status(8'h03); expect_unchanged;
         // READ_TX in TX_READY
         get_status(8'd2, 32'd3, 32'd576);
         // read_tx_len_field, then bad offset/length, each BAD_OFFSET (04) and unchanged
@@ -255,6 +257,7 @@ module tb_frame_ctrl;
         end
         for (q = 0; q < 576; q = q + 1) zg = zg + (gotb[q] == 8'h00);
         if (zr != zg) fail("zero byte count");
+        if (zr == 0) $display("NOTE: tx_ram has no 0x00 byte, zero check is weak");
         // read_tx_wrong_state in LOAD_RX: state forced (LOAD_RX opcode arrives in Task 16)
         force dut.fsm_state = 3'd3; @(posedge clk); #1;
         rd_pl(0, 16'd4); req(8'h04, 32'd3, 16'd6); expect_status(8'h01);
