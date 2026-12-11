@@ -5,7 +5,8 @@ import subprocess
 import sys
 
 MILESTONES = {
-    "g0": [("tb_reset_sync", ["tb/tb_reset_sync.v", "rtl/board/reset_sync.v"])],
+    "g0": [("tb_reset_sync", ["tb/tb_reset_sync.v", "rtl/board/reset_sync.v"]),
+           ("tb_uart_tx", ["tb/tb_uart_tx.v", "rtl/transport/uart_tx.v"])],
 }
 
 
