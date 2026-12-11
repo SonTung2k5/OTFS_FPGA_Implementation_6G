@@ -26,23 +26,24 @@ module tb_packet_endpoint;
 
     // --- frame_ctrl stand-in: capture request, read payload, ack after 5 cycles
     integer req_n, err_n, i, seed;
+    reg busy_fc;
     reg [7:0]  c_op; reg [15:0] c_seq, c_len; reg [31:0] c_fid;
     reg [2:0]  c_err;
     reg [7:0]  pl [0:1023];
     always @(posedge clk) begin
+        if (req_valid && s_ready) fail("s_ready while req_valid");
         if (err_pulse) begin err_n = err_n + 1; c_err = err_code; end
     end
     always @(posedge clk) if (req_valid && !req_ack && !busy_fc) begin
         busy_fc = 1;
         c_op = req_opcode; c_seq = req_seq; c_fid = req_frame_id; c_len = req_len;
         for (i = 0; i < c_len; i = i + 1) begin
-            pl_raddr <= i; @(posedge clk); @(posedge clk); #1 pl[i] = pl_rdata;
+            pl_raddr <= i; @(posedge clk); #1 pl[i] = pl_rdata;
         end
         repeat (5) @(posedge clk);
         req_ack <= 1'b1; req_n = req_n + 1;
         @(posedge clk); req_ack <= 1'b0; wait (!req_valid); busy_fc = 0;
     end
-    reg busy_fc;
 
     integer n, j, fd, r, lo, hi;
     task send_byte(input [7:0] b);
