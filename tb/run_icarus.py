@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""Run Icarus testbenches per milestone: python3 tb/run_icarus.py g0"""
+import os
+import subprocess
+import sys
+
+MILESTONES = {
+    "g0": [("tb_reset_sync", ["tb/tb_reset_sync.v", "rtl/board/reset_sync.v"])],
+}
+
+
+def run(tb, files):
+    os.makedirs("build", exist_ok=True)
+    vvp = f"build/{tb}.vvp"
+    c = subprocess.run(["iverilog", "-g2001", "-I", "tb", "-o", vvp, *files],
+                       capture_output=True, text=True)
+    if c.returncode:
+        print(c.stdout + c.stderr, end="")
+        return False
+    r = subprocess.run(["vvp", "-N", vvp], capture_output=True, text=True)
+    print(r.stdout, end="")
+    return any(l.startswith(f"PASS {tb}") for l in r.stdout.splitlines())
+
+
+def main():
+    if len(sys.argv) != 2 or sys.argv[1] not in MILESTONES:
+        print(f"usage: run_icarus.py <{'|'.join(MILESTONES)}>")
+        sys.exit(1)
+    bad = [tb for tb, files in MILESTONES[sys.argv[1]] if not run(tb, files)]
+    total = len(MILESTONES[sys.argv[1]])
+    print(f"{total - len(bad)}/{total} passed" + (f"; FAILED: {', '.join(bad)}" if bad else ""))
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main()

@@ -13,3 +13,5 @@ __pycache__/
 .pytest_cache/
 # Dữ liệu lớn của các lần chạy
 runs/**/*.iq
+build/
+work/
