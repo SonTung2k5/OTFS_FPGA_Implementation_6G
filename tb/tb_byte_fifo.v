@@ -24,8 +24,10 @@ module tb_byte_fifo;
 
     // scoreboard: sample on posedge before DUT updates
     always @(posedge clk) begin
-        if (rst) hold <= 0;
+        if (rst) begin hold <= 0; qr = qw; end // reset flushes the model
         else begin
+            if (level !== (qw - qr)) fail("level != model count");
+            if (s_ready !== ((qw - qr) != 1024)) fail("s_ready != model");
             if (overflow) n_ovf = n_ovf + 1;
             if (hold && (!m_valid || m_data !== hold_d)) fail("m_data/m_valid not stable under stall");
             hold <= m_valid && !m_ready; hold_d <= m_data;
@@ -73,6 +75,14 @@ module tb_byte_fifo;
         for (i = 0; i < 5000; i = i + 1) begin
             s_valid = ($random(seed) & 3) != 0; s_data = $random(seed);
             m_ready = ($random(seed) & 3) == 0;
+            @(posedge clk); #1;
+        end
+        s_valid = 0; drain;
+
+        // random_bypass: mostly-ready reads, sparse writes -> empty/bypass path
+        for (i = 0; i < 5000; i = i + 1) begin
+            s_valid = ({$random(seed)} % 10) < 3; s_data = $random(seed);
+            m_ready = ({$random(seed)} % 10) < 9;
             @(posedge clk); #1;
         end
         s_valid = 0; drain;

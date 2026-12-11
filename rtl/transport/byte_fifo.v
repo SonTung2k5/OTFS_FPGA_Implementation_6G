@@ -7,6 +7,7 @@ module byte_fifo #(parameter DEPTH = 1024) (
     output reg overflow,
     output [$clog2(DEPTH):0] level
 );
+    // DEPTH must be a power of two (pointers wrap by truncation).
     localparam AW = $clog2(DEPTH);
 
     reg [7:0] mem [0:DEPTH-1];
