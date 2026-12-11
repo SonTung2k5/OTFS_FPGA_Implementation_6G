@@ -2,7 +2,7 @@
 //   iverilog -g2001 -I tb -o build/tb_reset_sync.vvp tb/tb_reset_sync.v rtl/board/reset_sync.v && vvp -N build/tb_reset_sync.vvp
 `timescale 1ns/1ps
 module tb_reset_sync;
-    reg clk = 0, rst_n_async = 0;
+    reg clk = 0, rst_n_async;
     wire rst;
 
     reset_sync dut (.clk(clk), .rst_n_async(rst_n_async), .rst(rst));
@@ -14,6 +14,7 @@ module tb_reset_sync;
     endtask
 
     initial begin
+        rst_n_async = 1; #1 rst_n_async = 0;
         #1; if (rst !== 1'b1) fail("rst not 1 during initial reset");
         repeat (3) @(posedge clk);
         // release just after a rising edge: two edges needed to deassert

@@ -12,12 +12,16 @@ MILESTONES = {
 def run(tb, files):
     os.makedirs("build", exist_ok=True)
     vvp = f"build/{tb}.vvp"
-    c = subprocess.run(["iverilog", "-g2001", "-I", "tb", "-o", vvp, *files],
-                       capture_output=True, text=True)
-    if c.returncode:
-        print(c.stdout + c.stderr, end="")
+    try:
+        c = subprocess.run(["iverilog", "-g2001", "-I", "tb", "-o", vvp, *files],
+                           capture_output=True, text=True, timeout=600)
+        if c.returncode:
+            print(c.stdout + c.stderr, end="")
+            return False
+        r = subprocess.run(["vvp", "-N", vvp], capture_output=True, text=True, timeout=600)
+    except subprocess.TimeoutExpired:
+        print(f"FAIL: {tb} timed out")
         return False
-    r = subprocess.run(["vvp", "-N", vvp], capture_output=True, text=True)
     print(r.stdout, end="")
     return any(l.startswith(f"PASS {tb}") for l in r.stdout.splitlines())
 
