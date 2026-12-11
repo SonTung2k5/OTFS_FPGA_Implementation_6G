@@ -4,6 +4,13 @@ import os
 import subprocess
 import sys
 
+CORE = ["rtl/common/fft_arbiter.v", "rtl/common/fft_row_core.v", "rtl/common/frame_ram.v", "rtl/common/iq_quant.v",
+        "rtl/common/otfs_core.v", "rtl/tx/cp_insert.v", "rtl/tx/otfs_tx.v", "rtl/tx/prbs32.v", "rtl/tx/qpsk_mapper.v",
+        "rtl/rx/ber_counter.v", "rtl/rx/cp_remove.v", "rtl/rx/otfs_rx.v", "rtl/rx/perf_counters.v",
+        "rtl/rx/qpsk_demapper.v"]
+TRANSPORT = ["rtl/transport/uart_tx.v", "rtl/transport/uart_rx.v", "rtl/transport/byte_fifo.v", "rtl/transport/crc32.v",
+             "rtl/transport/cobs_codec.v", "rtl/transport/packet_endpoint.v"]
+
 MILESTONES = {
     "g0": [("tb_reset_sync", ["tb/tb_reset_sync.v", "rtl/board/reset_sync.v"]),
            ("tb_uart_tx", ["tb/tb_uart_tx.v", "rtl/transport/uart_tx.v"]),
@@ -12,7 +19,10 @@ MILESTONES = {
            ("tb_crc32", ["tb/tb_crc32.v", "rtl/transport/crc32.v"]),
            ("tb_cobs", ["tb/tb_cobs.v", "rtl/transport/cobs_codec.v"]),
            ("tb_packet_endpoint", ["tb/tb_packet_endpoint.v", "rtl/transport/byte_fifo.v", "rtl/transport/packet_endpoint.v",
-                                   "rtl/transport/cobs_codec.v", "rtl/transport/crc32.v"])],
+                                   "rtl/transport/cobs_codec.v", "rtl/transport/crc32.v"]),
+           ("tb_frame_ctrl_g0", ["tb/tb_frame_ctrl_g0.v", "rtl/board/frame_ctrl.v"]),
+           ("tb_top_g0", ["tb/tb_top_g0.v", "rtl/board/de2_115_top.v", "rtl/board/reset_sync.v", "rtl/board/frame_ctrl.v",
+                          *TRANSPORT, *CORE])],
 }
 
 
