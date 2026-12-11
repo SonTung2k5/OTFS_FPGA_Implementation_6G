@@ -29,6 +29,7 @@ MILESTONES = {
     "g4": [("tb_frame_ctrl", ["tb/tb_frame_ctrl.v", "rtl/board/frame_ctrl.v", *CORE]),
            ("tb_top_g4", ["tb/tb_top_g4.v", "rtl/board/de2_115_top.v", "rtl/board/reset_sync.v", "rtl/board/frame_ctrl.v",
                           *TRANSPORT, *CORE])],
+    "g5": [("tb_frame_ctrl_g5", ["tb/tb_frame_ctrl_g5.v", "rtl/board/frame_ctrl.v", "tb/stubs/otfs_core_tapstub.v"])],
 }
 
 
