@@ -1,7 +1,8 @@
 // de2_115_top (spec 8.3): UART -> rxfifo -> packet_endpoint <-> frame_ctrl; packet_endpoint -> txfifo -> UART.
 // SELFTEST=1: loopback_selftest drives u_core (KEY[1] starts), no UART blocks. SELFTEST=0: UART path, frame_ctrl drives u_core.
 // LEDG[0] heartbeat, LEDG[3:1] state (0 in SELFTEST=1), LEDG[4] core busy, LEDG[5] selftest pass, LEDR[0] link error (sticky until reset),
-// LEDR[1] last frame bit_errors != 0, LEDR[2] last frame clip_tx|clip_rx != 0 (both taken at rx_done, kept until the next rx_done or reset), other LEDs 0.
+// LEDR[1] last frame bit_errors != 0, LEDR[2] last frame clip_tx|clip_rx != 0 (both taken at rx_done, kept until the next rx_done or reset;
+// the latch is outside the generate, so it is active in SELFTEST=1 too), other LEDs 0.
 module de2_115_top #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter BAUD = 115200,
                      parameter TIMEOUT_CYC = 500_000, parameter SELFTEST = 0, parameter SELFTEST_FRAMES = 4000, parameter HEARTBEAT_HALF = 25_000_000) (
     input CLOCK_50, input [3:0] KEY, input UART_RXD, output UART_TXD,

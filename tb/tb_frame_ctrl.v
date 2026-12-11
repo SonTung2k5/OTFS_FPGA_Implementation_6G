@@ -278,6 +278,7 @@ module tb_frame_ctrl;
                                    8'h40 + {6'd0, tap_raddr}, 8'h30 + {6'd0, tap_raddr}, 8'h20 + {6'd0, tap_raddr}, 8'hA0 + {6'd0, tap_raddr},
                                    8'h10 + {6'd0, tap_raddr}, 8'hD0 + {6'd0, tap_raddr}};
     integer q;
+    reg [31:0] txref [0:143];
     initial begin
         seed = 21; cid = 32'd3; sq = 0; exp_rxw = 0; txs_n = 0; abt_n = 0; rxs_n = 0; ab_watch = 0;
         rst = 1; req_valid = 0; rsp_busy = 0; rb_ready = 0; link_err_in = 0; prev_v = 0;
@@ -307,8 +308,12 @@ module tb_frame_ctrl;
         req(8'h04, 32'd1, 16'd6); expect_status(8'h05); expect_unchanged;
         wait_tx_ready;
         get_status(8'd2, 32'd1, 32'd576);
-        // 144 TX samples of seed 0x12345678 (P0), source of tb/gen_vectors.py g4 until Huy's tb/vectors/p0/tx_iq.hex exists
-        $writememh("tb/vectors/g4/tx_dump.hex", u_core.tx_ram.mem, 0, 143);
+        // 144 TX samples of seed 0x12345678 (P0) must equal the committed tb/vectors/g4/tx_dump.hex (source of
+        // gen_vectors.py g4 until Huy's tb/vectors/p0/tx_iq.hex exists). To regenerate: cp build/tx_dump.hex tb/vectors/g4/
+        // then python3 tb/gen_vectors.py g4. build/ exists: the runner and the Run line both write build/*.vvp first.
+        $writememh("build/tx_dump.hex", u_core.tx_ram.mem, 0, 143);
+        $readmemh("tb/vectors/g4/tx_dump.hex", txref);
+        for (q = 0; q < 144; q = q + 1) if (txref[q] !== u_core.tx_ram.mem[q]) fail("tx_ram vs tb/vectors/g4/tx_dump.hex");
         if (dut.tx_bytes !== 32'd576) fail("tx_bytes");
 
         // start_tx_twice, release_wrong_state

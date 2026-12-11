@@ -145,13 +145,12 @@ module tb_top_g4;
             if (pl_n != 69 || plw(1) !== 32'd512) fail("READ_TX 512 length/offset");
             for (k = 0; k < 64; k = k + 1) if (pl[5 + k] !== txb[512 + k]) fail("READ_TX 512 data");
             xact("tb/vectors/g4/begin_rx.hex", 8'h00);
-            if (mid) begin   // timeout_mid_packet: half a WRITE_RX, silence > TIMEOUT_CYC, a delimiter
+            // timeout_mid_packet: half a WRITE_RX, silence > TIMEOUT_CYC, then the full WRITE_RX with no 0x00 before it:
+            // accepted only if the endpoint resynced on the timeout
+            if (mid) begin
                 send_req("tb/vectors/g4/write_rx_0.hex", 267);
                 repeat (3000) @(posedge clk);
-                uart_send_byte(8'h00, BIT, 1'b1);
-                repeat (30 * BIT) @(posedge clk);
                 if (rx_n != 0) fail("reply to a timed-out packet");
-                status; if (s_state !== 8'd3 || s_rxw !== 32'd0) fail("rx_written after timeout");
             end
             xact("tb/vectors/g4/write_rx_0.hex", 8'h00);
             if (pl_n != 5 || plw(1) !== 32'd512) fail("WRITE_RX 0 next_offset");
