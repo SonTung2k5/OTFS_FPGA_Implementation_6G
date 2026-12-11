@@ -2,8 +2,9 @@
 // EVAL (status in SPEC 8.4 rule order; a rejected request writes nothing), ACCEPT (one cycle:
 // writes registers and pulses tx_start/core_abort if OK), RESPOND (rsp_start + req_ack together),
 // then rsp_len bytes on rb_*. Response byte i comes from a mux on opcode and i.
-// Done: HELLO, GET_STATUS, START_TX, READ_TX, BEGIN_RX, WRITE_RX (P_WRITE phase), COMMIT_RX, RELEASE, ABORT. Other known opcodes run the frame_id and BUSY
-// checks, then return BAD_ARG (shortcut: until START_RX/... land in Task 17).
+// Done: HELLO, GET_STATUS, START_TX, READ_TX, BEGIN_RX, WRITE_RX (P_WRITE phase), COMMIT_RX, START_RX, READ_RESULT,
+// READ_TAPS (P_TAPS phase fetches up to 4 taps), RELEASE, ABORT. SET_CSI runs the frame_id/state checks, then
+// returns BAD_ARG (shortcut: the CSI write itself lands in G5; CAPS[2]=0 is BAD_ARG by spec anyway).
 module frame_ctrl #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter M = 16, parameter N = 8,
                     parameter LCP = 2, parameter TRAIN_EN = 0,
                     parameter TX_AW = $clog2(N * (M + LCP)), parameter RX_AW = $clog2(N * (M + LCP) + 32)) (
@@ -35,12 +36,12 @@ module frame_ctrl #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter 
     output inject_err
 );
     localparam OP_HELLO = 8'h01, OP_START_TX = 8'h02, OP_GET_STATUS = 8'h03, OP_READ_TX = 8'h04, OP_BEGIN_RX = 8'h05, OP_WRITE_RX = 8'h06,
-               OP_COMMIT_RX = 8'h07, OP_RELEASE = 8'h0B,
+               OP_COMMIT_RX = 8'h07, OP_SET_CSI = 8'h08, OP_START_RX = 8'h09, OP_READ_RESULT = 8'h0A, OP_READ_TAPS = 8'h0D, OP_RELEASE = 8'h0B,
                OP_ABORT = 8'h0C, OP_LAST = 8'h0D;
     localparam ST_OK = 8'd0, ST_BAD_STATE = 8'd1, ST_BAD_ARG = 8'd2, ST_BAD_FRAME_ID = 8'd3, ST_BAD_OFFSET = 8'd4, ST_BUSY = 8'd5;
     localparam S_IDLE = 3'd0, S_MAKE_TX = 3'd1, S_TX_READY = 3'd2, S_LOAD_RX = 3'd3, S_RX_READY = 3'd4,
                S_RUN_RX = 3'd5, S_DONE = 3'd7;
-    localparam P_IDLE = 3'd0, P_LOAD = 3'd1, P_EVAL = 3'd2, P_ACCEPT = 3'd3, P_RESPOND = 3'd4, P_STREAM = 3'd5, P_WRITE = 3'd6;
+    localparam P_IDLE = 3'd0, P_LOAD = 3'd1, P_EVAL = 3'd2, P_ACCEPT = 3'd3, P_RESPOND = 3'd4, P_STREAM = 3'd5, P_WRITE = 3'd6, P_TAPS = 3'd7;
     localparam [31:0] FS = 32'd2_000_000;
 
     reg [2:0]  ph, fsm_state;
@@ -56,6 +57,8 @@ module frame_ctrl #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter 
     reg [31:0] active_frame_id, tx_bytes, rx_count, rx_written;
     reg [15:0] timing;
     reg        train, csi_loaded;
+    reg [1:0]  rmode;  reg [7:0] riters;  reg [31:0] rlam;   // START_RX parameters, held for the run
+    reg [319:0] tpr;                               // READ_TAPS: taps 0..3 fetched from tap_rdata
 
     // EVAL, in SPEC 8.4 order: opcode, frame_id, state, parameters
     wire core_run = (fsm_state == S_MAKE_TX) || (fsm_state == S_RUN_RX);
@@ -72,6 +75,12 @@ module frame_ctrl #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter 
     wire [32:0] wr_end = {1'b0, rx_written} + {17'd0, wr_dl};
     wire wr_ok = (pb[31:0] == rx_written) && (wr_dl >= 16'd4) && (wr_dl <= 16'd512) && (wr_dl[1:0] == 2'd0) &&
                  (wr_end <= {1'b0, rx_count[29:0], 2'b00});
+    // START_RX: mode 0 always; mode 1 needs CAPS[2] (CG) + csi_loaded; mode 2 needs CAPS[1] (estimator) + train; mode>=1 needs lambda>0, iters 1..16
+    wire srx_ok = (req_len == 16'd6) && (pb[7:0] <= 8'd2) &&
+                  (pb[7:0] == 8'd0 ||
+                   ((pb[7:0] == 8'd1 ? (CAPS[2] && csi_loaded) : (CAPS[1] && train)) &&
+                    pb[47:16] != 32'd0 && pb[15:8] >= 8'd1 && pb[15:8] <= 8'd16));
+    wire [2:0] tcnt = (tap_count > 8'd4) ? 3'd4 : tap_count[2:0];
     reg [7:0] ev_st;
     always @* begin
         case (req_opcode)
@@ -86,15 +95,17 @@ module frame_ctrl #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter 
             OP_BEGIN_RX:                       state_ok = (fsm_state == S_TX_READY);
             OP_WRITE_RX:                       state_ok = (fsm_state == S_LOAD_RX);
             OP_COMMIT_RX:                      state_ok = (fsm_state == S_LOAD_RX) && (rx_written == {rx_count[29:0], 2'b00});
-            OP_RELEASE:                        state_ok = (fsm_state == S_DONE);
+            OP_RELEASE, OP_READ_RESULT, OP_READ_TAPS: state_ok = (fsm_state == S_DONE);
+            OP_SET_CSI, OP_START_RX:           state_ok = (fsm_state == S_RX_READY);
             default:                           state_ok = !core_run;
         endcase
         case (req_opcode)
-            OP_HELLO, OP_GET_STATUS, OP_RELEASE, OP_ABORT, OP_COMMIT_RX: arg_ok = (req_len == 16'd0);
+            OP_HELLO, OP_GET_STATUS, OP_RELEASE, OP_ABORT, OP_COMMIT_RX, OP_READ_RESULT, OP_READ_TAPS: arg_ok = (req_len == 16'd0);
             OP_START_TX: arg_ok = (req_len == 16'd5) && (pb[31:0] != 32'd0) && (pb[39:33] == 7'd0) &&
                                   (!pb[32] || TRAIN_EN != 0);
             OP_READ_TX:  arg_ok = (req_len == 16'd6);
             OP_BEGIN_RX: arg_ok = (req_len == 16'd6) && brx_ok;
+            OP_START_RX: arg_ok = srx_ok;
             OP_WRITE_RX: arg_ok = (req_len >= 16'd4) && (req_len <= 16'd520);
             default:     arg_ok = 1'b0;
         endcase
@@ -129,22 +140,25 @@ module frame_ctrl #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter 
     assign rxw_we        = (ph == P_WRITE) && (i >= 16'd8) && (i[1:0] == 2'd0);
     assign rxw_addr      = wa;
     assign rxw_wdata     = {pl_rdata, ww[31:8]};
-    assign rx_start      = 1'b0;
-    assign rx_mode       = 2'd0;
+    assign rx_start      = accept_ok && (op == OP_START_RX);
+    assign rx_mode       = rx_start ? pb[1:0] : rmode;   // core samples these with rx_start; held for the run
     assign rx_timing     = timing;
     assign rx_train      = train;
-    assign rx_max_iters  = 8'd0;
-    assign rx_lambda_q16 = 32'd0;
+    assign rx_max_iters  = rx_start ? pb[15:8] : riters;
+    assign rx_lambda_q16 = rx_start ? pb[47:16] : rlam;
     assign csi_we        = 1'b0;
     assign csi_idx       = 2'd0;
     assign csi_wdata     = 80'd0;
     assign csi_count     = 3'd0;
-    assign tap_raddr     = 2'd0;
+    assign tap_raddr     = i[1:0];                 // P_TAPS: address i, data captured one cycle later
     assign inject_err    = 1'b0;
 
     wire [1:0] bsel = i[1:0] - 2'd1;               // data byte j = i-5, j mod 4
     wire rd_beat = (ph == P_STREAM) && rb_ready && (op == OP_READ_TX) && (i >= 16'd5);
     wire [15:0] m16 = M, n16 = N, lcp16 = LCP;
+    wire [255:0] res = {sync_offset, tap_count, cg_iters, flags, clip_rx, clip_tx, rx_cycles, tx_cycles, bit_errors, bits_checked};
+    wire [15:0] tj = i - 16'd2, tk = tj / 16'd12, tb = tj % 16'd12;   // READ_TAPS byte tb of tap tk
+    wire [79:0] tw = tpr[80*tk[1:0] +: 80];
     always @* begin
         rb_data = 8'd0;
         if (i == 16'd0) rb_data = st;
@@ -161,6 +175,12 @@ module frame_ctrl #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter 
             16'd11: rb_data = FS[23:16];   16'd12: rb_data = FS[31:24];
             default: ;
         endcase
+        else if (op == OP_READ_RESULT) rb_data = res[8*(i-1) +: 8];
+        else if (op == OP_READ_TAPS) begin
+            if (i == 16'd1) rb_data = {5'd0, tcnt};
+            else if (tb < 16'd2) rb_data = tw[8*tb +: 8];
+            else if (tb >= 16'd4) rb_data = tw[8*(tb-2) +: 8];   // bytes 2,3 are the reserved zeros
+        end
         else if (op == OP_WRITE_RX) rb_data = rx_written[8*(i-1) +: 8];   // next_offset
         // GET_STATUS: state, active_frame_id, tx_bytes, rx_written, link_errors
         else if (i <= 16'd17) rb_data = snap[8*(i-1) +: 8];
@@ -171,12 +191,13 @@ module frame_ctrl #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter 
             ph <= P_IDLE; fsm_state <= S_IDLE; link_errors <= 32'd0; i <= 16'd0;
             st <= 8'd0; op <= 8'd0; sq <= 16'd0; len <= 16'd0; fid <= 32'd0; pb <= 48'd0; snap <= 136'd0;
             active_frame_id <= 32'd0; tx_bytes <= 32'd0; rx_count <= 32'd0; rx_written <= 32'd0;
-            timing <= 16'd0; train <= 1'b0; csi_loaded <= 1'b0; wd <= 32'd0; wi <= {TX_AW{1'b0}}; ww <= 32'd0; wa <= {RX_AW{1'b0}};
+            timing <= 16'd0; train <= 1'b0; csi_loaded <= 1'b0; rmode <= 2'd0; riters <= 8'd0; rlam <= 32'd0; tpr <= 320'd0; wd <= 32'd0; wi <= {TX_AW{1'b0}}; ww <= 32'd0; wa <= {RX_AW{1'b0}};
         end else begin
             if (link_err_in && link_errors != 32'hFFFF_FFFF) link_errors <= link_errors + 32'd1;
             if (tx_done && fsm_state == S_MAKE_TX) begin
                 fsm_state <= S_TX_READY; tx_bytes <= {14'd0, tx_len, 2'b00};
             end
+            if (rx_done && fsm_state == S_RUN_RX) fsm_state <= S_DONE;
             case (ph)
                 P_IDLE: if (req_valid && !rsp_busy) begin i <= 16'd0; ph <= P_LOAD; end
                 P_LOAD: begin                      // pl_raddr = i, pl_rdata is byte i-1
@@ -189,7 +210,8 @@ module frame_ctrl #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter 
                     len <= (ev_st != ST_OK) ? 16'd1 : (req_opcode == OP_HELLO) ? 16'd13 :
                            (req_opcode == OP_GET_STATUS) ? 16'd18 :
                            (req_opcode == OP_READ_TX) ? pb[47:32] + 16'd5 :
-                           (req_opcode == OP_WRITE_RX) ? 16'd5 : 16'd1;
+                           (req_opcode == OP_WRITE_RX) ? 16'd5 : (req_opcode == OP_READ_RESULT) ? 16'd33 :
+                           (req_opcode == OP_READ_TAPS) ? 16'd2 + 16'd12 * tcnt : 16'd1;
                     ph <= P_ACCEPT;
                 end
                 P_ACCEPT: begin
@@ -201,6 +223,8 @@ module frame_ctrl #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter 
                         end
                         OP_WRITE_RX: begin wa <= pb[RX_AW+1:2]; i <= 16'd4; end
                         OP_COMMIT_RX: fsm_state <= S_RX_READY;
+                        OP_START_RX: begin rmode <= pb[1:0]; riters <= pb[15:8]; rlam <= pb[47:16]; fsm_state <= S_RUN_RX; end
+                        OP_READ_TAPS: i <= 16'd0;
                         OP_START_TX: begin
                             active_frame_id <= fid; train <= pb[32]; fsm_state <= S_MAKE_TX;
                         end
@@ -210,13 +234,18 @@ module frame_ctrl #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter 
                         end
                         default: ;
                     endcase
-                    ph <= (st == ST_OK && op == OP_WRITE_RX) ? P_WRITE : P_RESPOND;
+                    ph <= (st != ST_OK) ? P_RESPOND : (op == OP_WRITE_RX) ? P_WRITE : (op == OP_READ_TAPS) ? P_TAPS : P_RESPOND;
                 end
                 P_WRITE: begin                     // pl_raddr = i; words are written by rxw_we above
                     ww <= {pl_rdata, ww[31:8]};
                     i <= i + 16'd1;
                     if (rxw_we) wa <= wa + 1'b1;
                     if (i == req_len) begin rx_written <= rx_written + req_len - 32'd4; ph <= P_RESPOND; end
+                end
+                P_TAPS: begin                      // tap_raddr = i; tap_rdata is tap i-1 one cycle later
+                    if (i != 16'd0) tpr[80*(i[2:0]-3'd1) +: 80] <= tap_rdata;
+                    i <= i + 16'd1;
+                    if (i == 16'd4) ph <= P_RESPOND;
                 end
                 P_RESPOND: begin i <= 16'd0; ph <= P_STREAM; end
                 P_STREAM: begin

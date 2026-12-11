@@ -72,7 +72,7 @@ module tb_frame_ctrl;
     reg [7:0] c_op; reg [15:0] c_seq; reg [31:0] c_fid;
     reg prev_v; reg [7:0] prev_d;
     // pulse counters, and an abort watch: cycles from core_abort until u_core.tx_busy = 0
-    integer txs_n, abt_n, ab_cyc; reg ab_watch, ab_busy;
+    integer txs_n, abt_n, rxs_n, ab_cyc; reg ab_watch, ab_busy;
     always @(posedge clk) if (!rst) begin
         if (rsp_start && rsp_busy) fail("rsp_start while rsp_busy");
         if (req_ack && !req_valid) fail("req_ack without req_valid");
@@ -91,17 +91,18 @@ module tb_frame_ctrl;
         prev_v = rb_valid && !rb_ready; prev_d = rb_data;
         rb_ready <= ({$random(seed)} % 3) != 0;
         if (tx_start) txs_n = txs_n + 1;
+        if (rx_start) rxs_n = rxs_n + 1;
         if (ab_watch) begin ab_cyc = ab_cyc + 1; if (!u_core.tx_busy) ab_watch = 0; end
         if (core_abort) begin abt_n = abt_n + 1; ab_cyc = 0; ab_watch = 1; ab_busy = u_core.tx_busy; end
     end
 
     // req(op, id, len): payload already in pl[]; returns status and rb[0..rlen-1] (rb[0] = status)
     reg [7:0] status; reg [15:0] sq;
-    reg [2:0] pre_state; reg [31:0] pre_id; integer pre_txs, pre_abt; reg [31:0] pre_rxw, exp_rxw;
+    reg [2:0] pre_state; reg [31:0] pre_id; integer pre_txs, pre_abt, pre_rxs; reg [31:0] pre_rxw, exp_rxw;
     task req(input [7:0] op, input [31:0] id, input [15:0] len);
         integer t;
         begin
-            pre_state = dut.state; pre_id = dut.active_frame_id; pre_rxw = dut.rx_written; pre_txs = txs_n; pre_abt = abt_n;
+            pre_state = dut.state; pre_id = dut.active_frame_id; pre_rxw = dut.rx_written; pre_txs = txs_n; pre_abt = abt_n; pre_rxs = rxs_n;
             rsp_n = 0; ack_n = 0; ack_after_start = 1; sq = sq + 16'd1;
             req_opcode <= op; req_seq <= sq; req_frame_id <= id; req_len <= len; req_valid <= 1'b1;
             t = 0;
@@ -123,7 +124,7 @@ module tb_frame_ctrl;
         begin
             if (dut.state !== pre_state || dut.active_frame_id !== pre_id) fail("state/active_frame_id changed");
             if (dut.rx_written !== pre_rxw) fail("rx_written changed");
-            if (txs_n != pre_txs || abt_n != pre_abt) fail("core pulsed on a rejected request");
+            if (txs_n != pre_txs || abt_n != pre_abt || rxs_n != pre_rxs) fail("core pulsed on a rejected request");
         end
     endtask
     task start_pl(input [31:0] s, input [7:0] f);
@@ -161,12 +162,13 @@ module tb_frame_ctrl;
         end
     endtask
     // READ_TX(off, ln) must answer OK with echoed offset and every sample byte equal to u_core.u_tx_ram
+    reg [31:0] cid;                              // frame id used by read_chk / wr_chk / ff_*
     reg [7:0] gotb [0:575]; integer zr, zg, ck;
     reg [31:0] smp;
     task read_chk(input [31:0] off, input [15:0] ln, input integer base);
         integer j, k;
         begin
-            rd_pl(off, ln); req(8'h04, 32'd3, 16'd6); expect_status(8'h00);
+            rd_pl(off, ln); req(8'h04, cid, 16'd6); expect_status(8'h00);
             if (rlen != 5 + ln) fail("READ_TX rsp_len");
             if ({rb[4], rb[3], rb[2], rb[1]} !== off) fail("READ_TX offset echo");
             for (j = 0; j < ln; j = j + 1) begin
@@ -186,6 +188,7 @@ module tb_frame_ctrl;
     endtask
     // WRITE_RX: payload = offset u32 LE + ln bytes of ex[off..] (ex filled by ex_fill)
     reg [7:0] ex [0:703];
+    reg [31:0] rxsnap [0:175];
     task ex_fill(input zero);
         integer k;
         begin for (k = 0; k < 704; k = k + 1) ex[k] = zero ? 8'h00 : $random(seed); end
@@ -201,7 +204,7 @@ module tb_frame_ctrl;
     task wr_chk(input [31:0] off, input integer ln);
         integer k;
         begin
-            wr_pl(off, ln); req(8'h06, 32'd3, 16'd4 + ln); expect_status(8'h00);
+            wr_pl(off, ln); req(8'h06, cid, 16'd4 + ln); expect_status(8'h00);
             if (rlen != 5 || {rb[4], rb[3], rb[2], rb[1]} !== off + ln) fail("WRITE_RX next_offset");
             exp_rxw = off + ln;
             for (k = 0; k < ln; k = k + 4)
@@ -209,9 +212,73 @@ module tb_frame_ctrl;
         end
     endtask
 
+    // START_RX payload: mode u8, max_iters u8, lambda_q16 u32 LE
+    task srx_pl(input [7:0] mode, input [7:0] it, input [31:0] lam);
+        begin pl[0] = mode; pl[1] = it; pl[2] = lam[7:0]; pl[3] = lam[15:8]; pl[4] = lam[23:16]; pl[5] = lam[31:24]; end
+    endtask
+    function [31:0] rbw(input integer o);   // u32 LE at rb[o]
+        rbw = {rb[o+3], rb[o+2], rb[o+1], rb[o]};
+    endfunction
+    // wait for DONE (state 7) after START_RX
+    task wait_done;
+        integer t;
+        begin
+            t = 0;
+            while (dut.state !== 3'd7) begin
+                if (dut.state !== 3'd5) fail("left RUN_RX without DONE");
+                @(posedge clk); t = t + 1; if (t > 20000) fail("no DONE");
+            end
+        end
+    endtask
+    // READ_RESULT in DONE: bits_checked 256, errors ne (0 or 1), flags 0, sync 0, cycles > 0
+    task chk_result(input [31:0] errs);
+        begin
+            req(8'h0A, cid, 16'd0); expect_status(8'h00);
+            if (rlen != 33) fail("READ_RESULT rsp_len");
+            if (rbw(1) !== 32'd256 || rbw(5) !== errs) fail("bits_checked/bit_errors");
+            if (rbw(9) == 0 || rbw(13) == 0) fail("tx_cycles/rx_cycles zero");
+            if (rbw(9) !== tx_cycles || rbw(13) !== rx_cycles || rbw(17) !== clip_tx || rbw(21) !== clip_rx) fail("result fields vs core");
+            if (rbw(25) !== 32'd0 || rb[29] !== cg_iters || rb[30] !== tap_count || {rb[32], rb[31]} !== 16'd0) fail("flags/cg/tap/sync");
+        end
+    endtask
+    // frame through BEGIN_RX: START_TX(sd), READ_TX x2 into gotb, BEGIN_RX(176,0); ex = gotb + 128 zero bytes
+    task ff_begin(input [31:0] id, input [31:0] sd);
+        integer k;
+        begin
+            cid = id; exp_rxw = 0;
+            start_pl(sd, 8'h00); req(8'h02, id, 16'd5); expect_status(8'h00);
+            wait_tx_ready;
+            ck = 0;
+            rd_pl(0, 16'd512);   req(8'h04, id, 16'd6); expect_status(8'h00);
+            for (k = 0; k < 512; k = k + 1) gotb[k] = rb[5 + k];
+            rd_pl(512, 16'd64);  req(8'h04, id, 16'd6); expect_status(8'h00);
+            for (k = 0; k < 64; k = k + 1) gotb[512 + k] = rb[5 + k];
+            for (k = 0; k < 704; k = k + 1) ex[k] = (k < 576) ? gotb[k] : 8'h00;
+            brx_pl(32'd176, 16'd0); req(8'h05, id, 16'd6); expect_status(8'h00);
+        end
+    endtask
+    task ff_load;
+        begin wr_chk(0, 512); wr_chk(512, 192); req(8'h07, cid, 16'd0); expect_status(8'h00); end
+    endtask
+    // START_RX mode 0 -> RUN_RX (busy check) -> DONE
+    task ff_run;
+        begin
+            srx_pl(8'd0, 8'd0, 32'd0); req(8'h09, cid, 16'd6); expect_status(8'h00);
+            if (rlen != 1 || rxs_n != pre_rxs + 1) fail("START_RX rsp_len / rx_start pulse");
+            if (dut.state !== 3'd5 || !u_core.rx_busy) fail("not RUN_RX after START_RX");
+            req(8'h0A, cid, 16'd0); expect_status(8'h05); expect_unchanged;   // busy_in_run_rx
+            wait_done;
+        end
+    endtask
+
+    // fake tap RAM, 1-cycle read: tap k = {Q 7k80, I 5k60, phase_inc 40+k 30+k 20+k A0+k, delay 10+k D0+k}
+    reg [79:0] tapq;
+    always @(posedge clk) tapq <= {8'h70 + {6'd0, tap_raddr}, 8'h80 + {6'd0, tap_raddr}, 8'h50 + {6'd0, tap_raddr}, 8'h60 + {6'd0, tap_raddr},
+                                   8'h40 + {6'd0, tap_raddr}, 8'h30 + {6'd0, tap_raddr}, 8'h20 + {6'd0, tap_raddr}, 8'hA0 + {6'd0, tap_raddr},
+                                   8'h10 + {6'd0, tap_raddr}, 8'hD0 + {6'd0, tap_raddr}};
     integer q;
     initial begin
-        seed = 21; sq = 0; exp_rxw = 0; txs_n = 0; abt_n = 0; ab_watch = 0;
+        seed = 21; cid = 32'd3; sq = 0; exp_rxw = 0; txs_n = 0; abt_n = 0; rxs_n = 0; ab_watch = 0;
         rst = 1; req_valid = 0; rsp_busy = 0; rb_ready = 0; link_err_in = 0; prev_v = 0;
         repeat (5) @(posedge clk); #1 rst = 0;
         if (state !== 3'd0 || dut.active_frame_id !== 32'd0 || core_abort || tx_start) fail("reset values");
@@ -290,6 +357,12 @@ module tb_frame_ctrl;
         for (q = 0; q < 576; q = q + 1) zg = zg + (gotb[q] == 8'h00);
         if (zr != zg) fail("zero byte count");
         if (zr == 0) $display("NOTE: tx_ram has no 0x00 byte, zero check is weak");
+        // write_rx / commit_rx / start_rx / read_result / read_taps / set_csi in TX_READY: wrong state (01)
+        wr_pl(0, 4);     req(8'h06, 32'd3, 16'd8); expect_status(8'h01); expect_unchanged;
+        req(8'h07, 32'd3, 16'd0); expect_status(8'h01); expect_unchanged;
+        srx_pl(8'd0, 8'd0, 32'd0); req(8'h09, 32'd3, 16'd6); expect_status(8'h01); expect_unchanged;
+        req(8'h0A, 32'd3, 16'd0); expect_status(8'h01); expect_unchanged;
+        req(8'h0D, 32'd3, 16'd0); expect_status(8'h01); expect_unchanged;
         // begin_rx_bad: each 02 and unchanged
         brx_pl(32'd175, 16'd0);      req(8'h05, 32'd3, 16'd6); expect_status(8'h02); expect_unchanged;
         brx_pl(32'd176, 16'd17);     req(8'h05, 32'd3, 16'd6); expect_status(8'h02); expect_unchanged;
@@ -302,13 +375,22 @@ module tb_frame_ctrl;
         // read_tx_wrong_state in LOAD_RX (real path)
         rd_pl(0, 16'd4); req(8'h04, 32'd3, 16'd6); expect_status(8'h01); expect_unchanged;
         brx_pl(32'd176, 16'd0);      req(8'h05, 32'd3, 16'd6); expect_status(8'h01); expect_unchanged;
-        // write_rx bad: 04 (unchanged incl. rx_written)
+        // start_rx_bad_state: START_RX / READ_RESULT / READ_TAPS / SET_CSI in LOAD_RX
+        srx_pl(8'd0, 8'd0, 32'd0); req(8'h09, 32'd3, 16'd6); expect_status(8'h01); expect_unchanged;
+        req(8'h0A, 32'd3, 16'd0); expect_status(8'h01); expect_unchanged;
+        req(8'h0D, 32'd3, 16'd0); expect_status(8'h01); expect_unchanged;
+        req(8'h08, 32'd3, 16'd13); expect_status(8'h01); expect_unchanged;
+        // write_rx bad: 04 (unchanged incl. rx_written and rx_ram)
         ex_fill(0);
+        for (q = 0; q < 176; q = q + 1) rxsnap[q] = u_core.rx_ram.mem[q];
+        wr_pl(0, 512);   req(8'h06, 32'd3, 16'd3); expect_status(8'h02); expect_unchanged;    // req_len 3 < 4
+        req(8'h06, 32'd3, 16'd0); expect_status(8'h02); expect_unchanged;                     // req_len 0
         wr_pl(4, 512);   req(8'h06, 32'd3, 16'd516); expect_status(8'h04); expect_unchanged;  // out of order
         wr_pl(0, 6);     req(8'h06, 32'd3, 16'd10);  expect_status(8'h04); expect_unchanged;  // len 6
         wr_pl(0, 0);     req(8'h06, 32'd3, 16'd4);   expect_status(8'h04); expect_unchanged;  // len 0
         wr_pl(0, 516);   req(8'h06, 32'd3, 16'd520); expect_status(8'h04); expect_unchanged;  // len 516
         wr_pl(0, 512);   req(8'h06, 32'd3, 16'd515); expect_status(8'h04); expect_unchanged;  // len 511
+        for (q = 0; q < 176; q = q + 1) if (u_core.rx_ram.mem[q] !== rxsnap[q]) fail("rx_ram changed by bad WRITE_RX");
         // commit before anything is written: 01
         req(8'h07, 32'd3, 16'd0); expect_status(8'h01); expect_unchanged;
         // write_rx_two_chunks
@@ -335,7 +417,68 @@ module tb_frame_ctrl;
         req(8'h07, 32'd3, 16'd0); expect_status(8'h00);
         if (dut.state !== 3'd4 || dut.rx_written !== 32'd704) fail("second COMMIT_RX");
 
-        $display("PASS tb_frame_ctrl read_tx_two_chunks read_tx_zero_bytes read_tx_bad_offsets read_tx_wrong_state read_tx_len_field start_tx_ok get_status_make_tx busy_in_make_tx start_tx_seed0 start_tx_flags2 start_tx_train_no_en start_tx_id0 start_tx_len4 start_tx_twice release_wrong_state abort_from_tx_ready abort_in_make_tx unknown_op begin_rx_ok begin_rx_bad write_rx_two_chunks write_rx_all_zero_chunk write_rx_bad commit_short write_rx_after_commit");
+        // RX_READY (frame 3, CAPS=0): read_result_wrong_state, set_csi_caps0, start_rx_bad, then abort
+        req(8'h0A, 32'd3, 16'd0); expect_status(8'h01); expect_unchanged;
+        req(8'h0D, 32'd3, 16'd0); expect_status(8'h01); expect_unchanged;
+        pl[0] = 8'd1; req(8'h08, 32'd3, 16'd13); expect_status(8'h02); expect_unchanged;     // set_csi_caps0
+        req(8'h08, 32'd0, 16'd13); expect_status(8'h03); expect_unchanged;                   // id rule first
+        srx_pl(8'd1, 8'd4, 32'h0001_0000); req(8'h09, 32'd3, 16'd6); expect_status(8'h02); expect_unchanged;  // mode 1, CAPS=0
+        srx_pl(8'd2, 8'd4, 32'h0001_0000); req(8'h09, 32'd3, 16'd6); expect_status(8'h02); expect_unchanged;  // mode 2, CAPS=0
+        srx_pl(8'd3, 8'd4, 32'h0001_0000); req(8'h09, 32'd3, 16'd6); expect_status(8'h02); expect_unchanged;  // mode 3
+        srx_pl(8'd0, 8'd0, 32'd0);         req(8'h09, 32'd3, 16'd5); expect_status(8'h02); expect_unchanged;  // req_len 5
+        srx_pl(8'd0, 8'd0, 32'd0);         req(8'h09, 32'd2, 16'd6); expect_status(8'h03); expect_unchanged;  // frame id
+        req(8'h0C, 32'd0, 16'd0); expect_status(8'h00);
+
+        // full_frame_identity: id 1
+        ff_begin(32'd1, 32'h12345678); ff_load; ff_run;
+        get_status(8'd7, 32'd1, 32'd576);
+        chk_result(32'd0);
+        // read_taps_mode0: count 0
+        req(8'h0D, 32'd1, 16'd0); expect_status(8'h00);
+        if (rlen != 2 || rb[1] !== 8'd0) fail("READ_TAPS mode 0");
+        req(8'h0D, 32'd1, 16'd1); expect_status(8'h02); expect_unchanged;
+        // wrong state in DONE
+        srx_pl(8'd0, 8'd0, 32'd0); req(8'h09, 32'd1, 16'd6); expect_status(8'h01); expect_unchanged;
+        req(8'h07, 32'd1, 16'd0); expect_status(8'h01); expect_unchanged;
+        // two_frames: RELEASE, then id 2 with another seed
+        req(8'h0B, 32'd1, 16'd0); expect_status(8'h00);
+        if (dut.state !== 3'd0 || dut.active_frame_id !== 32'd0) fail("RELEASE did not clear");
+        exp_rxw = 0;
+        get_status(8'd0, 32'd0, 32'd0);
+        ff_begin(32'd2, 32'hA5C3_0F11); ff_load; ff_run; chk_result(32'd0);
+        req(8'h0B, 32'd2, 16'd0); expect_status(8'h00); exp_rxw = 0;
+        get_status(8'd0, 32'd0, 32'd0);
+        // abort_mid_load_rx: stop after one WRITE_RX, ABORT, then frame 3 in full
+        ff_begin(32'd3, 32'h00C0FFEE); wr_chk(0, 512);
+        req(8'h0C, 32'd0, 16'd0); expect_status(8'h00);
+        if (dut.state !== 3'd0 || dut.rx_written !== 32'd0) fail("ABORT in LOAD_RX");
+        exp_rxw = 0;
+        get_status(8'd0, 32'd0, 32'd0);
+        ff_begin(32'd3, 32'h00C0FFEE); ff_load; ff_run; chk_result(32'd0);
+        req(8'h0B, 32'd3, 16'd0); expect_status(8'h00);
+        // errored_frame: inject_err forced for the RX run -> one bit error
+        ff_begin(32'd4, 32'h13579BDF); ff_load;
+        force u_core.inject_err = 1'b1;
+        ff_run;
+        release u_core.inject_err;
+        chk_result(32'd1);
+        // read_taps_layout: fake 1-cycle tap RAM behind the core's (stub) tap port; count 6 clamps to 4
+        force u_core.tap_count = 8'd6; force u_core.tap_rdata = tapq;
+        req(8'h0D, 32'd4, 16'd0); expect_status(8'h00);
+        if (rlen != 50 || rb[1] !== 8'd4) fail("READ_TAPS count/len");
+        for (q = 0; q < 4; q = q + 1) begin
+            if ({rb[2+12*q+1], rb[2+12*q]} !== {8'h10 + q[7:0], 8'hD0 + q[7:0]} || {rb[2+12*q+3], rb[2+12*q+2]} !== 16'd0 ||
+                {rb[2+12*q+7], rb[2+12*q+6], rb[2+12*q+5], rb[2+12*q+4]} !== {8'h40 + q[7:0], 8'h30 + q[7:0], 8'h20 + q[7:0], 8'hA0 + q[7:0]} ||
+                {rb[2+12*q+9], rb[2+12*q+8]} !== {8'h50 + q[7:0], 8'h60 + q[7:0]} || {rb[2+12*q+11], rb[2+12*q+10]} !== {8'h70 + q[7:0], 8'h80 + q[7:0]})
+                fail("READ_TAPS tap layout");
+        end
+        force u_core.tap_count = 8'd2;
+        req(8'h0D, 32'd4, 16'd0); expect_status(8'h00);
+        if (rlen != 26 || rb[1] !== 8'd2) fail("READ_TAPS count 2");
+        release u_core.tap_count; release u_core.tap_rdata;
+        req(8'h0B, 32'd4, 16'd0); expect_status(8'h00);
+
+        $display("PASS tb_frame_ctrl full_frame_identity read_taps_mode0 two_frames abort_mid_load_rx start_rx_bad read_result_wrong_state busy_in_run_rx set_csi_caps0 errored_frame read_taps_layout read_tx_two_chunks read_tx_zero_bytes read_tx_bad_offsets read_tx_wrong_state read_tx_len_field start_tx_ok get_status_make_tx busy_in_make_tx start_tx_seed0 start_tx_flags2 start_tx_train_no_en start_tx_id0 start_tx_len4 start_tx_twice release_wrong_state abort_from_tx_ready abort_in_make_tx unknown_op begin_rx_ok begin_rx_bad write_rx_two_chunks write_rx_all_zero_chunk write_rx_bad commit_short write_rx_after_commit");
         $finish;
     end
 endmodule
