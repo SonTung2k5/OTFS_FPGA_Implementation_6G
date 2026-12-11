@@ -1,6 +1,7 @@
 // de2_115_top (spec 8.3): UART -> rxfifo -> packet_endpoint <-> frame_ctrl; packet_endpoint -> txfifo -> UART.
 // SELFTEST=1: loopback_selftest drives u_core (KEY[1] starts), no UART blocks. SELFTEST=0: UART path, frame_ctrl drives u_core.
-// LEDG[0] heartbeat, LEDG[3:1] state (0 in SELFTEST=1), LEDG[4] core busy, LEDG[5] selftest pass, LEDR[0] link error (sticky until reset), other LEDs 0.
+// LEDG[0] heartbeat, LEDG[3:1] state (0 in SELFTEST=1), LEDG[4] core busy, LEDG[5] selftest pass, LEDR[0] link error (sticky until reset),
+// LEDR[1] last frame bit_errors != 0, LEDR[2] last frame clip_tx|clip_rx != 0 (both taken at rx_done, kept until the next rx_done or reset), other LEDs 0.
 module de2_115_top #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter BAUD = 115200,
                      parameter TIMEOUT_CYC = 500_000, parameter SELFTEST = 0, parameter SELFTEST_FRAMES = 4000, parameter HEARTBEAT_HALF = 25_000_000) (
     input CLOCK_50, input [3:0] KEY, input UART_RXD, output UART_TXD,
@@ -124,15 +125,16 @@ module de2_115_top #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter
         .sync_offset(core_sync_offset), .inject_err(c_inject));
 
     reg [31:0] hb_cnt;
-    reg        hb, link_led;
+    reg        hb, link_led, ber_led, clip_led;
     always @(posedge clk) begin
-        if (rst) begin hb_cnt <= 32'd0; hb <= 1'b0; link_led <= 1'b0; end
+        if (rst) begin hb_cnt <= 32'd0; hb <= 1'b0; link_led <= 1'b0; ber_led <= 1'b0; clip_led <= 1'b0; end
         else begin
             if (hb_cnt == HEARTBEAT_HALF - 1) begin hb_cnt <= 32'd0; hb <= ~hb; end
             else hb_cnt <= hb_cnt + 32'd1;
             if (link_err_in) link_led <= 1'b1;
+            if (core_rx_done) begin ber_led <= bit_errors != 32'd0; clip_led <= (core_clip_tx | core_clip_rx) != 32'd0; end
         end
     end
     assign LEDG = {3'd0, st_pass, core_tx_busy | core_rx_busy, state, hb};
-    assign LEDR = {17'd0, link_led};
+    assign LEDR = {15'd0, clip_led, ber_led, link_led};
 endmodule

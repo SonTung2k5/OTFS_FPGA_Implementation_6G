@@ -73,6 +73,7 @@ module tb_frame_ctrl;
     reg prev_v; reg [7:0] prev_d;
     // pulse counters, and an abort watch: cycles from core_abort until u_core.tx_busy = 0
     integer txs_n, abt_n, rxs_n, ab_cyc; reg ab_watch, ab_busy;
+    reg [1:0] cap_mode; reg [15:0] cap_tm; reg [7:0] cap_it; reg [31:0] cap_lam;   // core RX inputs at the rx_start edge
     always @(posedge clk) if (!rst) begin
         if (rsp_start && rsp_busy) fail("rsp_start while rsp_busy");
         if (req_ack && !req_valid) fail("req_ack without req_valid");
@@ -91,7 +92,7 @@ module tb_frame_ctrl;
         prev_v = rb_valid && !rb_ready; prev_d = rb_data;
         rb_ready <= ({$random(seed)} % 3) != 0;
         if (tx_start) txs_n = txs_n + 1;
-        if (rx_start) rxs_n = rxs_n + 1;
+        if (rx_start) begin rxs_n = rxs_n + 1; cap_mode = rx_mode; cap_tm = rx_timing; cap_it = rx_max_iters; cap_lam = rx_lambda_q16; end
         if (ab_watch) begin ab_cyc = ab_cyc + 1; if (!u_core.tx_busy) ab_watch = 0; end
         if (core_abort) begin abt_n = abt_n + 1; ab_cyc = 0; ab_watch = 1; ab_busy = u_core.tx_busy; end
     end
@@ -230,19 +231,19 @@ module tb_frame_ctrl;
             end
         end
     endtask
-    // READ_RESULT in DONE: bits_checked 256, errors ne (0 or 1), flags 0, sync 0, cycles > 0
-    task chk_result(input [31:0] errs);
+    // READ_RESULT in DONE: bits_checked 256, errors ne (0 or 1), flags 0, sync_offset sy, cycles > 0
+    task chk_result(input [31:0] errs, input [15:0] sy);
         begin
             req(8'h0A, cid, 16'd0); expect_status(8'h00);
             if (rlen != 33) fail("READ_RESULT rsp_len");
             if (rbw(1) !== 32'd256 || rbw(5) !== errs) fail("bits_checked/bit_errors");
             if (rbw(9) == 0 || rbw(13) == 0) fail("tx_cycles/rx_cycles zero");
             if (rbw(9) !== tx_cycles || rbw(13) !== rx_cycles || rbw(17) !== clip_tx || rbw(21) !== clip_rx) fail("result fields vs core");
-            if (rbw(25) !== 32'd0 || rb[29] !== cg_iters || rb[30] !== tap_count || {rb[32], rb[31]} !== 16'd0) fail("flags/cg/tap/sync");
+            if (rbw(25) !== 32'd0 || rb[29] !== cg_iters || rb[30] !== tap_count || {rb[32], rb[31]} !== sy) fail("flags/cg/tap/sync");
         end
     endtask
-    // frame through BEGIN_RX: START_TX(sd), READ_TX x2 into gotb, BEGIN_RX(176,0); ex = gotb + 128 zero bytes
-    task ff_begin(input [31:0] id, input [31:0] sd);
+    // frame through BEGIN_RX: START_TX(sd), READ_TX x2 into gotb, BEGIN_RX(176,tm); ex = gotb placed at sample tm, zeros elsewhere
+    task ff_begin(input [31:0] id, input [31:0] sd, input [15:0] tm);
         integer k;
         begin
             cid = id; exp_rxw = 0;
@@ -253,17 +254,17 @@ module tb_frame_ctrl;
             for (k = 0; k < 512; k = k + 1) gotb[k] = rb[5 + k];
             rd_pl(512, 16'd64);  req(8'h04, id, 16'd6); expect_status(8'h00);
             for (k = 0; k < 64; k = k + 1) gotb[512 + k] = rb[5 + k];
-            for (k = 0; k < 704; k = k + 1) ex[k] = (k < 576) ? gotb[k] : 8'h00;
-            brx_pl(32'd176, 16'd0); req(8'h05, id, 16'd6); expect_status(8'h00);
+            for (k = 0; k < 704; k = k + 1) ex[k] = (k >= 4 * tm && k < 4 * tm + 576) ? gotb[k - 4 * tm] : 8'h00;
+            brx_pl(32'd176, tm); req(8'h05, id, 16'd6); expect_status(8'h00);
         end
     endtask
     task ff_load;
         begin wr_chk(0, 512); wr_chk(512, 192); req(8'h07, cid, 16'd0); expect_status(8'h00); end
     endtask
-    // START_RX mode 0 -> RUN_RX (busy check) -> DONE
-    task ff_run;
+    // START_RX mode 0 (iters it, lambda lam) -> RUN_RX (busy check) -> DONE
+    task ff_run(input [7:0] it, input [31:0] lam);
         begin
-            srx_pl(8'd0, 8'd0, 32'd0); req(8'h09, cid, 16'd6); expect_status(8'h00);
+            srx_pl(8'd0, it, lam); req(8'h09, cid, 16'd6); expect_status(8'h00);
             if (rlen != 1 || rxs_n != pre_rxs + 1) fail("START_RX rsp_len / rx_start pulse");
             if (dut.state !== 3'd5 || !u_core.rx_busy) fail("not RUN_RX after START_RX");
             req(8'h0A, cid, 16'd0); expect_status(8'h05); expect_unchanged;   // busy_in_run_rx
@@ -306,6 +307,8 @@ module tb_frame_ctrl;
         req(8'h04, 32'd1, 16'd6); expect_status(8'h05); expect_unchanged;
         wait_tx_ready;
         get_status(8'd2, 32'd1, 32'd576);
+        // 144 TX samples of seed 0x12345678 (P0), source of tb/gen_vectors.py g4 until Huy's tb/vectors/p0/tx_iq.hex exists
+        $writememh("tb/vectors/g4/tx_dump.hex", u_core.tx_ram.mem, 0, 143);
         if (dut.tx_bytes !== 32'd576) fail("tx_bytes");
 
         // start_tx_twice, release_wrong_state
@@ -430,9 +433,9 @@ module tb_frame_ctrl;
         req(8'h0C, 32'd0, 16'd0); expect_status(8'h00);
 
         // full_frame_identity: id 1
-        ff_begin(32'd1, 32'h12345678); ff_load; ff_run;
+        ff_begin(32'd1, 32'h12345678, 16'd0); ff_load; ff_run(8'd0, 32'd0);
         get_status(8'd7, 32'd1, 32'd576);
-        chk_result(32'd0);
+        chk_result(32'd0, 16'd0);
         // read_taps_mode0: count 0
         req(8'h0D, 32'd1, 16'd0); expect_status(8'h00);
         if (rlen != 2 || rb[1] !== 8'd0) fail("READ_TAPS mode 0");
@@ -445,23 +448,23 @@ module tb_frame_ctrl;
         if (dut.state !== 3'd0 || dut.active_frame_id !== 32'd0) fail("RELEASE did not clear");
         exp_rxw = 0;
         get_status(8'd0, 32'd0, 32'd0);
-        ff_begin(32'd2, 32'hA5C3_0F11); ff_load; ff_run; chk_result(32'd0);
+        ff_begin(32'd2, 32'hA5C3_0F11, 16'd0); ff_load; ff_run(8'd0, 32'd0); chk_result(32'd0, 16'd0);
         req(8'h0B, 32'd2, 16'd0); expect_status(8'h00); exp_rxw = 0;
         get_status(8'd0, 32'd0, 32'd0);
         // abort_mid_load_rx: stop after one WRITE_RX, ABORT, then frame 3 in full
-        ff_begin(32'd3, 32'h00C0FFEE); wr_chk(0, 512);
+        ff_begin(32'd3, 32'h00C0FFEE, 16'd0); wr_chk(0, 512);
         req(8'h0C, 32'd0, 16'd0); expect_status(8'h00);
         if (dut.state !== 3'd0 || dut.rx_written !== 32'd0) fail("ABORT in LOAD_RX");
         exp_rxw = 0;
         get_status(8'd0, 32'd0, 32'd0);
-        ff_begin(32'd3, 32'h00C0FFEE); ff_load; ff_run; chk_result(32'd0);
+        ff_begin(32'd3, 32'h00C0FFEE, 16'd0); ff_load; ff_run(8'd0, 32'd0); chk_result(32'd0, 16'd0);
         req(8'h0B, 32'd3, 16'd0); expect_status(8'h00);
         // errored_frame: inject_err forced for the RX run -> one bit error
-        ff_begin(32'd4, 32'h13579BDF); ff_load;
+        ff_begin(32'd4, 32'h13579BDF, 16'd0); ff_load;
         force u_core.inject_err = 1'b1;
-        ff_run;
+        ff_run(8'd0, 32'd0);
         release u_core.inject_err;
-        chk_result(32'd1);
+        chk_result(32'd1, 16'd0);
         // read_taps_layout: fake 1-cycle tap RAM behind the core's (stub) tap port; count 6 clamps to 4
         force u_core.tap_count = 8'd6; force u_core.tap_rdata = tapq;
         req(8'h0D, 32'd4, 16'd0); expect_status(8'h00);
@@ -477,8 +480,13 @@ module tb_frame_ctrl;
         if (rlen != 26 || rb[1] !== 8'd2) fail("READ_TAPS count 2");
         release u_core.tap_count; release u_core.tap_rdata;
         req(8'h0B, 32'd4, 16'd0); expect_status(8'h00);
+        // rx_params_timing16: BEGIN_RX timing 16 (frame shifted by 16 samples), START_RX mode 0 with iters/lambda set
+        ff_begin(32'd5, 32'h12345678, 16'd16); ff_load; ff_run(8'd7, 32'h0001_2345);
+        if (cap_mode !== 2'd0 || cap_tm !== 16'd16 || cap_it !== 8'd7 || cap_lam !== 32'h0001_2345) fail("core RX ports at rx_start");
+        chk_result(32'd0, 16'd16);
+        req(8'h0B, 32'd5, 16'd0); expect_status(8'h00);
 
-        $display("PASS tb_frame_ctrl full_frame_identity read_taps_mode0 two_frames abort_mid_load_rx start_rx_bad read_result_wrong_state busy_in_run_rx set_csi_caps0 errored_frame read_taps_layout read_tx_two_chunks read_tx_zero_bytes read_tx_bad_offsets read_tx_wrong_state read_tx_len_field start_tx_ok get_status_make_tx busy_in_make_tx start_tx_seed0 start_tx_flags2 start_tx_train_no_en start_tx_id0 start_tx_len4 start_tx_twice release_wrong_state abort_from_tx_ready abort_in_make_tx unknown_op begin_rx_ok begin_rx_bad write_rx_two_chunks write_rx_all_zero_chunk write_rx_bad commit_short write_rx_after_commit");
+        $display("PASS tb_frame_ctrl full_frame_identity read_taps_mode0 two_frames abort_mid_load_rx start_rx_bad read_result_wrong_state busy_in_run_rx set_csi_caps0 errored_frame read_taps_layout read_tx_two_chunks read_tx_zero_bytes read_tx_bad_offsets read_tx_wrong_state read_tx_len_field start_tx_ok get_status_make_tx busy_in_make_tx start_tx_seed0 start_tx_flags2 start_tx_train_no_en start_tx_id0 start_tx_len4 start_tx_twice release_wrong_state abort_from_tx_ready abort_in_make_tx unknown_op begin_rx_ok begin_rx_bad write_rx_two_chunks write_rx_all_zero_chunk write_rx_bad commit_short write_rx_after_commit rx_params_timing16");
         $finish;
     end
 endmodule

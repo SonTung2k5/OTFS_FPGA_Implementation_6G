@@ -26,7 +26,9 @@ MILESTONES = {
     "g3": [("tb_loopback_selftest", ["tb/tb_loopback_selftest.v", "rtl/board/loopback_selftest.v", *CORE]),
            ("tb_top_selftest", ["tb/tb_top_selftest.v", "rtl/board/de2_115_top.v", "rtl/board/reset_sync.v",
                                 "rtl/board/frame_ctrl.v", "rtl/board/loopback_selftest.v", *TRANSPORT, *CORE])],
-    "g4": [("tb_frame_ctrl", ["tb/tb_frame_ctrl.v", "rtl/board/frame_ctrl.v", *CORE])],
+    "g4": [("tb_frame_ctrl", ["tb/tb_frame_ctrl.v", "rtl/board/frame_ctrl.v", *CORE]),
+           ("tb_top_g4", ["tb/tb_top_g4.v", "rtl/board/de2_115_top.v", "rtl/board/reset_sync.v", "rtl/board/frame_ctrl.v",
+                          *TRANSPORT, *CORE])],
 }
 
 
