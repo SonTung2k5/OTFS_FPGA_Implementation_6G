@@ -11,6 +11,7 @@ module de2_115_top #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter
     localparam M   = (PROFILE_ID == 2) ? 128 : 16;
     localparam N   = (PROFILE_ID == 2) ? 32 : 8;
     localparam LCP = (PROFILE_ID == 2) ? 16 : 2;
+    // TRAIN_EN must stay 0 with the real otfs_core until Khoi's core supports training (its address ports are fixed-width).
     localparam TXAW = $clog2(TRAIN_EN * 4096 + N * (M + LCP));
     localparam RXAW = $clog2(TRAIN_EN * 4096 + N * (M + LCP) + 32);
 

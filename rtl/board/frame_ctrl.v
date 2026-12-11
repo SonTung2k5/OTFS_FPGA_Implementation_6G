@@ -60,6 +60,7 @@ module frame_ctrl #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter 
     reg [1:0]  rmode;  reg [7:0] riters;  reg [31:0] rlam;   // START_RX parameters, held for the run
     reg [2:0]  ccnt;  reg [1:0] ki;  reg [3:0] bc;   // SET_CSI: tap count (held for the core), tap index, byte-in-tap
     reg [95:0] csh;                                // SET_CSI: tap bytes shifted in, byte 0 first
+    reg [1:0] tk;  reg [3:0] tb;                   // READ_TAPS response: tap index, byte-in-tap (counters, no divide/modulo)
     reg [319:0] tpr;                               // READ_TAPS: taps 0..3 fetched from tap_rdata
 
     // EVAL, in SPEC 8.4 order: opcode, frame_id, state, parameters
@@ -164,8 +165,7 @@ module frame_ctrl #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter 
     wire rd_beat = (ph == P_STREAM) && rb_ready && (op == OP_READ_TX) && (i >= 16'd5);
     wire [15:0] m16 = M, n16 = N, lcp16 = LCP;
     wire [255:0] res = {sync_offset, tap_count, cg_iters, flags, clip_rx, clip_tx, rx_cycles, tx_cycles, bit_errors, bits_checked};
-    wire [15:0] tj = i - 16'd2, tk = tj / 16'd12, tb = tj % 16'd12;   // READ_TAPS byte tb of tap tk
-    wire [79:0] tw = tpr[80*tk[1:0] +: 80];
+    wire [79:0] tw = tpr[80*tk +: 80];             // READ_TAPS byte tb of tap tk
     always @* begin
         rb_data = 8'd0;
         if (i == 16'd0) rb_data = st;
@@ -198,7 +198,7 @@ module frame_ctrl #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter 
             ph <= P_IDLE; fsm_state <= S_IDLE; link_errors <= 32'd0; i <= 16'd0;
             st <= 8'd0; op <= 8'd0; sq <= 16'd0; len <= 16'd0; fid <= 32'd0; pb <= 48'd0; snap <= 136'd0;
             active_frame_id <= 32'd0; tx_bytes <= 32'd0; rx_count <= 32'd0; rx_written <= 32'd0;
-            timing <= 16'd0; train <= 1'b0; csi_loaded <= 1'b0; rmode <= 2'd0; riters <= 8'd0; rlam <= 32'd0; tpr <= 320'd0; ccnt <= 3'd0; ki <= 2'd0; bc <= 4'd0; csh <= 96'd0; wd <= 32'd0; wi <= {TX_AW{1'b0}}; ww <= 32'd0; wa <= {RX_AW{1'b0}};
+            timing <= 16'd0; train <= 1'b0; csi_loaded <= 1'b0; rmode <= 2'd0; riters <= 8'd0; rlam <= 32'd0; tpr <= 320'd0; tk <= 2'd0; tb <= 4'd0; ccnt <= 3'd0; ki <= 2'd0; bc <= 4'd0; csh <= 96'd0; wd <= 32'd0; wi <= {TX_AW{1'b0}}; ww <= 32'd0; wa <= {RX_AW{1'b0}};
         end else begin
             if (link_err_in && link_errors != 32'hFFFF_FFFF) link_errors <= link_errors + 32'd1;
             if (tx_done && fsm_state == S_MAKE_TX) begin
@@ -250,7 +250,7 @@ module frame_ctrl #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter 
                     if (rxw_we) wa <= wa + 1'b1;
                     if (i == req_len) begin rx_written <= rx_written + req_len - 32'd4; ph <= P_RESPOND; end
                 end
-                P_TAPS: begin                      // tap_raddr = i; tap_rdata is tap i-1 one cycle later
+                P_TAPS: begin                      // tap_rdata: 1-cycle read latency [ASSUMPTION, to confirm with Khoi, SPEC_board_uart_ctrl_Thanh_v0.1.md sec 6]; tap_raddr = i; tap_rdata is tap i-1 one cycle later
                     if (i != 16'd0) tpr[80*(i[2:0]-3'd1) +: 80] <= tap_rdata;
                     i <= i + 16'd1;
                     if (i == 16'd4) ph <= P_RESPOND;
@@ -264,13 +264,17 @@ module frame_ctrl #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter 
                         if (ki + 3'd1 == ccnt) begin csi_loaded <= 1'b1; ph <= P_RESPOND; end
                     end
                 end
-                P_RESPOND: begin i <= 16'd0; ph <= P_STREAM; end
+                P_RESPOND: begin i <= 16'd0; tk <= 2'd0; tb <= 4'd0; ph <= P_STREAM; end
                 P_STREAM: begin
                     // 1-cycle RAM: wd follows wi until the data starts; wi runs one word ahead of wd
                     if (i < 16'd5 || (rd_beat && bsel == 2'd3)) wd <= txr_rdata;
                     if (rd_beat && bsel == 2'd0) wi <= wi + 1'b1;
                     if (rb_ready) begin
                     i <= i + 16'd1;
+                    if (op == OP_READ_TAPS && i >= 16'd2) begin   // tap byte accepted
+                        tb <= (tb == 4'd11) ? 4'd0 : tb + 4'd1;
+                        if (tb == 4'd11) tk <= tk + 2'd1;
+                    end
                     if (rb_last) ph <= P_IDLE;
                     end
                 end

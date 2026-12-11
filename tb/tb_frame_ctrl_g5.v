@@ -1,5 +1,39 @@
 // Run: iverilog -g2001 -I tb -o build/tb_frame_ctrl_g5.vvp tb/tb_frame_ctrl_g5.v rtl/board/frame_ctrl.v tb/stubs/otfs_core_tapstub.v && vvp -N build/tb_frame_ctrl_g5.vvp
 `timescale 1ns/1ps
+// CAPS-bit probe: real START_TX(train=1) -> BEGIN_RX -> WRITE_RX -> COMMIT_RX -> START_RX mode 2 on a frame_ctrl with TRAIN_EN = 1 and no core.
+// Reports the BEGIN_RX status (timing TM) and, when it was accepted, the START_RX mode 2 status.
+module g5_caps_probe #(parameter CAPS = 8'h05, parameter [15:0] TM = 16'd0) (input clk, input rst, output reg [7:0] st_brx, output reg [7:0] st_srx, output reg done);
+    reg rv, txd; reg [7:0] op; reg [15:0] len; reg [7:0] pl [0:159]; reg [7:0] pd; wire [9:0] pa; wire ack, rs;
+    always @(posedge clk) pd <= pl[pa];
+    frame_ctrl #(.CAPS(CAPS), .TRAIN_EN(1)) p (.clk(clk), .rst(rst), .req_valid(rv), .req_ack(ack), .req_opcode(op), .req_seq(16'd1),
+        .req_frame_id(32'd1), .req_len(len), .pl_raddr(pa), .pl_rdata(pd), .rsp_start(rs), .rsp_busy(1'b0), .rb_ready(1'b1),
+        .link_err_in(1'b0), .tx_busy(1'b0), .tx_done(txd), .tx_len(16'd4), .txr_rdata(32'd0), .rx_busy(1'b0), .rx_done(1'b0),
+        .tap_rdata(80'd0), .tap_count(8'd0), .bits_checked(32'd0), .bit_errors(32'd0), .tx_cycles(32'd0), .rx_cycles(32'd0),
+        .clip_tx(32'd0), .clip_rx(32'd0), .flags(32'd0), .cg_iters(8'd0), .sync_offset(16'd0));
+    integer w, q;
+    task rq(input [7:0] o, input [15:0] l);
+        begin
+            op = o; len = l; rv = 1; w = 0;
+            @(posedge clk); while (!ack) begin @(posedge clk); w = w + 1; if (w > 400) begin $display("FAIL: probe no ack op=%h ph=%0d st=%h", op, p.ph, p.st); $stop; end end
+            rv = 0; w = 0;
+            @(posedge clk); while (p.ph !== 4'd0) begin @(posedge clk); w = w + 1; if (w > 400) begin $display("FAIL: probe no response"); $stop; end end
+        end
+    endtask
+    initial begin
+        rv = 0; txd = 0; done = 0; st_brx = 8'hFF; st_srx = 8'hFF; op = 0; len = 0;
+        for (q = 0; q < 160; q = q + 1) pl[q] = 8'h00;
+        wait (rst === 1'b0); repeat (2) @(posedge clk);
+        pl[0] = 8'h78; pl[4] = 8'h01; rq(8'h02, 16'd5);                       // START_TX seed, flags 1 (train)
+        @(negedge clk); txd = 1; @(negedge clk); txd = 0; @(negedge clk);                     // core finishes TX: TX_READY
+        pl[0] = 8'd36; pl[1] = 8'd0; pl[4] = TM[7:0]; pl[5] = TM[15:8]; rq(8'h05, 16'd6); st_brx = p.st;   // sample_count = tx_len + 32
+        if (st_brx == 8'd0) begin
+            pl[0] = 8'd0; pl[4] = 8'd0; pl[5] = 8'd0; rq(8'h06, 16'd148); rq(8'h07, 16'd0);
+            pl[0] = 8'd2; pl[1] = 8'd8; pl[2] = 8'h00; pl[3] = 8'h08; rq(8'h09, 16'd6); st_srx = p.st;
+        end
+        done = 1;
+    end
+endmodule
+
 module tb_frame_ctrl_g5;
     localparam M = 16, N = 8, LCP = 2, TRAIN_EN = 1;
     localparam TXAW = $clog2(TRAIN_EN * 4096 + N * (M + LCP)), RXAW = $clog2(TRAIN_EN * 4096 + N * (M + LCP) + 32);
@@ -240,6 +274,11 @@ module tb_frame_ctrl_g5;
         .tap_rdata(80'd0), .tap_count(8'd0), .bits_checked(32'd0), .bit_errors(32'd0), .tx_cycles(32'd0), .rx_cycles(32'd0),
         .clip_tx(32'd0), .clip_rx(32'd0), .flags(32'd0), .cg_iters(8'd0), .sync_offset(16'd0));
 
+    // CAPS bits as separate causes: bit1 off -> START_RX mode 2 BAD_ARG; bit0 off -> BEGIN_RX timing 0xFFFF BAD_ARG
+    wire [7:0] a_brx, a_srx, b_brx, b_srx; wire a_done, b_done;
+    g5_caps_probe #(.CAPS(8'h05), .TM(16'd0)) pa_i (.clk(clk), .rst(rst), .st_brx(a_brx), .st_srx(a_srx), .done(a_done));
+    g5_caps_probe #(.CAPS(8'h06), .TM(16'hFFFF)) pb_i (.clk(clk), .rst(rst), .st_brx(b_brx), .st_srx(b_srx), .done(b_done));
+
     integer q, w;
     initial begin
         rst = 1; req_valid = 0; rsp_busy = 0; rb_ready = 0; link_err_in = 0; pl_rdata = 0; req0 = 0; pl0 = 8'd1;
@@ -354,7 +393,12 @@ module tb_frame_ctrl_g5;
         req0 <= 1'b0;
         if (dut0.st !== 8'd2 || dut0.csi_we !== 1'b0) fail("CAPS=0 SET_CSI not BAD_ARG");
 
-        $display("PASS tb_frame_ctrl_g5 set_csi_3_taps mode1_no_csi set_csi_bad start_rx_mode1_bad csi_loaded_cleared set_csi_bad_state caps0_still_rejects set_csi_4_taps csi_loaded_kept start_tx_train begin_rx_ffff ffff_without_train mode2_ok mode2_no_train");
+        // caps_bit_causes
+        w = 0; while (!(a_done && b_done)) begin @(posedge clk); w = w + 1; if (w > 2000) fail("caps probe stuck"); end
+        if (a_brx !== 8'd0 || a_srx !== 8'd2) fail("CAPS[1]=0 mode 2 not BAD_ARG");
+        if (b_brx !== 8'd2) fail("CAPS[0]=0 timing FFFF not BAD_ARG");
+
+        $display("PASS tb_frame_ctrl_g5 set_csi_3_taps mode1_no_csi set_csi_bad start_rx_mode1_bad csi_loaded_cleared set_csi_bad_state caps0_still_rejects set_csi_4_taps csi_loaded_kept start_tx_train begin_rx_ffff ffff_without_train mode2_ok mode2_no_train caps_bit_causes");
         $finish;
     end
 endmodule
