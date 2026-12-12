@@ -1,0 +1,76 @@
+# Terasic DE2-115, JP7 at 3.3 V. Verify the board and jumper before programming.
+set_global_assignment -name FAMILY "Cyclone IV E"
+set_global_assignment -name DEVICE EP4CE115F29C7
+set_global_assignment -name TOP_LEVEL_ENTITY de2_115_top
+set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
+set_global_assignment -name RESERVE_ALL_UNUSED_PINS "AS INPUT TRI-STATED"
+set_global_assignment -name SDC_FILE de2_115.sdc
+set_parameter -name PROFILE_ID 0
+set_parameter -name SELFTEST 0
+
+set_global_assignment -name VERILOG_FILE ../../rtl/board/de2_115_top.v
+set_global_assignment -name VERILOG_FILE ../../rtl/board/reset_sync.v
+set_global_assignment -name VERILOG_FILE ../../rtl/board/frame_ctrl.v
+set_global_assignment -name VERILOG_FILE ../../rtl/board/loopback_selftest.v
+set_global_assignment -name VERILOG_FILE ../../rtl/transport/uart_tx.v
+set_global_assignment -name VERILOG_FILE ../../rtl/transport/uart_rx.v
+set_global_assignment -name VERILOG_FILE ../../rtl/transport/byte_fifo.v
+set_global_assignment -name VERILOG_FILE ../../rtl/transport/crc32.v
+set_global_assignment -name VERILOG_FILE ../../rtl/transport/cobs_codec.v
+set_global_assignment -name VERILOG_FILE ../../rtl/transport/packet_endpoint.v
+set_global_assignment -name VERILOG_FILE ../../rtl/common/fft_arbiter.v
+set_global_assignment -name VERILOG_FILE ../../rtl/common/fft_row_core.v
+set_global_assignment -name VERILOG_FILE ../../rtl/common/frame_ram.v
+set_global_assignment -name VERILOG_FILE ../../rtl/common/iq_quant.v
+set_global_assignment -name VERILOG_FILE ../../rtl/common/otfs_core.v
+set_global_assignment -name VERILOG_FILE ../../rtl/tx/prbs32.v
+set_global_assignment -name VERILOG_FILE ../../rtl/tx/qpsk_mapper.v
+set_global_assignment -name VERILOG_FILE ../../rtl/tx/otfs_tx.v
+set_global_assignment -name VERILOG_FILE ../../rtl/tx/cp_insert.v
+set_global_assignment -name VERILOG_FILE ../../rtl/rx/cp_remove.v
+set_global_assignment -name VERILOG_FILE ../../rtl/rx/otfs_rx.v
+set_global_assignment -name VERILOG_FILE ../../rtl/rx/qpsk_demapper.v
+set_global_assignment -name VERILOG_FILE ../../rtl/rx/ber_counter.v
+set_global_assignment -name VERILOG_FILE ../../rtl/rx/perf_counters.v
+
+set_location_assignment PIN_Y2 -to CLOCK_50
+set_location_assignment PIN_G12 -to UART_RXD
+set_location_assignment PIN_G9 -to UART_TXD
+set_location_assignment PIN_M23 -to KEY[0]
+set_location_assignment PIN_M21 -to KEY[1]
+set_location_assignment PIN_N21 -to KEY[2]
+set_location_assignment PIN_R24 -to KEY[3]
+set_location_assignment PIN_E21 -to LEDG[0]
+set_location_assignment PIN_E22 -to LEDG[1]
+set_location_assignment PIN_E25 -to LEDG[2]
+set_location_assignment PIN_E24 -to LEDG[3]
+set_location_assignment PIN_H21 -to LEDG[4]
+set_location_assignment PIN_G20 -to LEDG[5]
+set_location_assignment PIN_G22 -to LEDG[6]
+set_location_assignment PIN_G21 -to LEDG[7]
+set_location_assignment PIN_F17 -to LEDG[8]
+set_location_assignment PIN_G19 -to LEDR[0]
+set_location_assignment PIN_F19 -to LEDR[1]
+set_location_assignment PIN_E19 -to LEDR[2]
+set_location_assignment PIN_F21 -to LEDR[3]
+set_location_assignment PIN_F18 -to LEDR[4]
+set_location_assignment PIN_E18 -to LEDR[5]
+set_location_assignment PIN_J19 -to LEDR[6]
+set_location_assignment PIN_H19 -to LEDR[7]
+set_location_assignment PIN_J17 -to LEDR[8]
+set_location_assignment PIN_G17 -to LEDR[9]
+set_location_assignment PIN_J15 -to LEDR[10]
+set_location_assignment PIN_H16 -to LEDR[11]
+set_location_assignment PIN_J16 -to LEDR[12]
+set_location_assignment PIN_H17 -to LEDR[13]
+set_location_assignment PIN_F15 -to LEDR[14]
+set_location_assignment PIN_G15 -to LEDR[15]
+set_location_assignment PIN_G16 -to LEDR[16]
+set_location_assignment PIN_H15 -to LEDR[17]
+
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to CLOCK_50
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to UART_RXD
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to UART_TXD
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to KEY[*]
+set_instance_assignment -name IO_STANDARD "2.5 V" -to LEDG[*]
+set_instance_assignment -name IO_STANDARD "2.5 V" -to LEDR[*]
