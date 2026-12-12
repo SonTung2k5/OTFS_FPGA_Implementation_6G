@@ -1,0 +1,31 @@
+g2.log # PASS tb_frame_ram (128 x 48 bit, 5000 random cycles)
+g2.log # PASS tb_iq_quant (20 edge cases, 5000 words)
+g2.log # PASS tb_prbs32
+g2.log # PASS tb_qpsk_mapper (2000 words, random stalls)
+g2.log # PASS tb_fft_row_core N=8
+g2.log # PASS tb_otfs_tx RX=0 (last frame took 1451 cycles with stalls)
+g2.log # PASS tb_cp_insert M=16 N=8 LCP=2 (144 samples)
+g2.log # PASS tb_otfs_core: TX 1764 cycles, RX 1860 cycles, loopback 256 bits 0 errors
+g3-full.log # PASS tb_otfs_tx RX=1 (last frame took 1451 cycles with stalls)
+g3-full.log # PASS tb_cp_remove M=16 N=8 LCP=2
+g3-full.log # PASS tb_qpsk_demapper (20 frames of 128 symbols)
+g3-full.log # PASS tb_ber_counter
+g3-full.log # PASS tb_otfs_core: TX 1764 cycles, RX 1860 cycles, loopback 256 bits 0 errors
+g3-full.log # PASS tb_loopback_selftest: 3 frames, 3803 cycles per frame
+g3-full.log # PASS tb_top_selftest key1_starts key1_bounce selftest0_elab
+g3-full.log # PASS tb_p0_long: 4000 frames, 0/1024000, last TX=1764 RX=1860 cycles
+temp04-int.log # PASS tb_reset_sync
+temp04-int.log # PASS tb_uart_tx
+temp04-int.log # PASS tb_uart_rx nominal baud+-2 b2b bad_stop glitch
+temp04-int.log # PASS tb_byte_fifo
+temp04-int.log # PASS tb_crc32
+temp04-int.log # PASS tb_cobs (vectors, extra_01, empty, truncated, 220 random roundtrips (20 sparse-zero), 508/509/254+00+X)
+temp04-int.log # PASS tb_packet_endpoint req/err/timeout/len/payload/back_to_back/rsp
+temp04-int.log # PASS tb_frame_ctrl_g0 hello hello_p2 get_status_idle link_errors_count hello_bad_id unknown_op_g0 hello_with_payload seq_echo link_errors_sat
+temp04-int.log # PASS tb_top_g0 heartbeat hello_e2e get_status_e2e bad_crc_no_reply line_garbage_then_hello reset_mid_packet
+temp04-int.log # PASS tb_frame_ctrl full_frame_identity read_taps_mode0 two_frames abort_mid_load_rx start_rx_bad read_result_wrong_state busy_in_run_rx set_csi_caps0 errored_frame read_taps_layout read_tx_two_chunks read_tx_zero_bytes read_tx_bad_offsets read_tx_wrong_state read_tx_len_field start_tx_ok get_status_make_tx busy_in_make_tx start_tx_seed0 start_tx_flags2 start_tx_train_no_en start_tx_id0 start_tx_len4 start_tx_twice release_wrong_state abort_from_tx_ready abort_in_make_tx unknown_op begin_rx_ok begin_rx_bad write_rx_two_chunks write_rx_all_zero_chunk write_rx_bad commit_short write_rx_after_commit rx_params_timing16
+temp04-int.log # PASS tb_top_g4 frame_over_uart bad_crc_mid_frame wrong_id_mid_frame timeout_mid_packet ledr_ber_clip
+g5-int.log # PASS tb_frame_ctrl_g5 set_csi_3_taps mode1_no_csi set_csi_bad start_rx_mode1_bad csi_loaded_cleared set_csi_bad_state caps0_still_rejects set_csi_4_taps csi_loaded_kept start_tx_train begin_rx_ffff ffff_without_train mode2_ok mode2_no_train caps_bit_causes
+g5-int.log # G5 incomplete: no DSP testbench (tb_chan_apply tb_chan_adjoint tb_cg_solver tb_detector tb_g5)
+g6-int.log # PASS tb_frame_ctrl_g5 set_csi_3_taps mode1_no_csi set_csi_bad start_rx_mode1_bad csi_loaded_cleared set_csi_bad_state caps0_still_rejects set_csi_4_taps csi_loaded_kept start_tx_train begin_rx_ffff ffff_without_train mode2_ok mode2_no_train caps_bit_causes
+g6-int.log # G6 incomplete: no DSP testbench (tb_training_gen tb_frame_sync tb_channel_estimator tb_estimator tb_g6)
