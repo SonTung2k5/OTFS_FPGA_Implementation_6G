@@ -229,3 +229,15 @@ def test_manifest_and_counts(tmp_path):  # tx_iq.hex 144 dòng, rx_identity_s0.h
 ## Thứ tự và mốc
 
 Task 1–6 là P0 (cần cho G2/G3/G4, làm ngay). Task 7 trước 15/12. Task 8–10 theo deadline nhóm (17/12 hay 24/12, spec Q1).
+
+## Trạng thái triển khai trên huy
+
+| Task | Đầu ra đã kiểm chứng |
+|---|---|
+| 1–2 | Profile P0/P2, xử lý I/Q, OTFS float full/reduced, identity loopback và kiểm thử Python. |
+| 3–5 | FFT và TX/RX fixed-point, vector và manifest P0/P2. Kiểm sinh vector hai lượt và so từng byte. |
+| 6 | Icarus so TX và lưới RX P0 với model. Mỗi ca là một frame TX/RX riêng để bộ đếm khớp vòng đời của lõi. |
+| 7 | Toán tử, adjoint, dense/CG float và bảng đo 4/8/16 vòng tại spec Huy mục 14. |
+| 8 | Chờ Khôi chốt word length, bộ chia và ngưỡng mẫu số fixed. |
+| 9 | Training, đồng bộ và estimator float, kiểm trên I/Q Q2.14. Kết quả sai số tại spec Huy mục 14. |
+| 10 | CLI sweep R0/R1/R2, seed từng frame, CSV, đồ thị tùy chọn và replay từ RX I/Q trong log host. |

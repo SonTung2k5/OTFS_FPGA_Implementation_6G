@@ -400,3 +400,41 @@ Kích thước: P0 vector < 10 KB; P2 `tx_iq.hex` 4.608 dòng (~41 KB), có trai
 | 16–18/12 | (phương án 2) G6 estimator float + fixed, ngưỡng | `test_g6_estimator.py` pass |
 | 19–20/12 | Sweep, vector P2, đồ thị | CSV/đồ thị R0/R1/R2 |
 | 21–23/12 | Báo cáo, slide, dry-run demo | bản nộp |
+
+## 14. Kết quả reference trên nhánh huy
+
+### G1–G3 và vector
+
+- Python dùng profile P0/P2, FFT unitary theo trục Doppler, thứ tự lưới `m*N+k` và `{Q,I}` trên mỗi từ hex. Hai manifest trong `tb/vectors/` ghi số từ, quy tắc làm tròn và bộ đếm từng ca.
+- Icarus Verilog chạy `tb_vectors_p0` với seed `0x12345678`. Kết quả khớp từng bit trên 144 từ TX và 128 từ lưới RX mỗi ca `identity_s0`, `identity_s5`, `awgn_20_s0`. Mỗi ca trả 0 lỗi trên 256 bit và 0 clipping. Testbench chạy lại TX trước mỗi RX vì `otfs_core` xóa bộ đếm khi mở frame TX mới.
+- Ca kiểm bộ đếm lỗi Python đảo dấu thành phần I của mẫu zero-based 6. Mẫu dữ liệu đầu tiên có I bằng 0 với seed fixture nên đảo dấu ở vị trí đó giữ nguyên dữ liệu.
+
+### G5 detector float
+
+Seed PRBS `0x12345678`, seed nhiễu 41, mỗi ca kiểm 256 bit. `static_two_tap` dùng offset 0, tắt training. `doppler_three_tap` dùng offset 8, bật training. Mỗi mục CG ghi số lỗi và số vòng thực hiện.
+
+| Ca | SNR | Lỗi R0 | Lỗi dense | CG tối đa 4 | CG tối đa 8 | CG tối đa 16 |
+|---|---:|---:|---:|---:|---:|---:|
+| static_two_tap | Sạch | 0 | 0 | 0 / 4 | 0 / 7 | 0 / 7 |
+| static_two_tap | 20 dB | 0 | 0 | 0 / 4 | 0 / 7 | 0 / 7 |
+| doppler_three_tap | Sạch | 0 | 0 | 0 / 4 | 0 / 8 | 0 / 8 |
+| doppler_three_tap | 20 dB | 0 | 0 | 0 / 4 | 0 / 8 | 0 / 8 |
+
+Đề xuất reference `max_iters=4`, `tol=1e-3`, `λ=max(2*noise_var, 2^-16)`. Guard mẫu số float so `den` với `2^-30 * ||p||²` để ngưỡng tỷ lệ với độ lớn của residual. Kết quả một frame mỗi điểm chỉ xác nhận các fixture này. Task 8 cần Khôi chốt word length, cách chia và guard fixed trước khi xuất vector CG.
+
+### G6 đồng bộ và ước lượng
+
+- Ngưỡng năng lượng timing và delay trong mô hình là `max(6*noise_floor, (4*2^-14)^2)`. Ngưỡng tương quan Doppler đề xuất là 15 lần ngưỡng năng lượng vì có 15 cặp xung kế tiếp. Ngưỡng này được dùng ở bản float và còn cần hiệu chỉnh khi triển khai fixed.
+- `doppler_three_tap` sạch, offset 0/8/16, qua lượng tử Q2.14 cho đúng timing và delay [0, 1, 2]. Sai số Doppler lớn nhất 0,0241 Hz, sai số gain lớn nhất 2,66e-5. Dung sai kiểm fixture là 5 Hz và 1e-3.
+- `fixed_training` sinh mẫu Q2.14. `fixed_sync` và `fixed_estimate` dùng I/Q lượng tử làm đầu vào tham chiếu. Số học phase/gain của estimator hiện dùng float để đối chiếu khi chốt kiến trúc RTL.
+
+### G7 sweep và log board
+
+```powershell
+python -m pytest -q
+python -m model.make_vectors --profile p0 --out tb/vectors/p0
+python -m model.make_vectors --profile p2 --out tb/vectors/p2
+python -m model.sweep --profile p0 --cases awgn_20,static_two_tap,doppler_three_tap --snr 0:2:30 --frames 50 --out runs/huy_p0_sweep
+```
+
+Sweep dùng cùng RX I/Q trên ba chế độ, với training chung và offset luân phiên 0/8/16. `ber.csv` ghi lỗi, bit hợp lệ và số frame thất bại. `manifest.json` ghi seed từng frame. Khi có Matplotlib, CLI sinh `ber.png`. Tùy chọn `--board-runs` trỏ tới thư mục log host. Log có `<frame_id>_rx.iq` được replay theo frame ID để ghi kết quả cùng dữ liệu vào `board_comparison.csv` và vẽ `board_vs_model.png` nếu có Matplotlib. Các log Questa trong repo có bộ đếm và nhãn nguồn mô phỏng.
