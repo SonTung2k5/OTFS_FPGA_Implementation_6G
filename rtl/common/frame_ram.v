@@ -1,5 +1,5 @@
 // Shared RAM (spec 8.2, 8.5): port A read/write, port B read only, 1-cycle read latency.
-// grid_ram = frame_ram #(.DEPTH(M*N), .WIDTH(48)); tx_ram, rx_ram and ref_bit_ram write on A, read on B.
+// grid_ram = frame_ram #(.DEPTH(M*N), .WIDTH(48)); tx_ram, rx_ram, ref_bit_ram and tap_ram write on A, read on B.
 // Never read on B the address A is writing in the same cycle (spec 8.1).
 module frame_ram #(
     parameter DEPTH = 128,

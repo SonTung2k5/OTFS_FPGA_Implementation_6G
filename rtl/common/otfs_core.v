@@ -1,7 +1,8 @@
 // OTFS core (spec 8.5). One frame at a time: TX, then RX.
 //   TX: seed -> bits -> QPSK -> grid -> IFFT -> CP -> iq16 in tx_ram
-//   RX: rx_ram -> CP removal -> grid -> FFT -> QPSK decision -> bit error count
-// Built so far: RX mode 0 (bypass). Modes 1/2, training and sync end with an error flag.
+//   RX: rx_ram -> CP removal -> grid -> [detector, mode 1] -> FFT -> QPSK decision -> bit error count
+// Built so far: RX modes 0 (bypass) and 1 (detector, taps from the host). Mode 2, training and sync end
+// with an error flag. rx_mode, rx_max_iters and rx_lambda_q16 must not change until rx_done.
 module otfs_core #(
     parameter M   = 16,
     parameter N   = 8,
@@ -27,8 +28,8 @@ module otfs_core #(
     input      [1:0]                        rx_mode,
     input      [15:0]                       rx_timing,     // 0..16
     input                                   rx_train,
-    input      [7:0]                        rx_max_iters,  // G5
-    input      [31:0]                       rx_lambda_q16, // G5
+    input      [7:0]                        rx_max_iters,  // mode 1: 1..16
+    input      [31:0]                       rx_lambda_q16, // mode 1
     output                                  rx_busy,
     output                                  rx_done,
     // channel taps (G5/G6)
@@ -38,7 +39,7 @@ module otfs_core #(
     input      [2:0]                        csi_count,
     input      [1:0]                        tap_raddr,
     output     [79:0]                       tap_rdata,
-    output     [7:0]                        tap_count,
+    output reg [7:0]                        tap_count,     // taps used by this frame, 0 in mode 0
     // results
     output     [31:0]                       bits_checked,
     output     [31:0]                       bit_errors,
@@ -47,7 +48,7 @@ module otfs_core #(
     output     [31:0]                       clip_tx,
     output     [31:0]                       clip_rx,
     output reg [31:0]                       flags,         // 0 SYNC_FAIL, 1 CSI_FAIL, 2 CG_FAIL, 3 TAP_TRUNCATED
-    output     [7:0]                        cg_iters,
+    output reg [7:0]                        cg_iters,
     output reg [15:0]                       sync_offset,
     input                                   inject_err
 );
@@ -56,7 +57,7 @@ module otfs_core #(
     localparam LRX   = LDATA + 32;
     localparam GW    = $clog2(MN);
     localparam T_IDLE = 3'd0, T_FILL = 3'd1, T_XFORM = 3'd2, T_SEND = 3'd3, T_DONE = 3'd4;
-    localparam R_IDLE = 3'd0, R_CP = 3'd1, R_XFORM = 3'd2, R_DECIDE = 3'd3, R_DONE = 3'd4;
+    localparam R_IDLE = 3'd0, R_CP = 3'd1, R_XFORM = 3'd2, R_DECIDE = 3'd3, R_DONE = 3'd4, R_SOLVE = 3'd5;
 
     reg [2:0] tstate, rstate;
     wire      clr    = rst | core_abort;                       // abort resets every sub-block
@@ -64,7 +65,10 @@ module otfs_core #(
     wire      go_tx  = tx_start && idle;
     wire      go_rx  = rx_start && idle && !tx_start;
     wire      rx_sync_bad = rx_train || rx_timing > 16'd16;    // includes 0xFFFF (self-sync, G6)
-    wire      rx_csi_bad  = rx_mode != 2'd0;                   // detector arrives in G5
+    reg [3:0] tap_bad;                                         // tap never loaded, or delay longer than the CP
+    wire      rx_csi_bad  = rx_mode == 2'd1 ? csi_count == 0 || csi_count > 3'd4 ||
+                                              |(tap_bad & ~(4'hF << csi_count))
+                                            : rx_mode != 2'd0;  // mode 2 arrives in G6
     wire      rx_bad      = rx_sync_bad || rx_csi_bad;
 
     assign tx_busy = tstate != T_IDLE;
@@ -72,9 +76,15 @@ module otfs_core #(
     assign rx_busy = rstate != R_IDLE;
     assign rx_done = rstate == R_DONE;
 
-    assign tap_rdata = 80'd0;                                  // G5
-    assign tap_count = 8'd0;
-    assign cg_iters  = 8'd0;
+    // channel taps {Q, I, phase_inc, delay}, up to 4; the host reads them back while RX is idle
+    wire       solving = rstate == R_SOLVE;
+    wire [1:0] cg_tap;
+    always @(posedge clk)
+        if (rst)         tap_bad <= 4'hF;
+        else if (csi_we) tap_bad[csi_idx] <= csi_wdata[15:0] > LCP;
+
+    frame_ram #(.DEPTH(4), .WIDTH(80)) tap_ram (.clk(clk), .a_we(csi_we), .a_addr(csi_idx),
+        .a_wdata(csi_wdata), .a_rdata(), .b_addr(solving ? cg_tap : tap_raddr), .b_rdata(tap_rdata));
 
     // ---------------------------------------------------------------- TX source
     // prbs32 -> qpsk_mapper -> grid_ram, and the same bits into ref_bit_ram
@@ -111,10 +121,23 @@ module otfs_core #(
         .busy(), .done(cpr_done), .data_start(rx_timing), .r_raddr(rx_raddr), .r_rdata(rx_rdata),
         .g_we(cpr_we), .g_waddr(cpr_waddr), .g_wdata(cpr_wdata));
 
+    // ---------------------------------------------------------------- detector, in place on grid_ram
+    wire          cg_done, cg_fail, cg_we;
+    wire [GW-1:0] cg_raddr, cg_waddr;
+    wire [47:0]   cg_wdata, grid_b;
+    wire [7:0]    cg_rounds;
+
+    cg_solver #(.M(M), .N(N), .LCP(LCP)) u_cg (.clk(clk), .rst(clr),
+        .start(rstate == R_CP && cpr_done && rx_mode == 2'd1), .busy(), .done(cg_done),
+        .data_start(16'd0), .lambda(rx_lambda_q16), .max_iters(rx_max_iters), .tap_count(tap_count[2:0]),
+        .tap_raddr(cg_tap), .tap_rdata(tap_rdata), .g_raddr(cg_raddr), .g_rdata(grid_b),
+        .g_we(cg_we), .g_waddr(cg_waddr), .g_wdata(cg_wdata), .iters(cg_rounds), .fail(cg_fail));
+
     // ---------------------------------------------------------------- shared transform
+    wire          r_start = (rstate == R_CP && cpr_done && rx_mode == 2'd0) || (solving && cg_done && !cg_fail);
     wire          t_done, t_we, r_done, r_we;
     wire [GW-1:0] t_addr, r_addr;
-    wire [47:0]   t_wdata, r_wdata, grid_a, grid_b;
+    wire [47:0]   t_wdata, r_wdata, grid_a;
     wire          t_inv, t_mv, t_mr, t_msof, t_meof, t_sv, t_sr;
     wire          r_inv, r_mv, r_mr, r_msof, r_meof, r_sv, r_sr;
     wire [47:0]   t_md, t_sd, r_md, r_sd;
@@ -126,7 +149,7 @@ module otfs_core #(
         .inverse(t_inv), .m_valid(t_mv), .m_ready(t_mr), .m_data(t_md), .m_sof(t_msof),
         .m_eof(t_meof), .s_valid(t_sv), .s_ready(t_sr), .s_data(t_sd));
 
-    otfs_rx #(.M(M), .N(N)) u_otfs_rx (.clk(clk), .rst(clr), .start(rstate == R_CP && cpr_done),
+    otfs_rx #(.M(M), .N(N)) u_otfs_rx (.clk(clk), .rst(clr), .start(r_start),
         .busy(), .done(r_done), .g_we(r_we), .g_addr(r_addr), .g_wdata(r_wdata), .g_rdata(grid_a),
         .inverse(r_inv), .m_valid(r_mv), .m_ready(r_mr), .m_data(r_md), .m_sof(r_msof),
         .m_eof(r_meof), .s_valid(r_sv), .s_ready(r_sr), .s_data(r_sd));
@@ -143,17 +166,17 @@ module otfs_core #(
         .s_valid(f_sv), .s_ready(f_sr), .s_data(f_sd), .s_sof(f_ssof), .s_eof(f_seof),
         .m_valid(f_mv), .m_ready(f_mr), .m_data(f_md), .m_sof(), .m_eof(), .sat_pulse(fft_sat));
 
-    // grid_ram has one owner at a time; port A writes, port B is read by cp_insert or the demapper
+    // grid_ram has one owner at a time; port A writes, port B is read by cp_insert, the detector or the demapper
     wire [GW-1:0] cp_raddr, dm_raddr;
     wire          filling = tstate == T_FILL;
     wire          removing = rstate == R_CP;
 
     frame_ram #(.DEPTH(MN), .WIDTH(48)) grid_ram (.clk(clk),
-        .a_we    (filling ? map_valid : removing ? cpr_we    : rx_busy ? r_we    : t_we),
-        .a_addr  (filling ? map_index : removing ? cpr_waddr : rx_busy ? r_addr  : t_addr),
-        .a_wdata (filling ? map_data  : removing ? cpr_wdata : rx_busy ? r_wdata : t_wdata),
+        .a_we    (filling ? map_valid : removing ? cpr_we    : solving ? cg_we    : rx_busy ? r_we    : t_we),
+        .a_addr  (filling ? map_index : removing ? cpr_waddr : solving ? cg_waddr : rx_busy ? r_addr  : t_addr),
+        .a_wdata (filling ? map_data  : removing ? cpr_wdata : solving ? cg_wdata : rx_busy ? r_wdata : t_wdata),
         .a_rdata (grid_a),
-        .b_addr  (rx_busy ? dm_raddr : cp_raddr),
+        .b_addr  (solving ? cg_raddr : rx_busy ? dm_raddr : cp_raddr),
         .b_rdata (grid_b));
 
     // ---------------------------------------------------------------- TX output
@@ -207,7 +230,8 @@ module otfs_core #(
         if (clr) rstate <= R_IDLE;
         else case (rstate)
             R_IDLE:   if (go_rx)    rstate <= rx_bad ? R_DONE : R_CP;
-            R_CP:     if (cpr_done) rstate <= R_XFORM;
+            R_CP:     if (cpr_done) rstate <= rx_mode == 2'd1 ? R_SOLVE : R_XFORM;
+            R_SOLVE:  if (cg_done)  rstate <= cg_fail ? R_DONE : R_XFORM;
             R_XFORM:  if (r_done)   rstate <= R_DECIDE;
             R_DECIDE: if (dm_done)  rstate <= R_DONE;
             default:                rstate <= R_IDLE;
@@ -218,11 +242,19 @@ module otfs_core #(
             tx_len      <= 0;
             flags       <= 0;
             sync_offset <= 0;
+            tap_count   <= 0;
+            cg_iters    <= 0;
         end else begin
             if (q_valid) tx_len <= tx_len + 1'b1;
             if (go_rx) begin
                 flags       <= {30'd0, rx_csi_bad, rx_sync_bad};
                 sync_offset <= rx_sync_bad ? 16'hFFFF : rx_timing;
+                tap_count   <= rx_mode == 2'd1 ? csi_count : 0;
+                cg_iters    <= 0;
+            end
+            if (solving && cg_done) begin
+                flags[2] <= cg_fail;
+                cg_iters <= cg_rounds;
             end
         end
     end

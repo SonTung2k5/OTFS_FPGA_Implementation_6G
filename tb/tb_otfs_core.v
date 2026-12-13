@@ -23,16 +23,24 @@ module tb_otfs_core;
     wire [31:0] bits_checked, bit_errors, rx_cycles, clip_rx, flags;
     wire [15:0] sync_offset;
 
+    reg         csi_we = 0;
+    reg  [1:0]  csi_idx = 0, tap_raddr = 0;
+    reg  [79:0] csi_wdata = 0;
+    reg  [2:0]  csi_count = 0;
+    wire [79:0] tap_rdata;
+    wire [7:0]  tap_count, cg_iters;
+    reg  [7:0]  rx_max_iters = 8;
+
     otfs_core #(.M(M), .N(N), .LCP(LCP)) dut (.clk(clk), .rst(rst), .core_abort(core_abort),
         .tx_start(tx_start), .tx_seed(tx_seed), .tx_train(1'b0), .tx_busy(tx_busy),
         .tx_done(tx_done), .tx_len(tx_len), .txr_addr(txr_addr), .txr_rdata(txr_rdata),
         .tx_cycles(tx_cycles), .clip_tx(clip_tx),
         .rxw_we(rxw_we), .rxw_addr(rxw_addr), .rxw_wdata(rxw_wdata), .rx_start(rx_start),
-        .rx_mode(rx_mode), .rx_timing(rx_timing), .rx_train(1'b0), .rx_max_iters(8'd0),
-        .rx_lambda_q16(32'd0), .rx_busy(rx_busy), .rx_done(rx_done), .csi_we(1'b0),
-        .csi_idx(2'd0), .csi_wdata(80'd0), .csi_count(3'd0), .tap_raddr(2'd0), .tap_rdata(),
-        .tap_count(), .bits_checked(bits_checked), .bit_errors(bit_errors), .rx_cycles(rx_cycles),
-        .clip_rx(clip_rx), .flags(flags), .cg_iters(), .sync_offset(sync_offset),
+        .rx_mode(rx_mode), .rx_timing(rx_timing), .rx_train(1'b0), .rx_max_iters(rx_max_iters),
+        .rx_lambda_q16(32'd1), .rx_busy(rx_busy), .rx_done(rx_done), .csi_we(csi_we),
+        .csi_idx(csi_idx), .csi_wdata(csi_wdata), .csi_count(csi_count), .tap_raddr(tap_raddr),
+        .tap_rdata(tap_rdata), .tap_count(tap_count), .bits_checked(bits_checked), .bit_errors(bit_errors), .rx_cycles(rx_cycles),
+        .clip_rx(clip_rx), .flags(flags), .cg_iters(cg_iters), .sync_offset(sync_offset),
         .inject_err(inject_err));
 
     always #10 clk = ~clk;
@@ -42,7 +50,7 @@ module tb_otfs_core;
 
     reg [1:0]  pair [0:MN-1];
     reg [31:0] air [0:LDATA-1];           // TX samples on their way to RX
-    integer    rx_total;
+    integer    rx_total, det_total, n;
 
     task fail(input [8*48-1:0] why);
         begin $display("FAIL: %0s (seed %h, index %0d)", why, tx_seed, t); $stop; end
@@ -131,6 +139,79 @@ module tb_otfs_core;
         end
     endtask
 
+    // multipath channel: up to 4 paths, the same numbers go to the block as taps
+    integer           pd [0:3];
+    reg signed [31:0] pw [0:3];
+    integer           pi [0:3], pq [0:3];
+
+    task path(input integer k, input integer d, input signed [31:0] w, input integer gi, input integer gq);
+        begin pd[k] = d; pw[k] = w; pi[k] = gi; pq[k] = gq; end
+    endtask
+
+    task load_paths(input integer count);
+        integer k;
+        begin
+            csi_count = count;
+            for (k = 0; k < count; k = k + 1) begin
+                @(negedge clk); csi_we = 1; csi_idx = k; csi_wdata = {pq[k][15:0], pi[k][15:0], pw[k], pd[k][15:0]};
+            end
+            @(negedge clk); csi_we = 0;
+        end
+    endtask
+
+    // tx_ram -> paths -> rx_ram, the whole burst starts `delay` samples late
+    task multipath(input integer count, input integer delay);
+        integer a, k;
+        real    yi, yq, c, sn, xi, xq, ri, rq, ph;
+        reg signed [15:0] oi, oq;
+        begin
+            for (a = 0; a < LDATA; a = a + 1) begin
+                @(negedge clk); txr_addr = a;
+                @(posedge clk); #1;
+                air[a] = txr_rdata;
+            end
+            for (a = 0; a < LDATA + 32; a = a + 1) begin
+                yi = 0; yq = 0;
+                for (k = 0; k < count; k = k + 1)
+                    if (a - delay - pd[k] >= 0 && a - delay - pd[k] < LDATA) begin
+                        ph = 2.0 * 3.14159265358979323846 * pw[k] * (a - delay) / 4294967296.0;
+                        c  = $cos(ph); sn = $sin(ph);
+                        xi = $itor($signed(air[a-delay-pd[k]][15:0]));
+                        xq = $itor($signed(air[a-delay-pd[k]][31:16]));
+                        ri = (pi[k] * c - pq[k] * sn) / 16384.0;
+                        rq = (pi[k] * sn + pq[k] * c) / 16384.0;
+                        yi = yi + ri * xi - rq * xq;
+                        yq = yq + ri * xq + rq * xi;
+                    end
+                oi = $rtoi($floor(yi + 0.5)); oq = $rtoi($floor(yq + 0.5));
+                @(negedge clk); rxw_we = 1; rxw_addr = a; rxw_wdata = {oq, oi};
+            end
+            @(negedge clk); rxw_we = 0;
+        end
+    endtask
+
+    // one frame through the paths: the detector must fix what plain reception gets wrong
+    task detect(input [31:0] seed, input integer count, input integer delay);
+        begin
+            frame(seed);
+            multipath(count, delay);
+            load_paths(count);
+            receive(0, delay);
+            if (flags !== 0 || bit_errors == 0) fail("channel too easy: no errors without detector");
+            if (cg_iters !== 0 || tap_count !== 0) fail("mode 0 must not use the detector");
+            frame(seed);
+            multipath(count, delay);
+            receive(1, delay);
+            if (bits_checked !== 256 || bit_errors !== 0) begin
+                $display("got (%0d, %0d) want (256, 0)", bits_checked, bit_errors);
+                fail("detector bit count");
+            end
+            if (flags !== 0 || cg_iters == 0 || cg_iters > rx_max_iters || tap_count !== count || sync_offset !== delay ||
+                clip_rx !== 0) fail("detector status");
+            det_total = rx_cycles;
+        end
+    endtask
+
     // copy tx_ram into rx_ram, delayed by `delay` samples; negate = invert the whole signal
     task channel(input integer delay, input negate);
         integer a;
@@ -179,6 +260,39 @@ module tb_otfs_core;
         end
     endtask
 
+    // {Q, I, phase_inc, delay}: every field differs per tap and per set
+    function [79:0] tap(input integer set, input integer k);
+        reg [15:0] v;
+        begin
+            v   = 16 * set + k;
+            tap = {16'hA100 + v, 16'hB200 + v, 32'hC3D40000 + v, 16'hE500 + v};
+        end
+    endfunction
+
+    task load_taps(input integer set, input integer count);
+        integer k;
+        begin
+            csi_count = count;
+            for (k = 0; k < count; k = k + 1) begin
+                @(negedge clk); csi_we = 1; csi_idx = k; csi_wdata = tap(set, k);
+            end
+            @(negedge clk); csi_we = 0; csi_wdata = 0;
+        end
+    endtask
+
+    // back-to-back reads: data for address k must be there exactly one cycle later (frame_ctrl needs this)
+    task check_taps(input integer set, input integer count);
+        integer k;
+        begin
+            if (tap_count !== count) fail("tap_count");
+            for (k = 0; k < count; k = k + 1) begin
+                @(negedge clk); tap_raddr = k;
+                @(posedge clk); #1;
+                if (tap_rdata !== tap(set, k)) fail("tap_rdata");
+            end
+        end
+    endtask
+
     initial begin
         repeat (3) @(negedge clk);
         rst = 0;
@@ -188,12 +302,103 @@ module tb_otfs_core;
         loopback(32'hDEADBEEF, 16, 0, 0, 0);      // largest delay
         loopback(32'h12345678, 0, 1, 0, 256);     // inverted signal: every bit wrong
 
-        frame(32'h12345678);                      // modes not built yet must not report bits
+        frame(32'h12345678);                      // frames that cannot be received must not report bits
         receive(1, 0);
-        if (flags !== 32'd2 || bits_checked !== 0) fail("mode 1 should raise CSI_FAIL");
+        if (flags !== 32'd2 || bits_checked !== 0) fail("mode 1 without taps should raise CSI_FAIL");
+        csi_count = 1;                            // a tap is announced but was never written
+        receive(1, 0);
+        if (flags !== 32'd2 || bits_checked !== 0) fail("a tap never loaded should raise CSI_FAIL");
+        receive(2, 0);
+        if (flags !== 32'd2 || bits_checked !== 0) fail("mode 2 should raise CSI_FAIL");
         receive(0, 16'hFFFF);
         if (flags !== 32'd1 || sync_offset !== 16'hFFFF || bits_checked !== 0)
             fail("self-sync should raise SYNC_FAIL");
+
+        frame(32'h12345678);                      // tap table: written by SET_CSI, read by READ_TAPS
+        load_taps(1, 4);
+        receive(1, 0);
+        check_taps(1, 4);
+        receive(0, 0);
+        if (tap_count !== 0) fail("mode 0 uses no taps");
+        load_taps(2, 3);
+        receive(1, 0);
+        check_taps(2, 3);
+        frame(32'h12345678);
+        if (tap_count !== 0) fail("tap_count kept after a new frame");
+
+        load_taps(3, 4);                          // abort right after the taps were used
+        receive(1, 0);
+        check_taps(3, 4);
+        @(negedge clk); core_abort = 1;
+        @(negedge clk); core_abort = 0;
+        if (tap_count !== 0 || flags !== 0) fail("abort kept the tap count or flags");
+        frame(32'h12345678);                      // abort while a frame with taps is running
+        load_taps(4, 2);
+        @(negedge clk); rx_mode = 1; rx_timing = 0; rx_start = 1;
+        @(negedge clk); rx_start = 0;
+        if (!rx_busy || tap_count !== 2) fail("abort test: taps not in use");
+        core_abort = 1;
+        @(negedge clk); core_abort = 0;
+        if (rx_busy || rx_done || tap_count !== 0 || flags !== 0) fail("abort with taps in use");
+        loopback(32'h12345678, 0, 0, 0, 0);       // the next frames are clean, with and without taps
+        load_taps(5, 3);
+        receive(1, 0);
+        check_taps(5, 3);
+
+        path(0, 0, 0, 11000, 0);                  // detector: two strong paths, the second one moving
+        path(1, 1, 32'sd6442451, 5000, 9000);     // +3000 Hz
+        detect(32'h12345678, 2, 0);
+        frame(32'h12345678);                      // 4 rounds are too few here: model/detector.py also leaves 1 error
+        multipath(2, 0);
+        rx_max_iters = 4;
+        receive(1, 0);
+        rx_max_iters = 8;
+        if (cg_iters !== 4 || bits_checked !== 256 || bit_errors !== 1) fail("round limit");
+        receive(0, 0);                            // same frame again without the detector
+        if (cg_iters !== 0 || tap_count !== 0) fail("old detector results kept in mode 0");
+        detect(32'hDEADBEEF, 2, 7);
+        path(0, 2, -32'sd8589935, 4000, 2000);    // three paths, not sorted by delay
+        path(1, 0, 32'sd2147484, 9000, -8000);
+        path(2, 1, 32'sd4294967, -5000, 5000);
+        detect(32'h00000001, 3, 0);
+        detect(32'hCAFEF00D, 3, 16);
+
+        path(2, 3, 0, 5000, 0);                   // delay longer than the prefix
+        frame(32'h12345678);
+        load_paths(3);
+        receive(1, 0);
+        if (flags !== 32'd2 || bits_checked !== 0 || cg_iters !== 0) fail("long delay should raise CSI_FAIL");
+        csi_count = 2;                            // the bad third path is not part of this frame
+        receive(1, 0);
+        if (flags[1]) fail("unused path must not matter");
+
+        path(0, 0, 0, 32767, 0);                  // channel too strong for 24 bits
+        path(1, 1, 0, 32767, 0);
+        path(2, 2, 0, 32767, 0);
+        frame(32'h12345678);
+        multipath(1, 0);
+        load_paths(3);
+        receive(1, 0);
+        if (flags !== 32'd4 || bits_checked !== 0 || bit_errors !== 0) fail("overflow should raise CG_FAIL");
+        if (rx_cycles > 3000) fail("a failed frame should stop at once");
+
+        path(0, 0, 0, 11000, 0);                  // abort at many points of a detector frame
+        path(1, 1, 32'sd6442451, 5000, 9000);
+        for (n = 100; n < det_total; n = n + 1013) begin
+            frame(32'h12345678);
+            multipath(2, 0);
+            load_paths(2);
+            @(negedge clk); rx_mode = 1; rx_timing = 0; rx_start = 1;
+            @(negedge clk); rx_start = 0;
+            repeat (n) @(negedge clk);
+            if (!rx_busy) fail("abort test: detector frame already over");
+            core_abort = 1;
+            @(negedge clk); core_abort = 0;
+            if (rx_busy || rx_done || tap_count !== 0 || cg_iters !== 0 || flags !== 0)
+                fail("abort during the detector");
+            detect(32'h12345678, 2, 0);
+        end
+        loopback(32'h12345678, 0, 0, 0, 0);       // plain frames still work after detector frames
 
         frame(32'h12345678);                      // abort during RX
         channel(0, 0);
@@ -216,8 +421,8 @@ module tb_otfs_core;
         abort_after(total - 60);               // while writing tx_ram
         frame(32'h12345678);
         loopback(32'h12345678, 0, 0, 0, 0);
-        $display("PASS tb_otfs_core: TX %0d cycles, RX %0d cycles, loopback 256 bits 0 errors",
-                 total, rx_total);
+        $display("PASS tb_otfs_core: TX %0d cycles, RX %0d cycles, loopback 256 bits 0 errors, detector RX %0d cycles",
+                 total, rx_total, det_total);
         $finish;
     end
 
