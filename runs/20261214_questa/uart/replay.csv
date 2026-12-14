@@ -1,0 +1,12 @@
+run,source,case,snr_db,mode,frame_id,board_bits,board_errors,model_bits,model_errors,model_flags,rx_iq_saved
+awgn_20,Questa RTL simulation,awgn_20,20,R0,11,256,0,256,0,0,True
+identity,Questa RTL simulation,identity,,R0,1,256,0,256,0,0,True
+identity,Questa RTL simulation,identity,,R0,2,256,0,256,0,0,True
+identity,Questa RTL simulation,identity,,R0,3,256,0,256,0,0,True
+identity,Questa RTL simulation,identity,,R0,4,256,0,256,0,0,True
+identity,Questa RTL simulation,identity,,R0,5,256,0,256,0,0,True
+identity,Questa RTL simulation,identity,,R0,6,256,0,256,0,0,True
+identity,Questa RTL simulation,identity,,R0,7,256,0,256,0,0,True
+identity,Questa RTL simulation,identity,,R0,8,256,0,256,0,0,True
+identity,Questa RTL simulation,identity,,R0,9,256,0,256,0,0,True
+identity,Questa RTL simulation,identity,,R0,10,256,0,256,0,0,True

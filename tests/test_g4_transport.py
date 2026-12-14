@@ -1,4 +1,5 @@
 """Serial double exercises the actual codec. Counters here are scripted, not board BER."""
+import csv
 import json
 import struct
 
@@ -273,3 +274,46 @@ def test_start_rejected_leaves_other_frame_alone():
     with pytest.raises(RuntimeError, match="BAD_STATE"):
         run_frame(SerialLink(port), P0, IDENTITY, SEED, 1)
     assert board.active == 8 and Op.ABORT not in board.calls
+
+
+def test_compare_modes_same_rx_and_no_csi_upload_for_r2(tmp_path, monkeypatch):
+    from host import compare
+
+    cases = {name: {"taps": [[0, 0, 1, 0]], "train": name.startswith("doppler")}
+             for name in ("static_two_tap", "doppler_three_tap")}
+    fixtures = tmp_path / "cases.json"
+    fixtures.write_text(json.dumps(cases))
+    monkeypatch.setattr(compare, "CASES", fixtures)
+    board = Board()
+    offsets = iter([0, 8, 16])
+
+    def reply(q):
+        wire = board(q)
+        if q.opcode == Op.READ_RESULT and board.mode == 2:
+            assert board.timing == 0xFFFF
+            return response(q, decode(wire).payload[1:-2] + struct.pack("<H", next(offsets)))
+        return wire
+
+    port = FakeSerial(reply)
+    compare.compare_modes(SerialLink(port), tmp_path, "fake serial")
+    with (tmp_path / "comparison.csv").open(encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    assert [int(r["frame_id"]) for r in rows] == list(range(1, 12))
+    csi_ids = [q.frame_id for q in map(decode, port.writes) if q.opcode == Op.SET_CSI]
+    assert csi_ids == [2, 4, 7, 10]
+    for group in (rows[:2], rows[2:5], rows[5:8], rows[8:]):
+        assert len({r["rx_sha256"] for r in group}) == 1
+
+
+def test_tap_limits():
+    from host.compare import check_taps
+
+    frame = FrameResult(1, 256, 0, mode=2, taps=[(0, 2000, 16444, -60)])
+    assert check_taps(frame, IDENTITY.taps, P0.FS)
+    frame.mode = 1
+    assert not check_taps(frame, IDENTITY.taps, P0.FS)
+    frame.mode = 2
+    frame.taps = [(0, 2001, 16384, 0)]
+    assert not check_taps(frame, IDENTITY.taps, P0.FS)
+    frame.taps = []
+    assert not check_taps(frame, IDENTITY.taps, P0.FS)

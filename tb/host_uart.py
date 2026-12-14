@@ -1,4 +1,5 @@
 """Run the G4 Python host against the real board RTL in Questa, without a COM port."""
+import argparse
 from datetime import datetime
 import os
 from pathlib import Path
@@ -7,6 +8,7 @@ from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 
 from host.bridge import ChannelCase, PROFILES, revision, run_frame, show_frame
+from host.compare import compare_modes
 from host.report import write_run
 from host.serial_link import SerialLink
 
@@ -42,17 +44,26 @@ class QuestaPort:
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--detector", action="store_true",
+                        help="G5/G6 comparison at the byte FIFOs, bypass UART bit timing")
+    args = parser.parse_args()
     out = Path(datetime.now().strftime("runs/%Y%m%d-%H%M%S_questa"))
     out.mkdir(parents=True)
-    print(f"RTL simulation, UART 3125000 baud, simulator wall time only | {out}")
+    interface = "byte FIFO" if args.detector else "UART 3125000 baud"
+    print(f"RTL simulation, {interface}, simulator wall time only | {out}")
     with TemporaryDirectory(dir="tb") as temp:
         directory = Path(temp).resolve().relative_to(Path.cwd())
-        env = dict(os.environ, OTFS_MAILBOX=directory.as_posix())
+        env = dict(os.environ, OTFS_MAILBOX=directory.as_posix(), OTFS_FIFO=str(int(args.detector)))
         with subprocess.Popen(["vsim", "-c", "-do", "tb/host_uart.do"], env=env) as sim:
             port = QuestaPort(directory, sim)
             link = SerialLink(port, timeout=45)
             try:
-                for name, first, count, snr in [("identity", 1, 10, None), ("awgn_20", 11, 1, 20)]:
+                cases = [("identity", 1, 10, None), ("awgn_20", 11, 1, 20)]
+                if args.detector:
+                    compare_modes(link, out, "Questa RTL byte FIFO, simulator wall time")
+                    cases = []
+                for name, first, count, snr in cases:
                     results = []
                     for i in range(count):
                         case = ChannelCase([(0, 0, 1)], snr, noise_seed=41 + i)

@@ -1,0 +1,12 @@
+case,offset,mode,frame_id,bits_checked,bit_errors,ber,flags,sync_offset,cg_iters,tx_cycles,rx_cycles,taps_ok,rx_sha256,passed
+static_two_tap,0,0,1,256,0,0.0,0,0,0,1764,1860,True,67496be7ac8248aba4fcf9436e8fa11e0ee5fe43d801157d14736a77025e9a5a,True
+static_two_tap,0,1,2,256,0,0.0,0,0,7,1764,10098,True,67496be7ac8248aba4fcf9436e8fa11e0ee5fe43d801157d14736a77025e9a5a,True
+doppler_three_tap,0,0,3,256,0,0.0,0,0,0,5861,1860,True,6fdccfef7684ce0449f184161f0ac0a65906de7c8c11419220c6fd8ce6c6350e,True
+doppler_three_tap,0,1,4,256,0,0.0,0,0,8,5861,13417,True,6fdccfef7684ce0449f184161f0ac0a65906de7c8c11419220c6fd8ce6c6350e,True
+doppler_three_tap,0,2,5,256,0,0.0,0,0,8,5861,14748,True,6fdccfef7684ce0449f184161f0ac0a65906de7c8c11419220c6fd8ce6c6350e,True
+doppler_three_tap,8,0,6,256,0,0.0,0,8,0,5861,1860,True,88e9aa099f6e3aa095dec07ab21925814d4c2a027f98226aa8526d63c901db78,True
+doppler_three_tap,8,1,7,256,0,0.0,0,8,8,5861,13417,True,88e9aa099f6e3aa095dec07ab21925814d4c2a027f98226aa8526d63c901db78,True
+doppler_three_tap,8,2,8,256,0,0.0,0,8,8,5861,14900,True,88e9aa099f6e3aa095dec07ab21925814d4c2a027f98226aa8526d63c901db78,True
+doppler_three_tap,16,0,9,256,0,0.0,0,16,0,5861,1860,True,6e549cb4084f326642e5ca55dc147a268499adb44df0b672a5ebf9d625087d8b,True
+doppler_three_tap,16,1,10,256,0,0.0,0,16,8,5861,13417,True,6e549cb4084f326642e5ca55dc147a268499adb44df0b672a5ebf9d625087d8b,True
+doppler_three_tap,16,2,11,256,0,0.0,0,16,8,5861,15052,True,6e549cb4084f326642e5ca55dc147a268499adb44df0b672a5ebf9d625087d8b,True

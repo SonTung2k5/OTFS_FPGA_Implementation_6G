@@ -26,10 +26,15 @@ set_global_assignment -name VERILOG_FILE ../../rtl/common/frame_ram.v
 set_global_assignment -name VERILOG_FILE ../../rtl/common/iq_quant.v
 set_global_assignment -name VERILOG_FILE ../../rtl/common/otfs_core.v
 set_global_assignment -name VERILOG_FILE ../../rtl/common/complex_mac.v
-set_global_assignment -name VERILOG_FILE ../../rtl/common/vec_alu.v
 set_global_assignment -name VERILOG_FILE ../../rtl/common/fixed_div.v
+set_global_assignment -name VERILOG_FILE ../../rtl/common/vec_alu.v
 set_global_assignment -name VERILOG_FILE ../../rtl/common/vec_angle.v
 set_global_assignment -name VERILOG_FILE ../../rtl/tx/training_gen.v
+set_global_assignment -name VERILOG_FILE ../../rtl/rx/phase_nco.v
+set_global_assignment -name VERILOG_FILE ../../rtl/rx/chan_apply.v
+set_global_assignment -name VERILOG_FILE ../../rtl/rx/cg_solver.v
+set_global_assignment -name VERILOG_FILE ../../rtl/rx/frame_sync.v
+set_global_assignment -name VERILOG_FILE ../../rtl/rx/channel_estimator.v
 set_global_assignment -name VERILOG_FILE ../../rtl/tx/prbs32.v
 set_global_assignment -name VERILOG_FILE ../../rtl/tx/qpsk_mapper.v
 set_global_assignment -name VERILOG_FILE ../../rtl/tx/otfs_tx.v
@@ -39,11 +44,6 @@ set_global_assignment -name VERILOG_FILE ../../rtl/rx/otfs_rx.v
 set_global_assignment -name VERILOG_FILE ../../rtl/rx/qpsk_demapper.v
 set_global_assignment -name VERILOG_FILE ../../rtl/rx/ber_counter.v
 set_global_assignment -name VERILOG_FILE ../../rtl/rx/perf_counters.v
-set_global_assignment -name VERILOG_FILE ../../rtl/rx/phase_nco.v
-set_global_assignment -name VERILOG_FILE ../../rtl/rx/chan_apply.v
-set_global_assignment -name VERILOG_FILE ../../rtl/rx/cg_solver.v
-set_global_assignment -name VERILOG_FILE ../../rtl/rx/frame_sync.v
-set_global_assignment -name VERILOG_FILE ../../rtl/rx/channel_estimator.v
 
 set_location_assignment PIN_Y2 -to CLOCK_50
 set_location_assignment PIN_G12 -to UART_RXD

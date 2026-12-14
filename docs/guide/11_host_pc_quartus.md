@@ -1,51 +1,56 @@
 # Host PC, Questa và Quartus cho DE2-115
 
-## Chạy từ thư mục gốc
+## Chuẩn bị bản tích hợp
 
-Dùng Python 3.10 trở lên. Mỗi lần chạy demo cần đúng một cổng USB–RS-232 DB9. JTAG dùng để nạp chương trình.
+Dùng PowerShell từ thư mục gốc, Python 3.10 trở lên, Questa và Quartus trong PATH. Lệnh `python -m pytest -q` ở thư mục gốc kiểm tra host. Để chạy toàn hệ thống, dùng bản tích hợp riêng sau đây.
 
 ```powershell
 python -m pip install -r host/requirements.txt
 python -m pytest -q
-vsim -c -do tb/g2.do
-vsim -c -do tb/g3.do
+$lab = & ./fpga/de2_115/prepare.ps1
+Push-Location $lab
+python -m pytest -q
 ```
 
-G2/G3 kiểm TX, RX và loopback. Khi có Icarus trong PATH, pytest chạy thêm đối chiếu từng bit R1/R2 trong `tests/test_vectors_rtl.py`.
+[prepare.ps1](../../fpga/de2_115/prepare.ps1) sao chép mã nguồn hiện tại từ workspace vào thư mục mới trong `build/`, gồm cả các file mới chưa được Git theo dõi nếu không bị ignore. Board top đã nối `.TRAIN_EN(CORE_TRAIN)` cho `u_core` theo [ghi chú bàn giao](../design/block_specs/NOTE_ban_giao_Khoi.md). Sau khi chỉnh source, chạy lại script từ gốc để tạo bản mới.
 
-## Mô phỏng UART
+## Mô phỏng không cần bo
 
-Chạy ngay tại thư mục gốc của bản tích hợp có `rtl/board`, `rtl/transport` và `rtl/common`. Giữ cùng phiên bản RTL với QSF.
+Trong `$lab`, chạy từng lệnh lần lượt. Mỗi script trả mã khác 0 khi có lỗi.
 
 ```powershell
+foreach ($g in 0,2,3,4,5,6) {
+    vsim -c -do "tb/g$g.do"
+    if ($LASTEXITCODE -ne 0) { throw "G$g failed" }
+}
 python -m tb.host_uart
-vsim -c -do tb/g5.do
-vsim -c -do tb/g6.do
+python -m tb.host_uart --detector
 ```
 
-`tb.host_uart` nối Python với `de2_115_top` qua BFM UART của Thành. Từng request và response đi qua UART RTL, COBS và CRC32. Tốc độ mô phỏng 3.125.000 baud để giảm thời gian chạy. Log ở `runs/*_questa/` ghi thời gian chờ trình mô phỏng. G5/G6 chạy bài điều khiển CSI nếu có, trả mã 2 khi thiếu testbench DSP. Cần kiểm tra lại tên testbench khi Khôi bàn giao.
-
-Trên Questa 2024.3, `tb/g0.do` và `tb/g4_board.do` của bản `58703c9` gọi `onfinish stop` quá sớm. Khi chạy trên bản sao, dùng `vsim -onfinish stop` cho từng thiết kế và kiểm tra `runStatus -full` như [questa.tcl](../../tb/questa.tcl). Trong `tb_uart_rx.v`, nhánh phát A5 của bài tự kiểm BFM cần chờ `#1` trước khi gửi để nhánh nhận kịp chờ cạnh xuống. Không thay đổi RTL để xử lý lỗi testbench này.
+- G0 kiểm UART, FIFO, COBS, CRC, packet và HELLO. G2 kiểm TX, cả lõi P0 và so khớp từng mẫu với vector fixed của Huy khi có `tb_vectors_p0.v`.
+- G3 kiểm RX, loopback và 4.000 frame P0. G4 kiểm điều khiển frame, lỗi giao thức và đường UART RTL.
+- G5/G6 kiểm các khối số học, kênh, CG, training, đồng bộ và estimator. Bài `tb_frame_ctrl_g5` dùng stub. `tb_otfs_core` trong G2/G3 chạy cả R1 và R2 với lõi thật.
+- `tb.host_uart` chạy 10 frame identity và 1 frame AWGN qua UART RTL tại 3.125.000 baud để giảm thời gian mô phỏng. `--detector` đưa byte trực tiếp vào FIFO RX và đọc FIFO TX, vẫn qua COBS, CRC, frame_ctrl và DSP. Kết quả ở `runs/*_questa/`. Thời gian tính bằng giây gồm thời gian chờ simulator, không đại diện cho đường truyền COM 115200 baud.
+- Đối chiếu phần mềm với chính file RX bằng `model.sweep.compare_runs` của Huy. R0, R1, R2 dùng fixed-point. Chạy `python -m pytest -q tests/test_vectors_rtl.py` với Icarus để đối chiếu từng bit R1/R2.
 
 ## Quartus
 
-Đối chiếu part, revision, JP7 và tên chân theo [Terasic DE2-115 User Manual, bảng 4-2 và 4-3](https://www.terasic.com.tw/attachment/archive/502/DE2_115_User_manual.pdf#page=36). QSF giả định EP4CE115F29C7, KEY ở 3,3 V theo JP7, LED ở 2,5 V. Clock 50 MHz. SDC chỉ loại đường bất đồng bộ ở chân và ngõ ra không có clock ngoài.
+QSF dùng EP4CE115F29C7, KEY giả định JP7 ở 3,3 V và LED 2,5 V. Đối chiếu part, revision và JP7 với [tài liệu Terasic](https://www.terasic.com.tw/attachment/archive/502/DE2_115_User_manual.pdf#page=36) trước khi nạp. Clock 50 MHz, SDC 20 ns. Từ `$lab` chạy lần lượt P0 đầy đủ, P2 đầy đủ và P0 tự kiểm tra.
 
 ```powershell
 Push-Location fpga/de2_115
-quartus_sh --flow compile de2_115
-# Tạo hai project riêng, giữ nguyên mặc định P0 UART
-foreach ($rev in 'selftest','p2') {
-    $param = if ($rev -eq 'selftest') { 'SELFTEST 1' } else { 'PROFILE_ID 2' }
-    $name = $param.Split(' ')[0]
-    (Get-Content de2_115.qsf) -replace "$name 0",$param | Set-Content "$rev.qsf" -Encoding ascii
-    'PROJECT_REVISION = "' + $rev + '"' | Set-Content "$rev.qpf" -Encoding ascii
-    quartus_sh --flow compile $rev
+try {
+    foreach ($rev in 'de2_115','p2','selftest') {
+        quartus_sh --flow compile $rev
+        if ($LASTEXITCODE -ne 0) { throw "Build failed: $rev" }
+        Get-Content "output_files/$rev.fit.summary","output_files/$rev.sta.summary"
+    }
+} finally {
+    Pop-Location
 }
-Pop-Location
 ```
 
-Kiểm tra `output_files/*.fit.summary` và `*.sta.summary` cho từng build. P0 UART mặc định dùng PROFILE_ID=0, SELFTEST=0, TRAIN_EN=1, CAPS=7. Kiểm tra fit thành công, setup/hold slack không âm ở 50 MHz và ngày tạo file output_files/de2_115.sof trước khi nạp. Chỉ cần chạy dòng compile de2_115 cho demo P0. Hai build còn lại là tùy chọn. Self-test dùng RAM dữ liệu và tắt training.
+`de2_115` và `p2` bật `TRAIN_EN=1`, `CAPS=7`. `selftest` dùng `SELFTEST=1`, `TRAIN_EN=0`, `CAPS=0`. Kiểm tra tất cả setup/hold slack trước khi dùng file `.sof`. Quartus có thể tạo file dù timing không đạt.
 
 ## Tại lab
 
@@ -72,14 +77,15 @@ python -m host.bridge --serial COM5 --case static_two_tap --mode 1 --iters 4 --f
 python -m host.bridge --serial COM5 --case doppler_three_tap --mode 2 --train --offset 8 --iters 4 --first-id 13 --bitstream de2_115.sof
 ```
 
-Giữ nguyên seed và bật training cho cả ba mode để so trên cùng I/Q. Với R1 không có training có thể dùng `--case static_two_tap --mode 1`. Tham số khởi đầu là 8 vòng CG, λ Q16.16 theo kế hoạch và gain tap Q2.14. Mỗi tap trong JSON là `[delay_samples, doppler_hz, gain_i, gain_q]`. Đối chiếu với Huy khi tích hợp model.
+## So sánh detector khi có bo
+
+Từ thư mục tích hợp, chọn đúng cổng COM và phiên bản bitstream. Lệnh dưới đây dùng P0.
 
 ```powershell
-foreach ($offset in 0,8,16) {
-    foreach ($mode in 0,1,2) {
-        python -m host.bridge --serial COM5 --case doppler_three_tap --mode $mode --train --offset $offset
-    }
-}
+python -m host.compare --serial COM5 --profile p0 --bitstream de2_115.sof --out runs/compare_p0
+Pop-Location
 ```
 
-R1 gửi SET_CSI. R2 dùng timing 0xFFFF và đọc READ_TAPS sau DONE. Bảng tap nhận lưu lần lượt delay, phase_inc, I, Q. Khi có lỗi đồng bộ, CSI hoặc CG, xem cờ từng frame và số frame lỗi trong JSON. Chỉ nghiệm thu P2 sau khi xác minh build, timing và log trên bo.
+Lệnh chạy R0/R1 trên `static_two_tap` rồi R0/R1/R2 trên `doppler_three_tap` với offset 0, 8, 16. P2 dùng `doppler_four_tap_p2`. Các ca sạch dùng seed 0x12345678 và tối đa 8 vòng CG. Công cụ kiểm tra trực tiếp các byte RX giữa từng mode, lưu SHA-256, BER, số bit, cờ, offset và chu kỳ trong `comparison.csv`. Chi tiết READ_TAPS nằm trong JSON từng frame theo thứ tự delay, phase_inc, I, Q.
+
+R1 gửi SET_CSI và yêu cầu bảng tap trả về đúng từng bit. R2 dùng timing 0xFFFF, không gửi SET_CSI. Dung sai cho R2 theo `tb_otfs_core` là delay khớp tuyệt đối, phase_inc lệch tối đa 2.000 và I/Q lệch tối đa 60 LSB Q2.14. Khi demo có nhiễu nên dùng SNR từ 30 dB theo ghi chú của Khôi. Chỉ nghiệm thu P2 sau khi có cả báo cáo timing và số đo trên bo.

@@ -1,0 +1,40 @@
+# PASS tb_reset_sync
+# PASS tb_uart_tx
+# PASS tb_uart_rx nominal baud+-2 b2b bad_stop glitch
+# PASS tb_byte_fifo
+# PASS tb_crc32
+# PASS tb_cobs (vectors, extra_01, empty, truncated, 220 random roundtrips (20 sparse-zero), 508/509/254+00+X)
+# PASS tb_packet_endpoint req/err/timeout/len/payload/back_to_back/rsp
+# PASS tb_frame_ctrl_g0 hello hello_p2 get_status_idle link_errors_count hello_bad_id unknown_op_g0 hello_with_payload seq_echo link_errors_sat
+# PASS tb_top_g0 heartbeat hello_e2e get_status_e2e bad_crc_no_reply line_garbage_then_hello reset_mid_packet
+# PASS tb_otfs_tx RX=1 (last frame took 1451 cycles with stalls)
+# PASS tb_cp_remove M=16 N=8 LCP=2
+# PASS tb_qpsk_demapper (20 frames of 128 symbols)
+# PASS tb_ber_counter
+# PASS tb_otfs_core: TX 1764 cycles, RX 1860 cycles, loopback 256 bits 0 errors, detector RX 13417 cycles, mode 2 RX 15052 cycles
+# PASS tb_loopback_selftest: 3 frames, 3803 cycles per frame
+# PASS tb_top_selftest key1_starts key1_bounce selftest0_elab
+# PASS tb_p0_long: 4000 frames, 0/1024000, last TX=1764 RX=1860 cycles
+# PASS tb_frame_ctrl_g5 set_csi_3_taps mode1_no_csi set_csi_bad start_rx_mode1_bad csi_loaded_cleared set_csi_bad_state caps0_still_rejects set_csi_4_taps csi_loaded_kept start_tx_train begin_rx_ffff ffff_without_train mode2_ok mode2_no_train caps_bit_causes
+# PASS tb_complex_mac (2004 sums, longest 4096)
+# PASS tb_vec_alu (20011 words, 9549 saturated)
+# PASS tb_fixed_div (5015 divisions, 1415 errors, at most 33 cycles)
+# PASS tb_phase_nco (24565 phases, worst error 80 of 65536)
+# PASS tb_chan_apply M=16 N=8 LCP=2 (77 runs, 3 taps take 396 cycles)
+# PASS tb_cg_solver M=16 N=8 LCP=2 (39 runs, 3 taps and 4 rounds take 5961 cycles)
+# PASS tb_frame_ctrl_g5 set_csi_3_taps mode1_no_csi set_csi_bad start_rx_mode1_bad csi_loaded_cleared set_csi_bad_state caps0_still_rejects set_csi_4_taps csi_loaded_kept start_tx_train begin_rx_ffff ffff_without_train mode2_ok mode2_no_train caps_bit_causes
+# PASS tb_training_gen (4096 samples, 16 pulses, 4041 stalls)
+# PASS: tb_frame_sync
+# PASS tb_vec_angle (3014 vectors, worst angle error 84 of 2^32)
+# PASS tb_channel_estimator LCP=16 (at most 1172 cycles)
+# PASS tb_frame_ram (128 x 48 bit, 5000 random cycles)
+# PASS tb_iq_quant (20 edge cases, 5000 words)
+# PASS tb_prbs32
+# PASS tb_qpsk_mapper (2000 words, random stalls)
+# PASS tb_fft_row_core N=8
+# PASS tb_otfs_tx RX=0 (last frame took 1451 cycles with stalls)
+# PASS tb_cp_insert M=16 N=8 LCP=2 (144 samples)
+# PASS tb_otfs_core: TX 1764 cycles, RX 1860 cycles, loopback 256 bits 0 errors, detector RX 13417 cycles, mode 2 RX 15052 cycles
+# PASS tb_vectors_p0
+# PASS tb_frame_ctrl full_frame_identity read_taps_mode0 two_frames abort_mid_load_rx start_rx_bad read_result_wrong_state busy_in_run_rx set_csi_caps0 errored_frame read_taps_layout read_tx_two_chunks read_tx_zero_bytes read_tx_bad_offsets read_tx_wrong_state read_tx_len_field start_tx_ok get_status_make_tx busy_in_make_tx start_tx_seed0 start_tx_flags2 start_tx_train_no_en start_tx_id0 start_tx_len4 start_tx_twice release_wrong_state abort_from_tx_ready abort_in_make_tx unknown_op begin_rx_ok begin_rx_bad write_rx_two_chunks write_rx_all_zero_chunk write_rx_bad commit_short write_rx_after_commit rx_params_timing16
+# PASS tb_top_g4 frame_over_uart bad_crc_mid_frame wrong_id_mid_frame timeout_mid_packet ledr_ber_clip
