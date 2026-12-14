@@ -11,23 +11,13 @@ vsim -c -do tb/g2.do
 vsim -c -do tb/g3.do
 ```
 
-G2 dùng testbench TX của Khôi. `tb_otfs_core` so với DFT số thực, dung sai 3 LSB. Bước đối chiếu từng bit vẫn cần `model/fixed.py` và vector G2. Khi thiếu RTL board, G3 chỉ chạy RX và loopback lõi, in `SKIP`. Khi có RTL board, G3 chạy thêm self-test ngắn và 4.000 frame P0 trong Questa.
+G2/G3 kiểm TX, RX và loopback. Khi có Icarus trong PATH, pytest chạy thêm đối chiếu từng bit R1/R2 trong `tests/test_vectors_rtl.py`.
 
-## Ghép board để mô phỏng hoặc biên dịch
+## Mô phỏng UART
 
-Nhánh `tung/PC` tại `daa975f` thiếu `rtl/board`, `rtl/transport` và testbench tương ứng. Bản đã kiểm tra dùng các thư mục này từ `origin/thanh/board-uart` tại `58703c9`. Có thể tạo bản tích hợp riêng trong thư mục output bị Git bỏ qua. Lệnh dưới đây không đổi nhánh. Dùng tên thư mục mới cho mỗi lần chạy.
+Chạy ngay tại thư mục gốc của bản tích hợp có `rtl/board`, `rtl/transport` và `rtl/common`. Giữ cùng phiên bản RTL với QSF.
 
 ```powershell
-$lab = New-Item -ItemType Directory "fpga/de2_115/output_files/lab-$(Get-Date -Format yyyyMMddHHmmss)" -Force
-git archive --format=zip -o "$lab/board.zip" 58703c9 rtl/board rtl/transport tb
-Expand-Archive "$lab/board.zip" -DestinationPath $lab
-Copy-Item rtl/common,rtl/tx,rtl/rx -Recurse -Destination "$lab/rtl"
-Copy-Item host,model,configs -Recurse -Destination $lab
-Copy-Item tb/*.do,tb/*.tcl,tb/host_uart.py,tb/tb_host_uart.v,tb/tb_p0_long.v -Destination "$lab/tb"
-New-Item -ItemType Directory "$lab/fpga/de2_115" -Force
-Copy-Item fpga/de2_115/de2_115.* -Destination "$lab/fpga/de2_115"
-Push-Location $lab
-vsim -c -do tb/g3.do
 python -m tb.host_uart
 vsim -c -do tb/g5.do
 vsim -c -do tb/g6.do
@@ -53,10 +43,9 @@ foreach ($rev in 'selftest','p2') {
     quartus_sh --flow compile $rev
 }
 Pop-Location
-Pop-Location
 ```
 
-Kiểm tra `output_files/*.fit.summary` và `*.sta.summary` cho từng build. Cả ba cấu hình chỉ hỗ trợ R0. Cần RTL detector, training và estimator thật trước khi bật các bit CAPS tương ứng.
+Kiểm tra `output_files/*.fit.summary` và `*.sta.summary` cho từng build. P0 UART mặc định dùng PROFILE_ID=0, SELFTEST=0, TRAIN_EN=1, CAPS=7. Kiểm tra fit thành công, setup/hold slack không âm ở 50 MHz và ngày tạo file output_files/de2_115.sof trước khi nạp. Chỉ cần chạy dòng compile de2_115 cho demo P0. Hai build còn lại là tùy chọn. Self-test dùng RAM dữ liệu và tắt training.
 
 ## Tại lab
 
@@ -74,7 +63,14 @@ python -m host.bridge --serial COM5 --profile p0 --case awgn_20 --first-id 11 --
 
 G4 cần ID 1–10 liên tiếp, 0 lỗi trên 2.560 bit, không lỗi đường truyền. Mỗi run ghi `summary.json`, `frames.csv`, `uart.hex` (mỗi dòng là request và response hex), `<id>_tx.iq` và `<id>_rx.iq` theo thứ tự I rồi Q, signed 16 bit little-endian Q2.14. Dùng đúng file RX để so với `fixed_rx`. Thời gian UART TX gồm các lệnh READ_TX. UART RX gồm BEGIN_RX tới COMMIT_RX. Cycles lấy từ READ_RESULT. BER tổng là tổng lỗi chia tổng số bit hợp lệ. Nếu timeout, kiểm tra trạng thái và dùng ID mới.
 
-## Khi có R1 và R2
+## Demo R1 và R2
+
+Kiểm tra probe P0 trả caps=0x7. Nếu thiếu bit, kiểm tra lại revision Quartus và file .sof vừa nạp. Chạy các ca sạch sau identity và AWGN, thay COM5 bằng cổng đã xác nhận.
+
+```powershell
+python -m host.bridge --serial COM5 --case static_two_tap --mode 1 --iters 4 --first-id 12 --bitstream de2_115.sof
+python -m host.bridge --serial COM5 --case doppler_three_tap --mode 2 --train --offset 8 --iters 4 --first-id 13 --bitstream de2_115.sof
+```
 
 Giữ nguyên seed và bật training cho cả ba mode để so trên cùng I/Q. Với R1 không có training có thể dùng `--case static_two_tap --mode 1`. Tham số khởi đầu là 8 vòng CG, λ Q16.16 theo kế hoạch và gain tap Q2.14. Mỗi tap trong JSON là `[delay_samples, doppler_hz, gain_i, gain_q]`. Đối chiếu với Huy khi tích hợp model.
 

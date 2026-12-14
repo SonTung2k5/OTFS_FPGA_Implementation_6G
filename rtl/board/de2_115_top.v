@@ -3,7 +3,7 @@
 // LEDG[0] heartbeat, LEDG[3:1] state (0 in SELFTEST=1), LEDG[4] core busy, LEDG[5] selftest pass, LEDR[0] link error (sticky until reset),
 // LEDR[1] last frame bit_errors != 0, LEDR[2] last frame clip_tx|clip_rx != 0 (both taken at rx_done, kept until the next rx_done or reset;
 // the latch is outside the generate, so it is active in SELFTEST=1 too), other LEDs 0.
-module de2_115_top #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter TRAIN_EN = 0, parameter BAUD = 115200,
+module de2_115_top #(parameter PROFILE_ID = 0, parameter CAPS = 8'h07, parameter TRAIN_EN = 1, parameter BAUD = 115200,
                      parameter TIMEOUT_CYC = 500_000, parameter SELFTEST = 0, parameter SELFTEST_FRAMES = 4000, parameter HEARTBEAT_HALF = 25_000_000) (
     input CLOCK_50, input [3:0] KEY, input UART_RXD, output UART_TXD,
     output [8:0] LEDG, output [17:0] LEDR
@@ -11,9 +11,11 @@ module de2_115_top #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter
     localparam M   = (PROFILE_ID == 2) ? 128 : 16;
     localparam N   = (PROFILE_ID == 2) ? 32 : 8;
     localparam LCP = (PROFILE_ID == 2) ? 16 : 2;
-    // TRAIN_EN must stay 0 with the real otfs_core until Khoi's core supports training (its address ports are fixed-width).
-    localparam TXAW = $clog2(TRAIN_EN * 4096 + N * (M + LCP));
-    localparam RXAW = $clog2(TRAIN_EN * 4096 + N * (M + LCP) + 32);
+    // The loopback self-test only addresses data. UART modes share the core's RAM sizes.
+    localparam CORE_TRAIN = TRAIN_EN && !SELFTEST;
+    localparam [7:0] UART_CAPS = CORE_TRAIN ? CAPS : (CAPS & 8'h04);
+    localparam TXAW = $clog2(CORE_TRAIN * 4096 + N * (M + LCP));
+    localparam RXAW = $clog2(CORE_TRAIN * 4096 + N * (M + LCP) + 32);
 
     wire clk = CLOCK_50;
     wire rst;
@@ -93,7 +95,7 @@ module de2_115_top #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter
         .clk(clk), .rst(rst), .s_valid(t_valid), .s_ready(t_ready), .s_data(t_data), .txd(UART_TXD));
 
     assign link_err_in = pe_err | f_ovf | rx_ferr;
-    frame_ctrl #(.PROFILE_ID(PROFILE_ID), .CAPS(CAPS), .M(M), .N(N), .LCP(LCP), .TRAIN_EN(TRAIN_EN), .TX_AW(TXAW), .RX_AW(RXAW)) fc (
+    frame_ctrl #(.PROFILE_ID(PROFILE_ID), .CAPS(UART_CAPS), .M(M), .N(N), .LCP(LCP), .TRAIN_EN(CORE_TRAIN), .TX_AW(TXAW), .RX_AW(RXAW)) fc (
         .clk(clk), .rst(rst),
         .req_valid(req_valid), .req_ack(req_ack), .req_opcode(req_opcode), .req_seq(req_seq),
         .req_frame_id(req_frame_id), .req_len(req_len), .pl_raddr(pl_raddr), .pl_rdata(pl_rdata),
@@ -113,7 +115,7 @@ module de2_115_top #(parameter PROFILE_ID = 0, parameter CAPS = 8'h00, parameter
         assign st_pass = 1'b0;
     end endgenerate
 
-    otfs_core #(.M(M), .N(N), .LCP(LCP)) u_core (
+    otfs_core #(.M(M), .N(N), .LCP(LCP), .TRAIN_EN(CORE_TRAIN)) u_core (
         .clk(clk), .rst(rst), .core_abort(c_abort),
         .tx_start(c_tx_start), .tx_seed(c_tx_seed), .tx_train(c_tx_train), .tx_busy(core_tx_busy),
         .tx_done(core_tx_done), .tx_len(core_tx_len), .txr_addr(c_txr_addr), .txr_rdata(txr_rdata),

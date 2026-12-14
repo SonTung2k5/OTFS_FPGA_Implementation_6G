@@ -7,6 +7,8 @@ set_global_assignment -name RESERVE_ALL_UNUSED_PINS "AS INPUT TRI-STATED"
 set_global_assignment -name SDC_FILE de2_115.sdc
 set_parameter -name PROFILE_ID 0
 set_parameter -name SELFTEST 0
+set_parameter -name TRAIN_EN 1
+set_parameter -name CAPS 7
 
 set_global_assignment -name VERILOG_FILE ../../rtl/board/de2_115_top.v
 set_global_assignment -name VERILOG_FILE ../../rtl/board/reset_sync.v
@@ -23,6 +25,11 @@ set_global_assignment -name VERILOG_FILE ../../rtl/common/fft_row_core.v
 set_global_assignment -name VERILOG_FILE ../../rtl/common/frame_ram.v
 set_global_assignment -name VERILOG_FILE ../../rtl/common/iq_quant.v
 set_global_assignment -name VERILOG_FILE ../../rtl/common/otfs_core.v
+set_global_assignment -name VERILOG_FILE ../../rtl/common/complex_mac.v
+set_global_assignment -name VERILOG_FILE ../../rtl/common/vec_alu.v
+set_global_assignment -name VERILOG_FILE ../../rtl/common/fixed_div.v
+set_global_assignment -name VERILOG_FILE ../../rtl/common/vec_angle.v
+set_global_assignment -name VERILOG_FILE ../../rtl/tx/training_gen.v
 set_global_assignment -name VERILOG_FILE ../../rtl/tx/prbs32.v
 set_global_assignment -name VERILOG_FILE ../../rtl/tx/qpsk_mapper.v
 set_global_assignment -name VERILOG_FILE ../../rtl/tx/otfs_tx.v
@@ -32,6 +39,11 @@ set_global_assignment -name VERILOG_FILE ../../rtl/rx/otfs_rx.v
 set_global_assignment -name VERILOG_FILE ../../rtl/rx/qpsk_demapper.v
 set_global_assignment -name VERILOG_FILE ../../rtl/rx/ber_counter.v
 set_global_assignment -name VERILOG_FILE ../../rtl/rx/perf_counters.v
+set_global_assignment -name VERILOG_FILE ../../rtl/rx/phase_nco.v
+set_global_assignment -name VERILOG_FILE ../../rtl/rx/chan_apply.v
+set_global_assignment -name VERILOG_FILE ../../rtl/rx/cg_solver.v
+set_global_assignment -name VERILOG_FILE ../../rtl/rx/frame_sync.v
+set_global_assignment -name VERILOG_FILE ../../rtl/rx/channel_estimator.v
 
 set_location_assignment PIN_Y2 -to CLOCK_50
 set_location_assignment PIN_G12 -to UART_RXD
