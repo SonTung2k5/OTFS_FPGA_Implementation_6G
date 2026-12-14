@@ -13,6 +13,9 @@
 | 6 | [Mô hình kênh số (chạy trên PC)](06_channel_model.md) | 6 bước mô phỏng đa đường + Doppler + AWGN trên `model/channel.py` ở `Fs = 2 MS/s` và 5 ca thử chuẩn | — |
 | 7 | [Đường dữ liệu thu RX (`R0`, `R1`, `R2`)](07_rx_datapath.md) | R0 Bypass, R1 LMMSE-CG không lưu ma trận (`cg_solver`), R2 Tự đồng bộ & Ước lượng kênh (`frame_sync`, `channel_estimator`) | [`figures/rx_datapath/`](../../figures/rx_datapath/) |
 | 8 | [Các mốc kiểm chứng (`G0`–`G7`) & Tài nguyên](08_verification_and_resources.md) | Quy trình kiểm chứng 4 tầng, bảng nghiệm thu `G0`–`G7` và ngân sách LE/RAM/DSP trên Cyclone IV E `EP4CE115` | — |
+| 9 | [Phân chia dự án](09_phan_chia_du_an.md) | Module, người phụ trách và mốc triển khai | — |
+| 10 | [Phân chia công việc](10_phan_chia_cong_viec.md) | Nhiệm vụ, checkpoint và lịch trình | — |
+| 11 | [Host PC, Questa và Quartus](11_host_pc_quartus.md) | Lệnh mô phỏng Python ↔ RTL, build P0/P2, chạy demo tại lab và đọc log | — |
 
 ---
 **Tiếp theo:** [1. Tổng quan dự án →](01_tong_quan_du_an.md)
