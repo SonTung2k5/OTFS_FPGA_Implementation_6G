@@ -127,6 +127,8 @@ Port chép nguyên từ SPEC 8.3–8.4, chỉ thêm cột nguồn và các tham 
 | Kết quả | `bits_checked, bit_errors, tx_cycles, rx_cycles, clip_tx, clip_rx, flags` (32), `cg_iters[7:0]`, `sync_offset[15:0]` out | `READ_RESULT`, self-test |
 | Debug | `inject_err` in | [SUY LUẬN] `frame_ctrl` buộc 0; self-test buộc 0 (ca `inject_err` là của testbench G3 phía Khôi) |
 
+**Tap RAM** [GIẢ ĐỊNH, cần Khôi xác nhận trước G5 trên core thật]: `tap_rdata` là đầu ra đã đăng ký (registered) với độ trễ đọc đúng 1 chu kỳ, giống `txr_rdata`/`pl_rdata`, nghĩa là tap `i` hợp lệ ở chu kỳ ngay sau khi `tap_raddr = i`. `frame_ctrl` (pha `P_TAPS`) dựa vào giả định này; testbench G5 dùng stub có đúng độ trễ này.
+
 `AW = $clog2(depth)`, P0: `tx_ram` 144 → AW 8, `rx_ram` 176 → AW 8 [DOC SPEC 8.1, 8.6; giá trị AW là SUY LUẬN].
 
 ## 7. Hành vi
