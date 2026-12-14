@@ -171,56 +171,64 @@
     {
       "name": "cg_static_two_tap_r1_b",
       "file": "cg_static_two_tap_r1_b.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_static_two_tap_r1_hp",
       "file": "cg_static_two_tap_r1_hp.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_static_two_tap_r1_q",
       "file": "cg_static_two_tap_r1_q.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_static_two_tap_r1_x",
       "file": "cg_static_two_tap_r1_x.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_static_two_tap_r1_r",
       "file": "cg_static_two_tap_r1_r.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_static_two_tap_r1_p",
       "file": "cg_static_two_tap_r1_p.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
+      "F": 18,
+      "words": 4096
+    },
+    {
+      "name": "cg_static_two_tap_r1_u",
+      "file": "cg_static_two_tap_r1_u.hex",
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_static_two_tap_r1_x_hat",
       "file": "cg_static_two_tap_r1_x_hat.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
@@ -251,56 +259,64 @@
     {
       "name": "cg_doppler_three_tap_r1_b",
       "file": "cg_doppler_three_tap_r1_b.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_doppler_three_tap_r1_hp",
       "file": "cg_doppler_three_tap_r1_hp.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_doppler_three_tap_r1_q",
       "file": "cg_doppler_three_tap_r1_q.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_doppler_three_tap_r1_x",
       "file": "cg_doppler_three_tap_r1_x.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_doppler_three_tap_r1_r",
       "file": "cg_doppler_three_tap_r1_r.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_doppler_three_tap_r1_p",
       "file": "cg_doppler_three_tap_r1_p.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
+      "F": 18,
+      "words": 4096
+    },
+    {
+      "name": "cg_doppler_three_tap_r1_u",
+      "file": "cg_doppler_three_tap_r1_u.hex",
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_doppler_three_tap_r1_x_hat",
       "file": "cg_doppler_three_tap_r1_x_hat.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
@@ -315,56 +331,64 @@
     {
       "name": "cg_doppler_three_tap_r2_b",
       "file": "cg_doppler_three_tap_r2_b.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_doppler_three_tap_r2_hp",
       "file": "cg_doppler_three_tap_r2_hp.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_doppler_three_tap_r2_q",
       "file": "cg_doppler_three_tap_r2_q.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_doppler_three_tap_r2_x",
       "file": "cg_doppler_three_tap_r2_x.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_doppler_three_tap_r2_r",
       "file": "cg_doppler_three_tap_r2_r.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_doppler_three_tap_r2_p",
       "file": "cg_doppler_three_tap_r2_p.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
+      "F": 18,
+      "words": 4096
+    },
+    {
+      "name": "cg_doppler_three_tap_r2_u",
+      "file": "cg_doppler_three_tap_r2_u.hex",
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_doppler_three_tap_r2_x_hat",
       "file": "cg_doppler_three_tap_r2_x_hat.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
@@ -395,56 +419,64 @@
     {
       "name": "cg_doppler_four_tap_p2_r1_b",
       "file": "cg_doppler_four_tap_p2_r1_b.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_doppler_four_tap_p2_r1_hp",
       "file": "cg_doppler_four_tap_p2_r1_hp.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_doppler_four_tap_p2_r1_q",
       "file": "cg_doppler_four_tap_p2_r1_q.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_doppler_four_tap_p2_r1_x",
       "file": "cg_doppler_four_tap_p2_r1_x.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_doppler_four_tap_p2_r1_r",
       "file": "cg_doppler_four_tap_p2_r1_r.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_doppler_four_tap_p2_r1_p",
       "file": "cg_doppler_four_tap_p2_r1_p.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
+      "F": 18,
+      "words": 4096
+    },
+    {
+      "name": "cg_doppler_four_tap_p2_r1_u",
+      "file": "cg_doppler_four_tap_p2_r1_u.hex",
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_doppler_four_tap_p2_r1_x_hat",
       "file": "cg_doppler_four_tap_p2_r1_x_hat.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
@@ -459,56 +491,64 @@
     {
       "name": "cg_doppler_four_tap_p2_r2_b",
       "file": "cg_doppler_four_tap_p2_r2_b.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_doppler_four_tap_p2_r2_hp",
       "file": "cg_doppler_four_tap_p2_r2_hp.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_doppler_four_tap_p2_r2_q",
       "file": "cg_doppler_four_tap_p2_r2_q.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_doppler_four_tap_p2_r2_x",
       "file": "cg_doppler_four_tap_p2_r2_x.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_doppler_four_tap_p2_r2_r",
       "file": "cg_doppler_four_tap_p2_r2_r.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_doppler_four_tap_p2_r2_p",
       "file": "cg_doppler_four_tap_p2_r2_p.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
+      "F": 18,
+      "words": 4096
+    },
+    {
+      "name": "cg_doppler_four_tap_p2_r2_u",
+      "file": "cg_doppler_four_tap_p2_r2_u.hex",
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
     {
       "name": "cg_doppler_four_tap_p2_r2_x_hat",
       "file": "cg_doppler_four_tap_p2_r2_x_hat.hex",
-      "format": "iq32",
-      "W": 32,
+      "format": "iq24",
+      "W": 24,
       "F": 18,
       "words": 4096
     },
@@ -606,14 +646,14 @@
     }
   },
   "cg_format": {
-    "vector": "W32 F18",
-    "dot": "W80 F36",
-    "alpha_beta": "U32 F24",
+    "vector": "W24 F18",
+    "dot": "W64 F36",
+    "alpha_beta": "U32 F16",
     "lambda_q16": "U32 F16",
-    "min_den_raw": 65536,
-    "tol": "1e-3",
-    "nco": "16384 points W18 F16",
-    "rounding": "half-even",
+    "min_den_raw": 1,
+    "stop": "rho <= rho0 >> 20",
+    "nco": "16 segments per quadrant W18 F16",
+    "rounding": "half-even, division floors",
     "taps_q": [
       "delay",
       "phase_inc_i32",
@@ -645,11 +685,11 @@
       "flags": 0,
       "channel_clip": 0,
       "first": {
-        "rho": 117025788915048,
-        "den": 130805971957323,
-        "alpha": 15009765,
-        "beta": 985583,
-        "rho_next": 6874719895834
+        "rho": 117025408480442,
+        "den": 130805016893445,
+        "alpha": 58632,
+        "rho_next": 6874661256209,
+        "beta": 3849
       },
       "bits_checked": 8192,
       "bit_errors": 0
@@ -683,11 +723,11 @@
       "flags": 0,
       "channel_clip": 0,
       "first": {
-        "rho": 136384805551582,
-        "den": 178308816168423,
-        "alpha": 12832553,
-        "beta": 1625198,
-        "rho_next": 13211510787453
+        "rho": 136328547834055,
+        "den": 178136458331885,
+        "alpha": 50154,
+        "rho_next": 13197361445485,
+        "beta": 6344
       },
       "bits_checked": 8192,
       "bit_errors": 0
@@ -703,14 +743,14 @@
         [
           1,
           1073735,
-          4915,
-          -1638
+          4912,
+          -1637
         ],
         [
           2,
           -2147432,
-          2949,
-          1966
+          2947,
+          1964
         ]
       ],
       "timing": 8,
@@ -721,11 +761,11 @@
       "flags": 0,
       "channel_clip": 0,
       "first": {
-        "rho": 136384544347816,
-        "den": 178308703180669,
-        "alpha": 12832537,
-        "beta": 1625257,
-        "rho_next": 13211963596061
+        "rho": 136283392876731,
+        "den": 177997928469317,
+        "alpha": 50177,
+        "rho_next": 13186694623285,
+        "beta": 6341
       },
       "bits_checked": 8192,
       "bit_errors": 0
@@ -765,11 +805,11 @@
       "flags": 0,
       "channel_clip": 0,
       "first": {
-        "rho": 146436676055980,
-        "den": 204628855132850,
-        "alpha": 12006126,
-        "beta": 1934537,
-        "rho_next": 16885227264650
+        "rho": 146370896927013,
+        "den": 204413908997866,
+        "alpha": 46927,
+        "rho_next": 16867038385026,
+        "beta": 7552
       },
       "bits_checked": 8192,
       "bit_errors": 0
@@ -785,20 +825,20 @@
         [
           1,
           1073735,
-          4915,
-          -1638
+          4912,
+          -1637
         ],
         [
           2,
           -2147432,
-          2949,
-          1966
+          2947,
+          1964
         ],
         [
           6,
           1610581,
-          2458,
-          -819
+          2456,
+          -818
         ]
       ],
       "timing": 8,
@@ -809,11 +849,11 @@
       "flags": 0,
       "channel_clip": 0,
       "first": {
-        "rho": 146436487303764,
-        "den": 204629365615965,
-        "alpha": 12006080,
-        "beta": 1934619,
-        "rho_next": 16885926676548
+        "rho": 146315748435537,
+        "den": 204233130403244,
+        "alpha": 46950,
+        "rho_next": 16850568768209,
+        "beta": 7547
       },
       "bits_checked": 8192,
       "bit_errors": 0

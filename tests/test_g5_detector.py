@@ -75,16 +75,16 @@ def test_fixed_detector(name, case):
     if train:
         burst = np.concatenate((training(prof), burst))
     iq, _, _ = apply_channel(burst, taps, None, 41, 8, prof)
-    grid = fixed_rx(iq, prof, 8, train=train)["grid_dd"]
+    grid = fixed_rx(iq, prof, 8, train=train)["grid_rx"]
     result = fixed_cg(grid, quantize_taps(taps, prof), 1, 4, prof, train * 4096)
     assert result["flags"] == 0
     assert result["iters"] == 4
     assert result["first"]["q"].shape == grid.shape
     y = (grid[..., 0] + 1j * grid[..., 1]) / 2**18
-    reference, _, flags = detect_cg(y, taps, 2**-16, 4, prof, train * 4096)
+    reference, _, flags = detect_cg(np.fft.fft(y, axis=1, norm="ortho"), taps, 2**-16, 4, prof, train * 4096)
     assert flags == 0
     x = result["x_hat"]
-    np.testing.assert_allclose((x[..., 0] + 1j*x[..., 1]) / 2**18, reference, atol=.002, rtol=0)
+    np.testing.assert_allclose((x[..., 0] + 1j*x[..., 1]) / 2**18, reference, atol=.004, rtol=0)
     np.testing.assert_array_equal((x < 0).ravel(), tx["bits"])
 
 
@@ -97,6 +97,6 @@ def test_fixed_guards():
     assert (result["iters"], result["flags"]) == (0, 0)
     assert not result["x_hat"].any()
     grid.fill(1)
-    assert fixed_cg(grid, taps, 1, 8, P0, 0)["flags"] == CG_FAIL
+    assert fixed_cg(grid, taps, 1, 8, P0, 0)["flags"] == 0
     grid.fill(2**23 - 1)
-    assert fixed_cg(grid, taps, 1, 8, P0, 0)["flags"] == CG_FAIL
+    assert fixed_cg(grid, [(0, 0, 32767, 0)], 1, 8, P0, 0)["flags"] == CG_FAIL

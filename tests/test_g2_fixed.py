@@ -114,4 +114,4 @@ def test_vectors(tmp_path):
         assert original[f"{key}_bits.hex"] == original["tx_bits.hex"]
         for stage in ("b", "hp", "q", "x", "r", "p", "x_hat"):
             words = original[f"{key}_{stage}.hex"].splitlines()
-            assert len(words) == 128 and all(len(word) == 16 for word in words)
+            assert len(words) == 128 and all(len(word) == 12 for word in words)

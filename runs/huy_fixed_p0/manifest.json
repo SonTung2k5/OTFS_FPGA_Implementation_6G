@@ -2,7 +2,7 @@
   "profile": "p0",
   "iterations": 4,
   "numpy_version": "2.5.5",
-  "arithmetic": "fixed W32 F18 CG, Q8.24 ratios, Q2.14 CSI",
+  "arithmetic": "fixed W24 F18 CG, Q16.16 ratios, Q2.14 CSI",
   "fixtures": {
     "awgn_20": {
       "taps": [
@@ -43572,7 +43572,7 @@
         },
         "R1": {
           "bits_checked": 256,
-          "bit_errors": 50,
+          "bit_errors": 51,
           "flags": 0
         },
         "R2": {
@@ -44733,7 +44733,7 @@
         },
         "R1": {
           "bits_checked": 256,
-          "bit_errors": 28,
+          "bit_errors": 29,
           "flags": 0
         },
         "R2": {
@@ -45705,7 +45705,7 @@
         },
         "R1": {
           "bits_checked": 256,
-          "bit_errors": 42,
+          "bit_errors": 43,
           "flags": 0
         },
         "R2": {
@@ -47838,7 +47838,7 @@
         },
         "R1": {
           "bits_checked": 256,
-          "bit_errors": 11,
+          "bit_errors": 10,
           "flags": 0
         },
         "R2": {
@@ -48054,7 +48054,7 @@
         },
         "R1": {
           "bits_checked": 256,
-          "bit_errors": 9,
+          "bit_errors": 8,
           "flags": 0
         },
         "R2": {
@@ -48189,7 +48189,7 @@
         },
         "R1": {
           "bits_checked": 256,
-          "bit_errors": 7,
+          "bit_errors": 6,
           "flags": 0
         },
         "R2": {

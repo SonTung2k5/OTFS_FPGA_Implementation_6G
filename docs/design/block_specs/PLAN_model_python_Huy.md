@@ -202,12 +202,12 @@ def test_manifest_and_counts(tmp_path):  # tx_iq.hex 144 dòng, rx_identity_s0.h
 - [ ] **Step 2–4:** FAIL → hiện thực theo PLAN 4.4 → PASS.
 - [ ] **Step 5:** Chạy bảng 4/8/16 vòng × {`static_two_tap`, `doppler_three_tap`} × {không nhiễu, 20 dB}, ghi BER vào spec mục 14 (đề xuất `max_iters`, `tol`). Commit `G5: float LMMSE-CG detector`.
 
-### Task 8: Detector fixed (G5, thông số tạm theo spec mục 14)
+### Task 8: Detector fixed (G5, theo RTL Khôi mục 14)
 
 **Files:** Modify `model/fixed.py`; Test `tests/test_g5_detector.py`.
 
-- [x] **Step 1:** Dùng bảng tạm tại spec mục 14 theo quyết định ngày 14/12. Khôi đối chiếu khi triển khai RTL.
-- [x] **Step 2:** `fixed_cg(grid_dd, taps_q, lambda_q16, max_iters, prof, data_start) -> dict` (`x_hat`, `iters`, `flags`, vector vòng 1). Test: sai số so với `detect_cg` ≤ dung sai đã chốt; `b=0 → x=0`.
+- [x] **Step 1:** Đồng bộ theo NOTE_detector_G5_Khoi.md và RTL ngày 14/12.
+- [x] **Step 2:** `fixed_cg(grid_rx, taps_q, lambda_q16, max_iters, prof, data_start) -> dict` (`x_hat`, `iters`, `flags`, vector vòng 1). Test: sai số so với `detect_cg` ≤ dung sai đã chốt; `b=0 → x=0`.
 - [x] **Step 3:** Thêm vector G5 vào `make_vectors`. Commit.
 
 ### Task 9: Estimator (G6)
@@ -238,6 +238,6 @@ Task 1–6 là P0 (cần cho G2/G3/G4, làm ngay). Task 7 trước 15/12. Task 8
 | 3–5 | FFT và TX/RX fixed-point, vector và manifest P0/P2. Kiểm sinh vector hai lượt và so từng byte. |
 | 6 | Icarus so TX và lưới RX P0 với model. Mỗi ca là một frame TX/RX riêng để bộ đếm khớp vòng đời của lõi. |
 | 7 | Toán tử, adjoint, dense/CG float và bảng đo 4/8/16 vòng tại spec Huy mục 14. |
-| 8 | CG fixed W32 F18, thương Q8.24, vector vòng đầu và kết quả R1/R2 cho P0/P2. |
+| 8 | CG trước FFT W24 F18, thương Q16.16, vector vòng đầu và kết quả R1/R2 cho P0/P2. |
 | 9 | Training, đồng bộ và estimator float/fixed, kiểm trên I/Q Q2.14. Kết quả sai số tại spec Huy mục 14. |
 | 10 | Sweep fixed 2.400 frame, CSV, đồ thị, replay 11 frame Questa. Đo board cần log phần cứng. |

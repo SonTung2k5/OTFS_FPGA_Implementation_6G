@@ -43,7 +43,7 @@ def _counts(mode, iq, prof, bits, taps, variance, offset, train, iters, lam=None
     else:
         taps_q = quantize_taps(taps, prof)
     data_start = TRAIN_LENGTH if train else 0
-    ydd = fixed_rx(iq, prof, offset, train=train)["grid_dd"]
+    ydd = fixed_rx(iq, prof, offset, train=train)["grid_rx"]
     if lam is None:
         lam = max(2 * variance, 2**-16)
     result = fixed_cg(ydd, taps_q, max(1, round(lam * 65536)), iters, prof, data_start)
@@ -257,7 +257,7 @@ def main(argv=None):
         _csv(args.out / "board_comparison.csv", comparisons)
     (args.out / "manifest.json").write_text(json.dumps({
         "profile": args.profile, "iterations": args.iters, "numpy_version": np.__version__,
-        "arithmetic": "fixed W32 F18 CG, Q8.24 ratios, Q2.14 CSI",
+        "arithmetic": "fixed W24 F18 CG, Q16.16 ratios, Q2.14 CSI",
         "fixtures": {case: fixtures[case] for case in cases}, "frames": detail,
     }, indent=2) + "\n", encoding="utf-8")
     _plots(args.out, rows, comparisons)

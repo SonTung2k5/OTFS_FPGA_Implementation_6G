@@ -428,19 +428,20 @@ Reference dùng `max_iters=4`, `tol=1e-3`, `λ=max(2*noise_var, 2^-16)`. Guard m
 - `doppler_three_tap` sạch, offset 0/8/16, qua lượng tử Q2.14 cho đúng timing và delay [0, 1, 2]. Sai số Doppler lớn nhất 0,0241 Hz, sai số gain lớn nhất 2,66e-5. Dung sai kiểm fixture là 5 Hz và 1e-3.
 - `fixed_training` sinh mẫu Q2.14. `fixed_sync` và `fixed_taps` xử lý số nguyên. `fixed_estimate` đổi thanh ghi đầu ra sang Hz và gain phức để so với float.
 
-### Cấu hình tạm cho RTL G5/G6 ngày 14/12
+### G5/G6 theo RTL của Khôi ngày 14/12
 
-| Khối | Quy ước của model |
+[Quy tắc số nguyên](NOTE_detector_G5_Khoi.md) thay thế đề xuất tại mục 7.6. RX bỏ CP, chạy CG trên grid_rx rồi FFT theo Doppler. Mô hình float dùng toán tử tương đương trong miền DD.
+
+| Khối | Quy ước |
 |---|---|
-| CSI | Mỗi tap gồm delay, phase_inc signed 32 bit theo vòng/2³², gain I và Q signed Q2.14. Bộ đếm thời gian Doppler bắt đầu tại đầu burst, loại offset transport. |
-| NCO | Pha modulo 2³², làm tròn half-even về địa chỉ 14 bit. LUT sin 16.384 điểm W18 F16, cos dịch 1/4 vòng. |
-| Kênh | IFFT và FFT W24 F18. Với delay ≤ CP, dịch vòng theo trục m từng cột. Tích gain và NCO làm tròn về F16, cộng các tích phức trước khi làm tròn về F18. Adjoint nhân liên hợp trước khi dịch ngược. |
-| CG | Vector W32 F18, dot W80 F36, λ unsigned Q16.16, α và β unsigned Q8.24 chia half-even. Dừng khi rho × 10⁶ ≤ rho ban đầu. Cờ 4 nếu den raw < 65.536 (2⁻²⁰), bão hòa hoặc thương tràn. |
-| Estimator | So năng lượng với ngưỡng bằng nhân chéo số nguyên. CORDIC vectoring 31 bước cho arg(C), chia 256 half-even. Khử pha bằng NCO, dịch phải 19 bit half-even cho gain Q2.14. |
+| NCO | Pha modulo 2³², nội suy 16 đoạn mỗi góc phần tư, W18 F16. |
+| Kênh | Dịch vòng theo m, trọng số phức F18, cộng các tích trước khi làm tròn half-even. Adjoint nhân liên hợp trước khi dịch ngược. |
+| CG | Vector W24 F18, dot W64 F36, λ, α và β unsigned Q16.16 chia xuống. Dừng khi rho ≤ rho ban đầu >> 20 hoặc đủ số vòng. Cờ 4 nếu bão hòa, mẫu số không dương hoặc thương tràn. |
+| Estimator | CORDIC 24 bước, 20 bit lẻ nội bộ. Kiểm độ lớn theo vec_angle. Cộng 128 rồi dịch 8 bit để tính phase_inc. Gain dịch 19 bit half-even. |
 
-Trong manifest P0/P2, mỗi mục `cg` chứa tap, timing, λ, số vòng, cờ, lỗi và vô hướng vòng đầu. File `cg_<case>_<mode>_{b,hp,q,x,r,p}.hex` lưu b ban đầu, Hp, q và x/r/p sau lần cập nhật đầu, mỗi dòng 64 bit {Q,I} theo m*N+k. `x_hat` và `bits` là kết quả cuối. R2 lấy tap từ training. Để đối chiếu RTL, dùng `rx_<case>.hex` làm đầu vào và `rx_grid_<case>.hex` sau FFT.
+Manifest ghi tap, timing, λ, số vòng, cờ và vô hướng vòng đầu. Vector b, hp, q, x, r, p vòng đầu dùng từ 48 bit {Q,I} theo m*N+k. File u là nghiệm cuối trước FFT, x_hat là lưới sau FFT. Với ca đa đường, rx_grid là đầu vào CG sau bỏ CP. Với R0, rx_grid là lưới sau FFT. R2 lấy CSI từ training.
 
-Trên tám ca sạch ở hai profile, sai số phức lớn nhất so với CG float 4 vòng trên cùng lưới RX là 1,77×10⁻⁴ (làm tròn lên), dưới dung sai tạm 0,002. Cả tám ca trả cờ 0, tổng 0 lỗi trên 41.728 bit. Sai số Doppler lớn nhất của estimator fixed là 0,0241 Hz, gain 2,73×10⁻⁵. Đây là kết quả Python. Việc xác nhận từng bit với RTL detector và estimator cần các khối DSP tương ứng.
+Chạy `python -m pytest -q tests/test_vectors_rtl.py` khi iverilog và vvp có trong PATH. Testbench kiểm thanh ghi tap, lưới sau FFT, số vòng và bộ đếm theo từng manifest. Kiểm thử Python dùng dung sai tuyệt đối 0,004 so với CG float trên ba fixture sạch. Kiểm RTL so từng bit.
 
 ### G7 sweep và log board
 

@@ -58,7 +58,7 @@ def _detector_vectors(prof, tx, fixtures, emit):
             burst = np.concatenate((fixed_training(prof), burst))
         iq, _, clips = apply_channel(iq_to_complex(burst), taps, None, NOISE_SEED, offset, prof)
         emit(f"rx_{case}", iq, 8)
-        grid = fixed_rx(iq, prof, offset, train=train)["grid_dd"]
+        grid = fixed_rx(iq, prof, offset, train=train)["grid_rx"]
         emit(f"rx_grid_{case}", grid.reshape(-1, 2), 12)
         modes = {"r1": quantize_taps(taps, prof)}
         if train:
@@ -74,10 +74,11 @@ def _detector_vectors(prof, tx, fixtures, emit):
             scalars = {}
             for key, value in cg["first"].items():
                 if isinstance(value, np.ndarray):
-                    emit(f"{prefix}_{key}", value.reshape(-1, 2), 16)
+                    emit(f"{prefix}_{key}", value.reshape(-1, 2), 12)
                 else:
                     scalars[key] = value
-            emit(f"{prefix}_x_hat", cg["x_hat"].reshape(-1, 2), 16)
+            emit(f"{prefix}_u", cg["u"].reshape(-1, 2), 12)
+            emit(f"{prefix}_x_hat", cg["x_hat"].reshape(-1, 2), 12)
             bits = (cg["x_hat"] < 0).ravel().astype(np.uint8)
             emit(f"{prefix}_bits", _bit_pairs(bits), 1)
             result[prefix] = dict(taps_q=taps_q, timing=offset, data_start=train * 4096,
@@ -144,9 +145,9 @@ def make_vectors(name, out, seed):
             **{k: rx[k] for k in ("bits_checked", "bit_errors", "clip_rx")},
             "clip_tx": tx["clip_tx"],
         }
-    manifest["cg_format"] = dict(vector="W32 F18", dot="W80 F36", alpha_beta="U32 F24",
-                                 lambda_q16="U32 F16", min_den_raw=65536, tol="1e-3",
-                                 nco="16384 points W18 F16", rounding="half-even",
+    manifest["cg_format"] = dict(vector="W24 F18", dot="W64 F36", alpha_beta="U32 F16",
+                                 lambda_q16="U32 F16", min_den_raw=1, stop="rho <= rho0 >> 20",
+                                 nco="16 segments per quadrant W18 F16", rounding="half-even, division floors",
                                  taps_q=["delay", "phase_inc_i32", "I_Q2.14", "Q_Q2.14"])
     manifest["cg"] = _detector_vectors(prof, tx, fixtures, emit)
     (out / "manifest.json").write_text(

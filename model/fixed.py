@@ -123,8 +123,9 @@ def fixed_rx(rx_iq, prof, timing, ref_bits=None, train=0):
 
 # ROM generation only. All datapath operations below use integer arithmetic.
 _TURN = 1 << 32
-_SIN = np.rint(65536 * np.sin(np.arange(16384) * (2 * np.pi / 16384))).astype(np.int64)
-_ATAN = tuple(round(math.atan(2**-i) * _TURN / math.tau) for i in range(31))
+_COS = np.rint(65536 * np.cos(np.arange(17) * (np.pi / 32))).astype(np.int64)
+_COS = np.append(_COS, 0)
+_ATAN = tuple(round(math.atan(2**-i) * _TURN / math.tau) for i in range(24))
 
 
 def _shift(values, bits):
@@ -134,9 +135,17 @@ def _shift(values, bits):
     return base + ((remainder > half) | ((remainder == half) & ((base & 1) != 0)))
 
 
+def _cosine(phase):
+    r = (phase >> 14) & 65535
+    r = np.where(phase & (1 << 30), 65536 - r, r)
+    addr, fraction = r >> 12, r & 4095
+    base = _COS[addr]
+    value = base - (((base - _COS[addr + 1]) * fraction + 2048) >> 12)
+    return np.where(((phase >> 31) ^ (phase >> 30)) & 1, -value, value)
+
+
 def _oscillator(phase):
-    addr = _shift(phase & 0xffffffff, 18) & 16383
-    return _SIN[(addr + 4096) & 16383], _SIN[addr]
+    return _cosine(phase), _cosine(phase - (1 << 30))
 
 
 def quantize_taps(taps, prof):
@@ -161,21 +170,17 @@ def _weights(taps_q, prof, data_start):
                 and -32768 <= i <= 32767 and -32768 <= q <= 32767):
             raise ValueError("Invalid quantized CSI tap")
         c, s = _oscillator(t * inc)
-        weights.append((delay, _shift(i*c - q*s, 14), _shift(i*s + q*c, 14)))
+        weights.append((delay, _shift(i*c - q*s, 12), _shift(i*s + q*c, 12)))
     return weights
 
 
-def _checked(values, width):
-    limit = 1 << (width - 1)
-    if np.any(values < -limit) or np.any(values >= limit):
-        raise OverflowError("Fixed-point saturation")
-    return values
+def _sat24(values):
+    clipped = np.clip(values, -8388608, 8388607)
+    return clipped, bool(np.any(clipped != values))
 
 
 def _fixed_channel(grid, weights, adjoint):
-    time, clips = _fft_grid(grid, inverse=True)
-    if clips:
-        raise OverflowError("IFFT saturation")
+    time = grid
     total = np.zeros_like(time)
     for delay, c, s in weights:
         if adjoint:
@@ -185,64 +190,77 @@ def _fixed_channel(grid, weights, adjoint):
         product = np.stack((i*c - q*s, i*s + q*c), axis=-1)
         # For H^H conjugate at the receiving time before undoing the delay.
         total += np.roll(product, -delay, axis=0) if adjoint else product
-    result, clips = _fft_grid(_checked(_shift(total, 16), 24), inverse=False)
-    if clips:
-        raise OverflowError("FFT saturation")
-    return result
+    return _sat24(_shift(total, 18))
 
 
 def _dot(a, b):
-    # A sum of 8192 signed W32 products fits the 80-bit accumulator.
-    return sum(int(x) * int(y) for x, y in zip(a.flat, b.flat))
+    # Up to 8192 products of signed 24-bit components fit a signed 64-bit sum.
+    return int(np.sum(a * b, dtype=np.int64))
 
 
 def _ratio(num, den):
-    quotient, remainder = divmod(num << 24, den)
-    quotient += 2 * remainder > den or (2 * remainder == den and quotient & 1)
+    if den <= 0:
+        raise ArithmeticError("Nonpositive denominator")
+    quotient = (num << 16) // den
     if quotient >= 1 << 32:
-        raise OverflowError("Unsigned Q8.24 quotient overflow")
+        raise ArithmeticError("Q16.16 quotient overflow")
     return quotient
 
 
-def fixed_cg(grid_dd, taps_q, lambda_q16, max_iters, prof, data_start=0):
-    """LMMSE-CG with W32 F18 vectors and an iq24 FFT boundary."""
-    y = np.asarray(grid_dd)
+def _axpy(a, k, b):
+    return _sat24(_shift((a << 16) + k * b, 16))
+
+
+def fixed_cg(grid_rx, taps_q, lambda_q16, max_iters, prof, data_start=0):
+    """Apply cg_solver to post-CP iq24 samples, then FFT the solution."""
+    y = np.asarray(grid_rx)
     if y.shape != (prof.M, prof.N, 2) or y.dtype.kind != "i":
         raise ValueError("Expected signed integer grid (M,N,2)")
     lam, budget = index(lambda_q16), index(max_iters)
     if not 0 <= lam < 2**32 or not 1 <= budget <= 16 or data_start not in (0, 4096):
         raise ValueError("Invalid lambda, iteration budget or burst start")
     weights = _weights(taps_q, prof, data_start)
-    x = np.zeros(y.shape, dtype=np.int64)
+    y, clipped = _sat24(y.astype(np.int64))
+    r, sat = _fixed_channel(y, weights, True)
+    failed = clipped or sat
+    p = r
+    u = np.zeros_like(y)
+    rho = initial = _dot(r, r)
     first = {}
-    used = flags = 0
-    try:
-        r = _fixed_channel(y.astype(np.int64), weights, True)
-        p = r
-        rho = initial = _dot(r, r)
-        if rho == 0 and lam == 0 and y.any() and all(not (i or q) for _, _, i, q in taps_q):
-            flags = CG_FAIL
-        while used < budget and rho * 1_000_000 > initial:
-            hp = _fixed_channel(p, weights, False)
-            q = _checked(_fixed_channel(hp, weights, True) + _shift(lam * p, 16), 32)
-            den = _dot(p, q)
-            if den < (1 << 16):  # 2^-20 in F36
-                flags = CG_FAIL
-                break
+    used = 0
+    while rho and used < budget:
+        hp, sat_h = _fixed_channel(p, weights, False)
+        q, sat_a = _fixed_channel(hp, weights, True)
+        q, sat_q = _axpy(q, lam, p)
+        den = _dot(p, q)
+        try:
             alpha = _ratio(rho, den)
-            x_next = _checked(x + _shift(alpha * p, 24), 32)
-            r_next = _checked(r - _shift(alpha * q, 24), 32)
-            rho_next = _dot(r_next, r_next)
+        except ArithmeticError:
+            failed = True
+            break
+        u, sat_u = _axpy(u, alpha, p)
+        r_next, sat_r = _axpy(r, -alpha, q)
+        rho_next = _dot(r_next, r_next)
+        used += 1
+        failed |= sat_h or sat_a or sat_q or sat_u or sat_r
+        if used == 1:
+            first = dict(b=r, hp=hp, q=q, x=u, r=r_next, rho=rho,
+                         den=den, alpha=alpha, rho_next=rho_next)
+        if failed or rho_next <= initial >> 20 or used == budget:
+            break
+        try:
             beta = _ratio(rho_next, rho)
-            p_next = _checked(r_next + _shift(beta * p, 24), 32)
-            if used == 0:
-                first = dict(b=r, hp=hp, q=q, x=x_next, r=r_next, p=p_next,
-                             rho=rho, den=den, alpha=alpha, beta=beta, rho_next=rho_next)
-            x, r, p, rho = x_next, r_next, p_next, rho_next
-            used += 1
-    except OverflowError:
-        flags = CG_FAIL
-    return dict(x_hat=x, iters=used, flags=flags, first=first)
+        except ArithmeticError:
+            failed = True
+            break
+        p, sat_p = _axpy(r_next, beta, p)
+        failed |= sat_p
+        if used == 1:
+            first.update(p=p, beta=beta)
+        r, rho = r_next, rho_next
+    x, clips = _fft_grid(u, inverse=False) if not failed else (np.zeros_like(u), 0)
+    return dict(x_hat=x, u=u, iters=used, flags=CG_FAIL if failed else 0,
+                first=first, clip_rx=clips)
 
 
 def fixed_training(prof):
@@ -275,18 +293,16 @@ def fixed_sync(rx_iq, prof):
 
 def _angle(x, y):
     """Vectoring CORDIC, signed angle in turns scaled by 2^32."""
-    x, y = int(x) << 32, int(y) << 32
+    x, y = int(x) << 20, int(y) << 20
     angle = 0
     if x < 0:
         angle = (1 << 31) if y >= 0 else -(1 << 31)
         x, y = -x, -y
     for k, step in enumerate(_ATAN):
-        if y == 0:
-            break
-        sign = 1 if y > 0 else -1
+        sign = 1 if y >= 0 else -1
         x, y = x + sign * (y >> k), y - sign * (x >> k)
         angle += sign * step
-    return angle
+    return angle, x >> 20
 
 
 def fixed_taps(rx_iq, offset, prof):
@@ -307,9 +323,10 @@ def fixed_taps(rx_iq, offset, prof):
         i, q = pulses[:, offset + delay].T
         real = int(i[1:] @ i[:-1] + q[1:] @ q[:-1])
         imag = int(q[1:] @ i[:-1] - i[1:] @ q[:-1])
-        if (real**2 + imag**2) * 512**2 < (15 * threshold)**2 or (real < 0 and imag == 0):
+        angle, mag = _angle(real, imag)
+        if (mag << 18) < (threshold // 2) * 25294 or (real < 0 and imag == 0):
             return [], flags | CSI_FAIL
-        inc = _round_shift(_angle(real, imag), 8)
+        inc = (((angle + 128 + 2**31) % _TURN) - 2**31) >> 8
         c, s = _oscillator((256 * np.arange(16) + delay) * inc)
         gi = _round_shift(int(i @ c + q @ s), 19)
         gq = _round_shift(int(q @ c - i @ s), 19)
