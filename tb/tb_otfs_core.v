@@ -4,18 +4,20 @@
 //   iverilog -g2001 -o /tmp/core tb/tb_otfs_core.v rtl/common/*.v rtl/tx/*.v rtl/rx/*.v && vvp -N /tmp/core
 `timescale 1ns/1ps
 module tb_otfs_core;
-    localparam M = 16, N = 8, LCP = 2, MN = M * N, LDATA = N * (M + LCP);
+    parameter  M = 16, N = 8, LCP = 2;                  // P2: -Ptb_otfs_core.M=128 ...N=32 ...LCP=16
+    localparam MN = M * N, LDATA = N * (M + LCP), BITS = 2 * MN;
+    localparam AW = $clog2(LDATA), RAW = $clog2(LDATA + 32);
     localparam TOL = 3;                                   // LSB of iq16
 
     reg         clk = 0, rst = 1, core_abort = 0, tx_start = 0;
     reg  [31:0] tx_seed = 0;
-    reg  [7:0]  txr_addr = 0;
+    reg  [AW-1:0]  txr_addr = 0;
     wire        tx_busy, tx_done;
     wire [15:0] tx_len;
     wire [31:0] txr_rdata, tx_cycles, clip_tx;
 
     reg         rxw_we = 0, rx_start = 0, inject_err = 0;
-    reg  [7:0]  rxw_addr = 0;
+    reg  [RAW-1:0] rxw_addr = 0;
     reg  [31:0] rxw_wdata = 0;
     reg  [1:0]  rx_mode = 0;
     reg  [15:0] rx_timing = 0;
@@ -45,7 +47,7 @@ module tb_otfs_core;
 
     always #10 clk = ~clk;
 
-    integer busy_count = 0, total, t;
+    integer busy_count = 0, total, t, want_clips;
     always @(posedge clk) if (tx_busy) busy_count = busy_count + 1;
 
     reg [1:0]  pair [0:MN-1];
@@ -73,6 +75,7 @@ module tb_otfs_core;
         integer n, j, m, k, got_r, got_i;
         real    er, ei, a, xr, xi;
         begin
+            want_clips = 0;                                       // P2 peaks can pass the iq16 range (seed 1 does)
             for (t = 0; t < LDATA; t = t + 1) begin
                 n = t / (M + LCP);
                 j = t % (M + LCP);
@@ -89,6 +92,11 @@ module tb_otfs_core;
                 end
                 er = er / $sqrt(1.0 * N);
                 ei = ei / $sqrt(1.0 * N);
+                if (er > 32767.5 || er < -32768.5 || ei > 32767.5 || ei < -32768.5) want_clips = want_clips + 1;
+                if (er > 32767.0) er = 32767.0;
+                if (er < -32768.0) er = -32768.0;
+                if (ei > 32767.0) ei = 32767.0;
+                if (ei < -32768.0) ei = -32768.0;
                 @(negedge clk); txr_addr = t;
                 @(posedge clk); #1;
                 got_r = $signed(txr_rdata[15:0]);
@@ -119,11 +127,11 @@ module tb_otfs_core;
             @(negedge clk);
             if (tx_busy || tx_done)          fail("busy/done not cleared");
             if (tx_len !== LDATA)            fail("tx_len");
-            if (clip_tx !== 0)               fail("clipping");
             if (tx_cycles !== busy_count)    fail("tx_cycles");
             for (t = 0; t < MN; t = t + 1)
                 if (dut.ref_bit_ram.mem[t] !== pair[t]) fail("ref_bit_ram");
             check_samples;
+            if (clip_tx !== want_clips)      fail("clipping");
         end
     endtask
 
@@ -202,8 +210,8 @@ module tb_otfs_core;
             frame(seed);
             multipath(count, delay);
             receive(1, delay);
-            if (bits_checked !== 256 || bit_errors !== 0) begin
-                $display("got (%0d, %0d) want (256, 0)", bits_checked, bit_errors);
+            if (bits_checked !== BITS || bit_errors !== 0) begin
+                $display("got (%0d, %0d) want (%0d, 0)", bits_checked, bit_errors, BITS);
                 fail("detector bit count");
             end
             if (flags !== 0 || cg_iters == 0 || cg_iters > rx_max_iters || tap_count !== count || sync_offset !== delay ||
@@ -250,8 +258,8 @@ module tb_otfs_core;
             inject_err = inject;
             receive(0, delay);
             inject_err = 0;
-            if (bits_checked !== 256 || bit_errors !== errs) begin
-                $display("got (%0d, %0d) want (256, %0d)", bits_checked, bit_errors, errs);
+            if (bits_checked !== BITS || bit_errors !== errs) begin
+                $display("got (%0d, %0d) want (%0d, %0d)", bits_checked, bit_errors, BITS, errs);
                 fail("loopback bit count");
             end
             if (flags !== 0 || sync_offset !== delay || clip_rx !== 0 || rx_cycles == 0)
@@ -296,11 +304,11 @@ module tb_otfs_core;
     initial begin
         repeat (3) @(negedge clk);
         rst = 0;
-        loopback(32'h12345678, 0, 0, 0, 0);       // identity: 256 bits, 0 errors
+        loopback(32'h12345678, 0, 0, 0, 0);       // identity: every bit, 0 errors
         loopback(32'h12345678, 0, 0, 1, 1);       // injected error is counted
         loopback(32'h00000001, 5, 0, 0, 0);       // delayed by 5 samples
         loopback(32'hDEADBEEF, 16, 0, 0, 0);      // largest delay
-        loopback(32'h12345678, 0, 1, 0, 256);     // inverted signal: every bit wrong
+        loopback(32'h12345678, 0, 1, 0, BITS);     // inverted signal: every bit wrong
 
         frame(32'h12345678);                      // frames that cannot be received must not report bits
         receive(1, 0);
@@ -348,22 +356,22 @@ module tb_otfs_core;
         path(0, 0, 0, 11000, 0);                  // detector: two strong paths, the second one moving
         path(1, 1, 32'sd6442451, 5000, 9000);     // +3000 Hz
         detect(32'h12345678, 2, 0);
-        frame(32'h12345678);                      // 4 rounds are too few here: model/detector.py also leaves 1 error
+        frame(32'h12345678);                      // the round limit is obeyed; on P0 4 rounds leave 1 error, as in model/detector.py
         multipath(2, 0);
         rx_max_iters = 4;
         receive(1, 0);
         rx_max_iters = 8;
-        if (cg_iters !== 4 || bits_checked !== 256 || bit_errors !== 1) fail("round limit");
+        if (cg_iters !== 4 || bits_checked !== BITS || (MN == 128 && bit_errors !== 1)) fail("round limit");
         receive(0, 0);                            // same frame again without the detector
         if (cg_iters !== 0 || tap_count !== 0) fail("old detector results kept in mode 0");
         detect(32'hDEADBEEF, 2, 7);
-        path(0, 2, -32'sd8589935, 4000, 2000);    // three paths, not sorted by delay
+        path(0, LCP, -32'sd8589935, 4000, 2000);    // three paths, not sorted by delay
         path(1, 0, 32'sd2147484, 9000, -8000);
         path(2, 1, 32'sd4294967, -5000, 5000);
         detect(32'h00000001, 3, 0);
         detect(32'hCAFEF00D, 3, 16);
 
-        path(2, 3, 0, 5000, 0);                   // delay longer than the prefix
+        path(2, LCP + 1, 0, 5000, 0);                   // delay longer than the prefix
         frame(32'h12345678);
         load_paths(3);
         receive(1, 0);
@@ -380,11 +388,11 @@ module tb_otfs_core;
         load_paths(3);
         receive(1, 0);
         if (flags !== 32'd4 || bits_checked !== 0 || bit_errors !== 0) fail("overflow should raise CG_FAIL");
-        if (rx_cycles > 3000) fail("a failed frame should stop at once");
+        if (rx_cycles > 24 * MN) fail("a failed frame should stop at once");
 
         path(0, 0, 0, 11000, 0);                  // abort at many points of a detector frame
         path(1, 1, 32'sd6442451, 5000, 9000);
-        for (n = 100; n < det_total; n = n + 1013) begin
+        for (n = 100; n < det_total; n = n + det_total / (MN > 1000 ? 4 : 11)) begin
             frame(32'h12345678);
             multipath(2, 0);
             load_paths(2);
@@ -421,10 +429,10 @@ module tb_otfs_core;
         abort_after(total - 60);               // while writing tx_ram
         frame(32'h12345678);
         loopback(32'h12345678, 0, 0, 0, 0);
-        $display("PASS tb_otfs_core: TX %0d cycles, RX %0d cycles, loopback 256 bits 0 errors, detector RX %0d cycles",
-                 total, rx_total, det_total);
+        $display("PASS tb_otfs_core: TX %0d cycles, RX %0d cycles, loopback %0d bits 0 errors, detector RX %0d cycles",
+                 total, rx_total, BITS, det_total);
         $finish;
     end
 
-    initial begin #20000000; fail("timeout"); end
+    initial begin #(64'd20000000 * (MN > 1000 ? 100 : 1)); fail("timeout"); end
 endmodule
