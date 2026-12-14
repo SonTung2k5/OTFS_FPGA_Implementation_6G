@@ -7,7 +7,9 @@ import sys
 CORE = ["rtl/common/fft_arbiter.v", "rtl/common/fft_row_core.v", "rtl/common/frame_ram.v", "rtl/common/iq_quant.v",
         "rtl/common/otfs_core.v", "rtl/tx/cp_insert.v", "rtl/tx/otfs_tx.v", "rtl/tx/prbs32.v", "rtl/tx/qpsk_mapper.v",
         "rtl/rx/ber_counter.v", "rtl/rx/cp_remove.v", "rtl/rx/otfs_rx.v", "rtl/rx/perf_counters.v",
-        "rtl/rx/qpsk_demapper.v"]
+        "rtl/rx/qpsk_demapper.v", "rtl/common/complex_mac.v", "rtl/common/fixed_div.v", "rtl/common/vec_alu.v",
+        "rtl/common/vec_angle.v", "rtl/rx/cg_solver.v", "rtl/rx/chan_apply.v", "rtl/rx/channel_estimator.v",
+        "rtl/rx/frame_sync.v", "rtl/rx/phase_nco.v", "rtl/tx/training_gen.v"]
 TRANSPORT = ["rtl/transport/uart_tx.v", "rtl/transport/uart_rx.v", "rtl/transport/byte_fifo.v", "rtl/transport/crc32.v",
              "rtl/transport/cobs_codec.v", "rtl/transport/packet_endpoint.v"]
 
