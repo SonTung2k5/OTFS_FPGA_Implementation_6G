@@ -629,10 +629,21 @@ Port chi tiết chốt tại G5/G6 sau khi khóa word length, số vòng CG và 
 | `chan_apply` (gồm cả `chan_adjoint`, chọn bằng `adj`) | lưới delay-time `MN` phần tử, bảng tap | `C·x` hoặc `Cᴴ·x` trên lưới delay-time | G5 |
 | `complex_mac`, `vec_alu`, `fixed_div` | vector, vô hướng | tích vô hướng, axpy, thương | G5 |
 | `cg_solver` | lưới delay-time `y_t` sau `cp_remove`, bảng tap, `λ` (Q16.16), `max_iters` | nghiệm `u` vào lưới (`x̂ = FFT(u)`), `cg_iters`, `CG_FAIL` | G5 |
-| `frame_sync` | `rx_ram` vùng training, ngưỡng | `sync_offset` 0..16, `SYNC_FAIL` | G6 |
-| `channel_estimator` | `rx_ram` đã căn, `sync_offset` | bảng tap ≤ 4, `tap_count`, `CSI_FAIL`, `TAP_TRUNCATED` | G6 |
+| `frame_sync` | `rx_ram` vùng training (ngưỡng tính trong khối) | `sync_offset` 0..16, `SYNC_FAIL` | G6 |
+| `channel_estimator` | `rx_ram` vùng training, `sync_offset` | bảng tap ≤ 4, `tap_count`, `CSI_FAIL`, `TAP_TRUNCATED` | G6 |
+| `vec_angle` (CORDIC) | `x`, `y` | góc `atan2(y, x)` u32 (2³² = một vòng), độ dài × 1,646760 | G6 |
 
 Thuật toán: mục 6.3 và PLAN mục 4.3–4.4.
+
+**Ngưỡng đồng bộ (`frame_sync`):** số nguyên, đơn vị LSB iq16, quyết định trùng với `sync()` trong `model/estimator.py`. Với `E(d) = Σ_k |y[256k+d]|²` (k = 0..15) và `W = Σ|y[256k+d]|²` (k = 0..15, d = 64..95), offset là `d` nhỏ nhất trong 0..16 có `16·E(d) > 3·W` và `E(d) > 256`. Không có `d` nào thì `SYNC_FAIL`. `rx_timing=0xFFFF` cần `rx_train=1` và `TRAIN_EN=1`, nếu không cũng `SYNC_FAIL`. Khi `SYNC_FAIL`, `sync_offset = 0xFFFF`.
+
+**Ước lượng kênh (`channel_estimator`):** cùng cách với `estimate()` trong `model/estimator.py`. Với `z_k = y[offset+256k+d]` và `thr = max(3·W, 4096)`:
+
+1. `d` trong 0..LCP là một tap nếu `16·E(d) > thr`. Nhiều hơn 4 thì giữ 4 tap mạnh nhất (bằng nhau thì giữ `d` nhỏ hơn), đặt `TAP_TRUNCATED`, frame vẫn được giải.
+2. `c = Σ conj(z_k)·z_{k+1}` (k = 0..14), `phase_inc = round(góc(c)/256)`.
+3. `gain = round(Σ z_k·exp(−j·phase_inc·(256k+d)) / 8)`, đơn vị F14.
+
+`CSI_FAIL` khi không có tap, `256·|c| < 15·thr`, `c` đúng nửa vòng, hoặc `gain` không vừa iq16 (điều kiện cuối không có trong model). Khi đó `tap_count = 0`. Mode 2 cần `rx_train=1` và `TRAIN_EN=1`, nếu không cũng `CSI_FAIL`; `rx_timing` là 0..16 hoặc `0xFFFF`.
 
 **Word length vector G5:** `x, r, p, q` dùng `iq24` (W24 F18) như lưới, để dùng chung FFT và `grid_ram`.
 

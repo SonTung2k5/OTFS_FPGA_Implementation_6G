@@ -115,10 +115,42 @@ Trước khi chạy mode 1 trên board:
 
 ## 6. Frame có training (14/12)
 
-`otfs_core` nhận `TRAIN_EN=1`: TX ghi 4.096 mẫu training (`rtl/tx/training_gen.v`) trước dữ liệu, `tx_len = 4096 + LDATA`. RX bỏ qua phần đó (`data_start = rx_timing + 4096`) và detector dùng `t` bắt đầu từ 4096. Đã đối chiếu P0 `doppler_three_tap` với Huy: 4.240 mẫu TX và lưới RX khớp `fixed_tx`/`fixed_rx(train=1)` từng bit, detector 0 lỗi. Self-sync (`timing = 0xFFFF`) và mode 2 vẫn trả lỗi.
+`otfs_core` nhận `TRAIN_EN=1`: TX ghi 4.096 mẫu training (`rtl/tx/training_gen.v`) trước dữ liệu, `tx_len = 4096 + LDATA`. RX bỏ qua phần đó (`data_start = rx_timing + 4096`) và detector dùng `t` bắt đầu từ 4096. Đã đối chiếu P0 `doppler_three_tap` với Huy: 4.240 mẫu TX và lưới RX khớp `fixed_tx`/`fixed_rx(train=1)` từng bit, detector 0 lỗi. Self-sync (`timing = 0xFFFF`) đã có (mục 7). Mode 2 ở mục 8.
 
 Để chạy trên board:
 
-- Thành: trong `de2_115_top` truyền `.TRAIN_EN(TRAIN_EN)` cho `u_core`, build với `TRAIN_EN=1` và `CAPS=8'h05`. `host/bridge.py` đòi `caps[0]=1` mới chạy ca có training. Core chưa tự đồng bộ, nên `timing = 0xFFFF` sẽ trả `SYNC_FAIL`.
+- Thành: trong `de2_115_top` truyền `.TRAIN_EN(TRAIN_EN)` cho `u_core`, build với `TRAIN_EN=1` và `CAPS=8'h07` (bit 1 là mode 2, mục 8). `host/bridge.py` đòi `caps[0]=1` mới chạy ca có training.
 - Tùng: thêm `rtl/tx/training_gen.v` vào `de2_115.qsf`. `tx_ram` và `rx_ram` lớn thêm 4.096 mẫu mỗi RAM (khoảng 256 Kbit).
 
+## 7. Tự đồng bộ (14/12)
+
+`rx_timing = 0xFFFF` chạy `rtl/rx/frame_sync.v`: tìm offset 0..16 từ 16 xung training rồi giải điều chế từ offset đó, `sync_offset` báo giá trị tìm được. Quy tắc ngưỡng ở spec mục 8.8. Tốn khoảng 540 đến 840 chu kỳ. Mode 0 và 1 đều dùng được.
+
+Đã kiểm trên Icarus: 600 cửa sổ RX ngẫu nhiên cho cùng kết quả với `fixed_sync` của Huy (branch `huy`, 19417c6); testbench cả core ở P0 và P2. Chưa chạy Questa, Quartus và board.
+
+- Tùng: thêm `rtl/rx/frame_sync.v` vào `de2_115.qsf`.
+- Thành: `frame_ctrl` đã nhận `timing = 0xFFFF`, không cần sửa.
+
+## 8. Ước lượng kênh trên FPGA, mode 2 (14/12)
+
+`rtl/rx/channel_estimator.v` đo tối đa 4 tap từ training rồi ghi `tap_ram`, sau đó detector chạy như mode 1. Host đọc tap bằng `READ_TAPS`. Quy tắc ở spec mục 8.8. Tốn tối đa khoảng 1.200 chu kỳ. Khối mới đi kèm: `rtl/common/vec_angle.v`.
+
+Đối chiếu trên Icarus với `fixed_estimate` của Huy (branch `huy`, 19417c6), 800 cửa sổ RX ngẫu nhiên ở P0 và P2, có nhiễu: cùng cờ và cùng delay ở mọi cửa sổ, Doppler lệch tối đa 0,0004 Hz, gain lệch tối đa 0,001.
+
+**Giới hạn: mode 2 chỉ tốt khi ít nhiễu.** Số lỗi dưới đây tính bằng model Python của Huy; 20 frame P0 và 6 frame P2 cho mỗi mức:
+
+| Ca | SNR | Tap thật (mode 1): lỗi | Tap ước lượng (mode 2): lỗi / frame giải được |
+|---|---:|---:|---:|
+| P0 `doppler_three_tap` | 25 dB | 0 | 0 / 19 |
+| | 20 dB | 0 | 7 / 17 |
+| | 12 dB | 1 | 322 / 16 |
+| P2 `doppler_four_tap_p2` | 30 dB | 0 | 0 / 6 |
+| | 25 dB | 0 | 40 / 6 |
+| | 20 dB | 0 | 406 / 3 |
+
+RTL cho đúng cùng số lỗi ở các ca P0 12 và 20 dB, nên đây là giới hạn của phương pháp: ngưỡng 6 lần nhiễu bỏ sót các tap yếu. Demo mode 2 nên dùng kênh không nhiễu hoặc từ 30 dB. Muốn tốt hơn thì phải đổi ngưỡng trong `model/estimator.py` và RTL cùng lúc.
+
+- Doppler đo được trong khoảng ±3.906 Hz. Ngoài khoảng đó kết quả sai mà không báo lỗi.
+- Tùng: thêm `rtl/rx/channel_estimator.v` và `rtl/common/vec_angle.v` vào `de2_115.qsf`.
+- Thành: `CAPS=8'h07`. `frame_ctrl` đã nhận mode 2, không cần sửa.
+- Chưa chạy Questa, Quartus và board.

@@ -57,7 +57,7 @@ module tb_otfs_core;
 
     reg [1:0]  pair [0:MN-1];
     reg [31:0] air [0:LDATA-1];           // TX samples on their way to RX
-    integer    rx_total, det_total, n;
+    integer    rx_total, det_total, est_total = 0, n;
 
     task fail(input [8*48-1:0] why);
         begin $display("FAIL: %0s (seed %h, index %0d)", why, tx_seed, t); $stop; end
@@ -240,6 +240,74 @@ module tb_otfs_core;
         end
     endtask
 
+    // training + data through the channel into the whole of rx_ram, then RX finds the offset
+    // count 0: no paths, just a delay
+    task air_all(input [31:0] seed, input integer delay, input integer count);
+        integer a, k, d;
+        real    yi, yq, c, sn, xi, xq, ri, rq, ph;
+        reg signed [15:0] oi, oq;
+        begin
+            frame(seed);
+            for (a = 0; a < 4096 + LDATA + 32; a = a + 1) begin
+                yi = 0; yq = 0;
+                for (k = 0; k < (count == 0 ? 1 : count); k = k + 1) begin
+                    d = a - delay - (count == 0 ? 0 : pd[k]);
+                    if (d >= 0 && d < 4096 + LDATA) begin
+                        @(negedge clk); txr_addr = d;
+                        @(posedge clk); #1;
+                        xi = $itor($signed(txr_rdata[15:0]));
+                        xq = $itor($signed(txr_rdata[31:16]));
+                        ph = count == 0 ? 0.0 : 2.0 * 3.14159265358979323846 * pw[k] * (a - delay) / 4294967296.0;
+                        c  = $cos(ph); sn = $sin(ph);
+                        ri = count == 0 ? 1.0 : (pi[k] * c - pq[k] * sn) / 16384.0;
+                        rq = count == 0 ? 0.0 : (pi[k] * sn + pq[k] * c) / 16384.0;
+                        yi = yi + ri * xi - rq * xq;
+                        yq = yq + ri * xq + rq * xi;
+                    end
+                end
+                oi = $rtoi($floor(yi + 0.5)); oq = $rtoi($floor(yq + 0.5));
+                @(negedge clk); rxw_we = 1; rxw_addr = a; rxw_wdata = {oq, oi};
+            end
+            @(negedge clk); rxw_we = 0;
+        end
+    endtask
+
+    // mode 2: the core must find `want` of the paths by itself; path 0 is in slot 0
+    task measure(input [31:0] seed, input integer delay, input integer count, input [15:0] timing);
+        integer k, e;
+        begin
+            air_all(seed, delay, count);
+            receive(2, timing);
+            if (flags !== 0 || sync_offset !== delay || tap_count !== count || cg_iters == 0 ||
+                bits_checked !== BITS || bit_errors !== 0) begin
+                $display("flags %0d offset %0d taps %0d rounds %0d errors %0d", flags, sync_offset, tap_count, cg_iters, bit_errors);
+                fail("mode 2");
+            end
+            for (k = 0; k < count; k = k + 1) begin          // the host can read the taps back
+                @(negedge clk); tap_raddr = k;
+                @(posedge clk); #1;
+                e = $signed(tap_rdata[47:16]) - pw[k];
+                if (tap_rdata[15:0] !== pd[k] || e > 2000 || e < -2000) fail("mode 2 tap");
+                e = $signed(tap_rdata[63:48]) - pi[k];
+                if (e > 60 || e < -60) fail("mode 2 gain I");
+                e = $signed(tap_rdata[79:64]) - pq[k];
+                if (e > 60 || e < -60) fail("mode 2 gain Q");
+            end
+        end
+    endtask
+
+    task self_sync(input [31:0] seed, input integer delay, input integer count);
+        begin
+            air_all(seed, delay, count);
+            if (count != 0) load_paths(count);
+            receive(count != 0, 16'hFFFF);
+            if (flags !== 0 || sync_offset !== delay || bits_checked !== BITS || bit_errors !== 0) begin
+                $display("flags %0d offset %0d errors %0d", flags, sync_offset, bit_errors);
+                fail("self-sync");
+            end
+        end
+    endtask
+
     // copy tx_ram into rx_ram, delayed by `delay` samples; negate = invert the whole signal
     task channel(input integer delay, input negate);
         integer a;
@@ -338,7 +406,9 @@ module tb_otfs_core;
         receive(1, 0);
         if (flags !== 32'd2 || bits_checked !== 0) fail("a tap never loaded should raise CSI_FAIL");
         receive(2, 0);
-        if (flags !== 32'd2 || bits_checked !== 0) fail("mode 2 should raise CSI_FAIL");
+        if (flags !== 32'd2 || bits_checked !== 0) fail("mode 2 without training should raise CSI_FAIL");
+        receive(3, 0);
+        if (flags !== 32'd2 || bits_checked !== 0) fail("mode 3 should raise CSI_FAIL");
         receive(0, 16'hFFFF);
         if (flags !== 32'd1 || sync_offset !== 16'hFFFF || bits_checked !== 0)
             fail("self-sync should raise SYNC_FAIL");
@@ -451,8 +521,107 @@ module tb_otfs_core;
             path(1, 0, 32'sd2147484, 9000, -8000);
             path(2, 1, 32'sd4294967, -5000, 5000);
             detect(32'hCAFEF00D, 3, 16);
+            self_sync(32'h12345678, 0, 0);        // the core finds the offset itself
+            self_sync(32'hDEADBEEF, 7, 0);
+            self_sync(32'hCAFEF00D, 16, 0);
+            path(0, 0, 0, 11000, 0);
+            path(1, 1, 32'sd6442451, 5000, 9000);
+            self_sync(32'h12345678, 9, 2);        // and then the detector, on the same frame
+            csi_count = 0;                        // mode 2: no taps from the host
+            measure(32'h12345678, 9, 2, 16'hFFFF);
+            measure(32'hDEADBEEF, 4, 2, 4);       // offset from the host, taps from the training
+            path(0, 0, 32'sd2147484, 9000, -8000);
+            path(1, 1, 32'sd4294967, -5000, 5000);
+            path(2, LCP, -32'sd8000000, 4000, 2000);          // 3725 Hz; the pulses can measure up to 3906
+            measure(32'hCAFEF00D, 16, 3, 16'hFFFF);
+            est_total = rx_cycles;
+            measure(32'h12345678, 0, 1, 0);
+            receive(0, 0);                        // same frame in mode 0: no taps, not counted as measured
+            if (tap_count !== 0 || cg_iters !== 0 || flags !== 0) fail("mode 0 after mode 2");
+
+            frame(32'h12345678);                  // estimate fails on an empty training: no bits, no taps
+            for (n = 0; n < 4096; n = n + 1) begin
+                @(negedge clk); rxw_we = 1; rxw_addr = n; rxw_wdata = 0;
+            end
+            @(negedge clk); rxw_we = 0;
+            receive(2, 0);
+            if (flags !== 32'd2 || bits_checked !== 0 || tap_count !== 0 || sync_offset !== 0) fail("empty training should raise CSI_FAIL");
+            receive(2, 16'hFFFF);                 // and here the sync fails first
+            if (flags !== 32'd1 || bits_checked !== 0 || tap_count !== 0) fail("empty training should raise SYNC_FAIL");
+            receive(2, 17);
+            if (flags !== 32'd1 || bits_checked !== 0) fail("mode 2 with a bad offset should raise SYNC_FAIL");
+            if (dut.u_est.busy) fail("refused frame must not start the estimate");
+
+            frame(32'h12345678);                  // a good frame right after a failed estimate
+            channel(0, 0);
+            for (n = 0; n < 4096; n = n + 1) begin
+                @(negedge clk); rxw_we = 1; rxw_addr = n; rxw_wdata = 0;
+            end
+            @(negedge clk); rxw_we = 0;
+            receive(2, 0);
+            if (flags !== 32'd2 || dut.u_cpr.busy) fail("failed estimate must stop the frame");
+            receive(0, 0);
+            if (flags !== 0 || bits_checked !== BITS || bit_errors !== 0) fail("receive after a failed estimate");
+
+            path(1, LCP + 1, 0, 100, 0);          // a bad tap from the host in slot 1 stays bad
+            load_paths(2);                        // when the estimator writes only slot 0
+            measure(32'h12345678, 0, 1, 0);
+            csi_count = 2;
+            receive(1, 0);
+            if (flags !== 32'd2) fail("estimate must not clear another bad tap");
+            path(1, 1, 32'sd4294967, -5000, 5000);
+
+            if (LCP >= 5) begin                   // more paths than taps: flagged, the frame still counts
+                air_all(32'h12345678, 2, 1);
+                for (n = 1; n < 6; n = n + 1)
+                    for (t = 0; t < 16; t = t + 1) begin
+                        @(negedge clk); rxw_we = 1; rxw_addr = 2 + 256*t + n; rxw_wdata = 32'd40;
+                    end
+                @(negedge clk); rxw_we = 0;
+                receive(2, 2);
+                if (flags !== 32'd8 || tap_count !== 4 || bits_checked !== BITS || bit_errors !== 0) fail("TAP_TRUNCATED");
+            end
+
+            air_all(32'h12345678, 3, 1);          // abort during the estimate, then measure again
+            @(negedge clk); rx_mode = 2; rx_timing = 16'hFFFF; rx_start = 1; rx_train = 1;
+            @(negedge clk); rx_start = 0;
+            while (!dut.u_est.busy) @(negedge clk);
+            repeat (100) @(negedge clk);
+            if (dut.u_cpr.busy) fail("data read before the estimate is done");
+            core_abort = 1;
+            @(negedge clk); core_abort = 0;
+            repeat (3) @(negedge clk);
+            if (rx_busy || rx_done || dut.u_est.busy) fail("abort did not stop the estimate");
+            measure(32'h12345678, 3, 1, 16'hFFFF);
+
+            frame(32'h12345678);                  // one sample past the limit
+            channel(17, 0);
             receive(0, 16'hFFFF);
-            if (flags !== 32'd1 || bits_checked !== 0) fail("self-sync should raise SYNC_FAIL");
+            if (flags !== 32'd1 || bits_checked !== 0 || sync_offset !== 16'hFFFF) fail("late frame should raise SYNC_FAIL");
+            frame(32'h12345678);                  // self-sync without training has nothing to look at
+            channel(0, 0);
+            train = 0;
+            receive(0, 16'hFFFF);
+            train = 1;
+            if (flags !== 32'd1 || bits_checked !== 0) fail("self-sync without training should fail");
+            if (dut.u_sync.busy) fail("refused frame must not start the sync");
+            frame(32'h12345678);                  // abort during sync, then sync again
+            channel(5, 0);
+            @(negedge clk); rx_mode = 0; rx_timing = 16'hFFFF; rx_start = 1; rx_train = 1;
+            @(negedge clk); rx_start = 0;
+            repeat (100) @(negedge clk);
+            if (!rx_busy) fail("abort test: sync already over");
+            core_abort = 1;
+            @(negedge clk); core_abort = 0;
+            repeat (3) @(negedge clk);
+            if (rx_busy || rx_done || dut.u_sync.busy) fail("abort did not stop sync");
+            self_sync(32'h12345678, 5, 0);
+            frame(32'h12345678);                  // failed sync (noise for training), then the host
+            channel(3, 0);                        // gives the offset at once
+            receive(0, 16'hFFFF);
+            if (flags !== 32'd1) fail("noise should raise SYNC_FAIL");
+            receive(0, 3);
+            if (flags !== 0 || bits_checked !== BITS || bit_errors !== 0) fail("receive after a failed sync");
             pulse_start(32'h12345678);            // abort while the training is being written
             while (dut.tx_len < 1000) @(negedge clk);
             core_abort = 1;
@@ -480,10 +649,10 @@ module tb_otfs_core;
         abort_after(total - 60);               // while writing tx_ram
         frame(32'h12345678);
         loopback(32'h12345678, 0, 0, 0, 0);
-        $display("PASS tb_otfs_core: TX %0d cycles, RX %0d cycles, loopback %0d bits 0 errors, detector RX %0d cycles",
-                 total, rx_total, BITS, det_total);
+        $display("PASS tb_otfs_core: TX %0d cycles, RX %0d cycles, loopback %0d bits 0 errors, detector RX %0d cycles, mode 2 RX %0d cycles",
+                 total, rx_total, BITS, det_total, est_total);
         $finish;
     end
 
-    initial begin #(64'd20000000 * (MN > 1000 ? 100 : 1)); fail("timeout"); end
+    initial begin #(64'd60000000 * (MN > 1000 ? 100 : 1)); fail("timeout"); end
 endmodule
