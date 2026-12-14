@@ -13,5 +13,8 @@ __pycache__/
 .pytest_cache/
 # Dữ liệu lớn của các lần chạy
 runs/**/*.iq
+# RX fixtures for tests/test_sweep.py
+!runs/20261212-193805_questa/identity/*_rx.iq
+!runs/20261212-193805_questa/awgn_20/*_rx.iq
 build/
 work/

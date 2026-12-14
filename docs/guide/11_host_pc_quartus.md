@@ -7,17 +7,16 @@ Dùng PowerShell từ thư mục gốc, Python 3.10 trở lên, Questa và Quart
 ```powershell
 python -m pip install -r host/requirements.txt
 python -m pytest -q
-git fetch origin thanh/board-uart huy
 $lab = & ./fpga/de2_115/prepare.ps1
 Push-Location $lab
 python -m pytest -q
 ```
 
-Ở `main` tại `e4d2da0`, `packet_endpoint` mới có chiều nhận, còn thiếu top, bộ điều khiển và self-test. [prepare.ps1](../../fpga/de2_115/prepare.ps1) tạo thư mục mới trong `build/`, giữ nguyên nhánh và index. Script dùng RTL board, transport và testbench đi kèm của Thành ở `58703c9`, model và vector P0 của Huy ở `19417c6`. Lõi DSP, host và script Questa lấy từ workspace. Script nối `.TRAIN_EN(TRAIN_EN)` cho `u_core` chỉ trong bản sao theo [ghi chú bàn giao](../design/block_specs/NOTE_ban_giao_Khoi.md). Sau khi chỉnh source, chạy lại script từ gốc để tạo bản mới.
+[prepare.ps1](../../fpga/de2_115/prepare.ps1) sao chép mã nguồn hiện tại từ workspace vào thư mục mới trong `build/`, gồm cả các file mới chưa được Git theo dõi nếu không bị ignore. Board top đã nối `.TRAIN_EN(TRAIN_EN)` cho `u_core` theo [ghi chú bàn giao](../design/block_specs/NOTE_ban_giao_Khoi.md). Sau khi chỉnh source, chạy lại script từ gốc để tạo bản mới.
 
 ## Mô phỏng không cần bo
 
-Trong `$lab`, chạy từng lệnh lần lượt. Mỗi script trả mã khác 0 khi có lỗi. Trên nhánh chưa tích hợp, một số testbench sẽ báo `SKIP` và G4 báo thiếu board.
+Trong `$lab`, chạy từng lệnh lần lượt. Mỗi script trả mã khác 0 khi có lỗi.
 
 ```powershell
 foreach ($g in 0,2,3,4,5,6) {

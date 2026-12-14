@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate wire-level packet vectors: python3 tb/gen_vectors.py g0
+"""Generate wire-level packet vectors: python3 tb/gen_vectors.py g0|g4
 .hex format: one hex byte per line; lines 0-1 = length n (little-endian), then n bytes."""
 import os
 import struct
@@ -76,13 +76,46 @@ def vectors():
     }
 
 
+def tx_samples(path):
+    """576 READ_TX bytes from a $writememh dump of tx_ram (one 32-bit word per line, sample bytes little-endian)."""
+    words = [int(l, 16) for l in open(path).read().split("\n") if l.strip() and not l.startswith("//")]
+    assert len(words) == 144, len(words)
+    return b"".join(struct.pack("<I", w) for w in words)
+
+
+def vectors_g4(tb_dir):
+    # source: tb/vectors/g4/tx_dump.hex written by tb_frame_ctrl (real otfs_core, P0, seed 0x12345678);
+    # switch to Huy's tb/vectors/p0/tx_iq.hex when it exists
+    tx = tx_samples(os.path.join(tb_dir, "vectors", "g4", "tx_dump.hex"))
+    rx = tx + bytes(128)                               # identity channel: 144 samples + 32 zero samples
+    u32, u16 = (lambda v: struct.pack("<I", v)), (lambda v: struct.pack("<H", v))
+    start = u32(0x12345678) + b"\x00"
+    return {
+        "start_tx": packet(0x02, 1, 1, start),
+        "read_tx_0": packet(0x04, 2, 1, u32(0) + u16(512)),
+        "read_tx_512": packet(0x04, 3, 1, u32(512) + u16(64)),
+        "begin_rx": packet(0x05, 4, 1, u32(176) + u16(0)),
+        "write_rx_0": packet(0x06, 5, 1, u32(0) + rx[:512]),
+        "write_rx_512": packet(0x06, 6, 1, u32(512) + rx[512:]),
+        "commit_rx": packet(0x07, 7, 1),
+        "start_rx": packet(0x09, 8, 1, b"\x00\x00" + u32(0)),
+        "read_result": packet(0x0A, 9, 1),
+        "release": packet(0x0B, 10, 1),
+        "get_status": packet(0x03, 11, 0),
+        "start_tx_bad_crc": packet(0x02, 12, 1, start, bad_crc=True),
+        "read_tx_wrong_id": packet(0x04, 13, 9, u32(0) + u16(512)),
+        "tx_bytes": tx,
+    }
+
+
 def main():
     self_check()
-    if sys.argv[1:] != ["g0"]:
-        sys.exit("usage: gen_vectors.py g0")
-    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vectors", "g0")
+    if sys.argv[1:] not in (["g0"], ["g4"]):
+        sys.exit("usage: gen_vectors.py g0|g4")
+    tb_dir = os.path.dirname(os.path.abspath(__file__))
+    d = os.path.join(tb_dir, "vectors", sys.argv[1])
     os.makedirs(d, exist_ok=True)
-    for name, data in vectors().items():
+    for name, data in (vectors() if sys.argv[1] == "g0" else vectors_g4(tb_dir)).items():
         write_hex(os.path.join(d, name + ".hex"), data)
         print(f"{name}.hex  {len(data)} bytes")
 
