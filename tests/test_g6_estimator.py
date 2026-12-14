@@ -40,3 +40,17 @@ def test_tap_truncation():
     estimates, flags = estimate(iq_to_complex(iq), 0, p)
     assert flags == TAP_TRUNCATED
     assert [d for d, _, _ in estimates] == [0, 2, 3, 4]
+    estimated_fixed, fixed_flags = fixed_estimate(iq, 0, p)
+    assert fixed_flags == TAP_TRUNCATED
+    assert [d for d, _, _ in estimated_fixed] == [0, 2, 3, 4]
+
+
+def test_fixed_invalid_training():
+    iq = np.zeros((P0.lrx(1), 2), np.int16)
+    assert fixed_sync(iq, P0) == (None, SYNC_FAIL)
+    assert fixed_estimate(iq, 0, P0) == ([], CSI_FAIL)
+    iq[17:4096:256, 0] = 8192
+    assert fixed_sync(iq, P0) == (None, SYNC_FAIL)
+    iq.fill(0)
+    iq[:4096:512, 0] = 8192
+    assert fixed_estimate(iq, 0, P0) == ([], CSI_FAIL)

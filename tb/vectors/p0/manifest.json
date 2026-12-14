@@ -143,6 +143,238 @@
       "W": 2,
       "F": 0,
       "words": 128
+    },
+    {
+      "name": "training",
+      "file": "training.hex",
+      "format": "iq16",
+      "W": 16,
+      "F": 14,
+      "words": 4096
+    },
+    {
+      "name": "rx_static_two_tap",
+      "file": "rx_static_two_tap.hex",
+      "format": "iq16",
+      "W": 16,
+      "F": 14,
+      "words": 176
+    },
+    {
+      "name": "rx_grid_static_two_tap",
+      "file": "rx_grid_static_two_tap.hex",
+      "format": "iq24",
+      "W": 24,
+      "F": 18,
+      "words": 128
+    },
+    {
+      "name": "cg_static_two_tap_r1_b",
+      "file": "cg_static_two_tap_r1_b.hex",
+      "format": "iq32",
+      "W": 32,
+      "F": 18,
+      "words": 128
+    },
+    {
+      "name": "cg_static_two_tap_r1_hp",
+      "file": "cg_static_two_tap_r1_hp.hex",
+      "format": "iq32",
+      "W": 32,
+      "F": 18,
+      "words": 128
+    },
+    {
+      "name": "cg_static_two_tap_r1_q",
+      "file": "cg_static_two_tap_r1_q.hex",
+      "format": "iq32",
+      "W": 32,
+      "F": 18,
+      "words": 128
+    },
+    {
+      "name": "cg_static_two_tap_r1_x",
+      "file": "cg_static_two_tap_r1_x.hex",
+      "format": "iq32",
+      "W": 32,
+      "F": 18,
+      "words": 128
+    },
+    {
+      "name": "cg_static_two_tap_r1_r",
+      "file": "cg_static_two_tap_r1_r.hex",
+      "format": "iq32",
+      "W": 32,
+      "F": 18,
+      "words": 128
+    },
+    {
+      "name": "cg_static_two_tap_r1_p",
+      "file": "cg_static_two_tap_r1_p.hex",
+      "format": "iq32",
+      "W": 32,
+      "F": 18,
+      "words": 128
+    },
+    {
+      "name": "cg_static_two_tap_r1_x_hat",
+      "file": "cg_static_two_tap_r1_x_hat.hex",
+      "format": "iq32",
+      "W": 32,
+      "F": 18,
+      "words": 128
+    },
+    {
+      "name": "cg_static_two_tap_r1_bits",
+      "file": "cg_static_two_tap_r1_bits.hex",
+      "format": "bit_pair",
+      "W": 2,
+      "F": 0,
+      "words": 128
+    },
+    {
+      "name": "rx_doppler_three_tap",
+      "file": "rx_doppler_three_tap.hex",
+      "format": "iq16",
+      "W": 16,
+      "F": 14,
+      "words": 4272
+    },
+    {
+      "name": "rx_grid_doppler_three_tap",
+      "file": "rx_grid_doppler_three_tap.hex",
+      "format": "iq24",
+      "W": 24,
+      "F": 18,
+      "words": 128
+    },
+    {
+      "name": "cg_doppler_three_tap_r1_b",
+      "file": "cg_doppler_three_tap_r1_b.hex",
+      "format": "iq32",
+      "W": 32,
+      "F": 18,
+      "words": 128
+    },
+    {
+      "name": "cg_doppler_three_tap_r1_hp",
+      "file": "cg_doppler_three_tap_r1_hp.hex",
+      "format": "iq32",
+      "W": 32,
+      "F": 18,
+      "words": 128
+    },
+    {
+      "name": "cg_doppler_three_tap_r1_q",
+      "file": "cg_doppler_three_tap_r1_q.hex",
+      "format": "iq32",
+      "W": 32,
+      "F": 18,
+      "words": 128
+    },
+    {
+      "name": "cg_doppler_three_tap_r1_x",
+      "file": "cg_doppler_three_tap_r1_x.hex",
+      "format": "iq32",
+      "W": 32,
+      "F": 18,
+      "words": 128
+    },
+    {
+      "name": "cg_doppler_three_tap_r1_r",
+      "file": "cg_doppler_three_tap_r1_r.hex",
+      "format": "iq32",
+      "W": 32,
+      "F": 18,
+      "words": 128
+    },
+    {
+      "name": "cg_doppler_three_tap_r1_p",
+      "file": "cg_doppler_three_tap_r1_p.hex",
+      "format": "iq32",
+      "W": 32,
+      "F": 18,
+      "words": 128
+    },
+    {
+      "name": "cg_doppler_three_tap_r1_x_hat",
+      "file": "cg_doppler_three_tap_r1_x_hat.hex",
+      "format": "iq32",
+      "W": 32,
+      "F": 18,
+      "words": 128
+    },
+    {
+      "name": "cg_doppler_three_tap_r1_bits",
+      "file": "cg_doppler_three_tap_r1_bits.hex",
+      "format": "bit_pair",
+      "W": 2,
+      "F": 0,
+      "words": 128
+    },
+    {
+      "name": "cg_doppler_three_tap_r2_b",
+      "file": "cg_doppler_three_tap_r2_b.hex",
+      "format": "iq32",
+      "W": 32,
+      "F": 18,
+      "words": 128
+    },
+    {
+      "name": "cg_doppler_three_tap_r2_hp",
+      "file": "cg_doppler_three_tap_r2_hp.hex",
+      "format": "iq32",
+      "W": 32,
+      "F": 18,
+      "words": 128
+    },
+    {
+      "name": "cg_doppler_three_tap_r2_q",
+      "file": "cg_doppler_three_tap_r2_q.hex",
+      "format": "iq32",
+      "W": 32,
+      "F": 18,
+      "words": 128
+    },
+    {
+      "name": "cg_doppler_three_tap_r2_x",
+      "file": "cg_doppler_three_tap_r2_x.hex",
+      "format": "iq32",
+      "W": 32,
+      "F": 18,
+      "words": 128
+    },
+    {
+      "name": "cg_doppler_three_tap_r2_r",
+      "file": "cg_doppler_three_tap_r2_r.hex",
+      "format": "iq32",
+      "W": 32,
+      "F": 18,
+      "words": 128
+    },
+    {
+      "name": "cg_doppler_three_tap_r2_p",
+      "file": "cg_doppler_three_tap_r2_p.hex",
+      "format": "iq32",
+      "W": 32,
+      "F": 18,
+      "words": 128
+    },
+    {
+      "name": "cg_doppler_three_tap_r2_x_hat",
+      "file": "cg_doppler_three_tap_r2_x_hat.hex",
+      "format": "iq32",
+      "W": 32,
+      "F": 18,
+      "words": 128
+    },
+    {
+      "name": "cg_doppler_three_tap_r2_bits",
+      "file": "cg_doppler_three_tap_r2_bits.hex",
+      "format": "bit_pair",
+      "W": 2,
+      "F": 0,
+      "words": 128
     }
   ],
   "fft": {
@@ -227,6 +459,132 @@
       "noise_seed": 41,
       "noise_var": 0.005000120263494965,
       "channel_clip": 0
+    }
+  },
+  "cg_format": {
+    "vector": "W32 F18",
+    "dot": "W80 F36",
+    "alpha_beta": "U32 F24",
+    "lambda_q16": "U32 F16",
+    "min_den_raw": 65536,
+    "tol": "1e-3",
+    "nco": "16384 points W18 F16",
+    "rounding": "half-even",
+    "taps_q": [
+      "delay",
+      "phase_inc_i32",
+      "I_Q2.14",
+      "Q_Q2.14"
+    ]
+  },
+  "cg": {
+    "cg_static_two_tap_r1": {
+      "taps_q": [
+        [
+          0,
+          0,
+          13926,
+          0
+        ],
+        [
+          1,
+          0,
+          4915,
+          -1638
+        ]
+      ],
+      "timing": 0,
+      "data_start": 0,
+      "lambda_q16": 1,
+      "max_iters": 4,
+      "iters": 4,
+      "flags": 0,
+      "channel_clip": 0,
+      "first": {
+        "rho": 3492056596270,
+        "den": 3855979495265,
+        "alpha": 15193802,
+        "beta": 981706,
+        "rho_next": 204334945072
+      },
+      "bits_checked": 256,
+      "bit_errors": 0
+    },
+    "cg_doppler_three_tap_r1": {
+      "taps_q": [
+        [
+          0,
+          0,
+          13926,
+          0
+        ],
+        [
+          1,
+          1073742,
+          4915,
+          -1638
+        ],
+        [
+          2,
+          -2147484,
+          2949,
+          1966
+        ]
+      ],
+      "timing": 8,
+      "data_start": 4096,
+      "lambda_q16": 1,
+      "max_iters": 4,
+      "iters": 4,
+      "flags": 0,
+      "channel_clip": 0,
+      "first": {
+        "rho": 4697355080180,
+        "den": 7038578310105,
+        "alpha": 11196656,
+        "beta": 1663174,
+        "rho_next": 465662460370
+      },
+      "bits_checked": 256,
+      "bit_errors": 0
+    },
+    "cg_doppler_three_tap_r2": {
+      "taps_q": [
+        [
+          0,
+          0,
+          13926,
+          0
+        ],
+        [
+          1,
+          1073735,
+          4915,
+          -1638
+        ],
+        [
+          2,
+          -2147432,
+          2949,
+          1966
+        ]
+      ],
+      "timing": 8,
+      "data_start": 4096,
+      "lambda_q16": 1,
+      "max_iters": 4,
+      "iters": 4,
+      "flags": 0,
+      "channel_clip": 0,
+      "first": {
+        "rho": 4697396328156,
+        "den": 7038705566363,
+        "alpha": 11196552,
+        "beta": 1663132,
+        "rho_next": 465654652120
+      },
+      "bits_checked": 256,
+      "bit_errors": 0
     }
   }
 }

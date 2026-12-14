@@ -70,10 +70,10 @@ def test_fixed_rx_errors_and_window():
     p = load_profile("p0")
     tx = fixed_tx(SEED, p)
     iq = np.pad(tx["tx_iq16"], ((0, 32), (0, 0)))
-    # The first useful I sample is zero for this seed. Sample 6 is nonzero.
+    # Inverting sample 6 moves four decisions across the QPSK boundary.
     index = 6
     iq[index, 0] = -iq[index, 0]
-    assert fixed_rx(iq, p, 0, tx["bits"])["bit_errors"] > 0
+    assert fixed_rx(iq, p, 0, tx["bits"])["bit_errors"] == 4
     assert fixed_rx(iq, p, 0)["bits_checked"] == 0
     for timing in (-1, 17, 33):
         with pytest.raises(ValueError):
@@ -107,3 +107,11 @@ def test_vectors(tmp_path):
     assert len(original["fft_out.hex"].splitlines()) == 32
     outcome = json.loads(original["manifest.json"])["expected"]["rx_identity_s0"]
     assert (outcome["bits_checked"], outcome["bit_errors"]) == (256, 0)
+    cg = json.loads(original["manifest.json"])["cg"]
+    for key in ("cg_static_two_tap_r1", "cg_doppler_three_tap_r1", "cg_doppler_three_tap_r2"):
+        assert cg[key]["flags"] == cg[key]["bit_errors"] == 0
+        assert cg[key]["first"]["den"] > 0
+        assert original[f"{key}_bits.hex"] == original["tx_bits.hex"]
+        for stage in ("b", "hp", "q", "x", "r", "p", "x_hat"):
+            words = original[f"{key}_{stage}.hex"].splitlines()
+            assert len(words) == 128 and all(len(word) == 16 for word in words)

@@ -7,7 +7,8 @@ import numpy as np
 
 from .channel import apply_channel
 from .config import case_taps, load_channel_cases, load_profile
-from .fixed import fft_row_fixed, fixed_rx, fixed_tx
+from .fixed import (fft_row_fixed, fixed_cg, fixed_rx, fixed_sync, fixed_taps,
+                    fixed_training, fixed_tx, quantize_taps)
 from .iq import iq_to_complex
 
 DEFAULT_SEED = 0x12345678
@@ -17,7 +18,7 @@ NOISE_SEED = 41
 def write_hex(path, words, digits):
     with Path(path).open("w", encoding="ascii", newline="\n") as stream:
         for word in words:
-            if digits in (8, 12):
+            if digits in (8, 12, 16):
                 i, q = word
                 width = digits * 2
                 mask = (1 << width) - 1
@@ -41,6 +42,52 @@ def _fft_cases(n):
     ]
 
 
+def _detector_vectors(prof, tx, fixtures, emit):
+    """Export solver inputs, first iteration and decisions for R1/R2."""
+    cases = ["static_two_tap", "doppler_three_tap"]
+    if prof.profile_id == 2:
+        cases.append("doppler_four_tap_p2")
+    result = {}
+    emit("training", fixed_training(prof), 8)
+    for case in cases:
+        taps = case_taps(fixtures[case])
+        train = int(fixtures[case].get("train", False))
+        offset = 8 if train else 0
+        burst = tx["tx_iq16"]
+        if train:
+            burst = np.concatenate((fixed_training(prof), burst))
+        iq, _, clips = apply_channel(iq_to_complex(burst), taps, None, NOISE_SEED, offset, prof)
+        emit(f"rx_{case}", iq, 8)
+        grid = fixed_rx(iq, prof, offset, train=train)["grid_dd"]
+        emit(f"rx_grid_{case}", grid.reshape(-1, 2), 12)
+        modes = {"r1": quantize_taps(taps, prof)}
+        if train:
+            timing, flags = fixed_sync(iq, prof)
+            if flags or timing != offset:
+                raise ValueError(f"Training sync failed for {case}")
+            modes["r2"], flags = fixed_taps(iq, timing, prof)
+            if flags:
+                raise ValueError(f"Channel estimation failed for {case}")
+        for mode, taps_q in modes.items():
+            prefix = f"cg_{case}_{mode}"
+            cg = fixed_cg(grid, taps_q, 1, 4, prof, train * 4096)
+            scalars = {}
+            for key, value in cg["first"].items():
+                if isinstance(value, np.ndarray):
+                    emit(f"{prefix}_{key}", value.reshape(-1, 2), 16)
+                else:
+                    scalars[key] = value
+            emit(f"{prefix}_x_hat", cg["x_hat"].reshape(-1, 2), 16)
+            bits = (cg["x_hat"] < 0).ravel().astype(np.uint8)
+            emit(f"{prefix}_bits", _bit_pairs(bits), 1)
+            result[prefix] = dict(taps_q=taps_q, timing=offset, data_start=train * 4096,
+                                  lambda_q16=1, max_iters=4, iters=cg["iters"], flags=cg["flags"],
+                                  channel_clip=clips, first=scalars,
+                                  bits_checked=0 if cg["flags"] else bits.size,
+                                  bit_errors=0 if cg["flags"] else int(np.count_nonzero(bits != tx["bits"])))
+    return result
+
+
 def make_vectors(name, out, seed):
     prof = load_profile(name)
     tx = fixed_tx(seed, prof)
@@ -51,8 +98,8 @@ def make_vectors(name, out, seed):
     def emit(name, words, digits):
         file = f"{name}.hex"
         write_hex(out / file, words, digits)
-        width, frac = {1: (2, 0), 8: (16, 14), 12: (24, 18)}[digits]
-        fmt = {1: "bit_pair", 8: "iq16", 12: "iq24"}[digits]
+        width, frac = {1: (2, 0), 8: (16, 14), 12: (24, 18), 16: (32, 18)}[digits]
+        fmt = {1: "bit_pair", 8: "iq16", 12: "iq24", 16: "iq32"}[digits]
         stages.append({"name": name, "file": file, "format": fmt,
                        "W": width, "F": frac, "words": len(words)})
 
@@ -97,6 +144,11 @@ def make_vectors(name, out, seed):
             **{k: rx[k] for k in ("bits_checked", "bit_errors", "clip_rx")},
             "clip_tx": tx["clip_tx"],
         }
+    manifest["cg_format"] = dict(vector="W32 F18", dot="W80 F36", alpha_beta="U32 F24",
+                                 lambda_q16="U32 F16", min_den_raw=65536, tol="1e-3",
+                                 nco="16384 points W18 F16", rounding="half-even",
+                                 taps_q=["delay", "phase_inc_i32", "I_Q2.14", "Q_Q2.14"])
+    manifest["cg"] = _detector_vectors(prof, tx, fixtures, emit)
     (out / "manifest.json").write_text(
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n"
     )

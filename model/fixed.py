@@ -1,11 +1,13 @@
-"""Integer reference for the RTL mode-0 datapath (iq24 W24 F18)."""
+"""Integer reference for OTFS transforms, detection and channel estimation."""
+import math
 from operator import index
 
 import numpy as np
 
 from .prbs import prbs_bits
-from .estimator import estimate, sync, training
-from .iq import iq_to_complex, quantize
+from .detector import CG_FAIL
+from .estimator import CSI_FAIL, SYNC_FAIL, TAP_TRUNCATED
+from .iq import quantize
 
 _QCOS = (65536, 64277, 60547, 54491, 46341, 36410, 25080, 12785, 0)
 
@@ -119,16 +121,206 @@ def fixed_rx(rx_iq, prof, timing, ref_bits=None, train=0):
     }
 
 
+# ROM generation only. All datapath operations below use integer arithmetic.
+_TURN = 1 << 32
+_SIN = np.rint(65536 * np.sin(np.arange(16384) * (2 * np.pi / 16384))).astype(np.int64)
+_ATAN = tuple(round(math.atan(2**-i) * _TURN / math.tau) for i in range(31))
+
+
+def _shift(values, bits):
+    base = values >> bits
+    remainder = values & ((1 << bits) - 1)
+    half = 1 << (bits - 1)
+    return base + ((remainder > half) | ((remainder == half) & ((base & 1) != 0)))
+
+
+def _oscillator(phase):
+    addr = _shift(phase & 0xffffffff, 18) & 16383
+    return _SIN[(addr + 4096) & 16383], _SIN[addr]
+
+
+def quantize_taps(taps, prof):
+    """Encode physical CSI as (delay, signed phase increment, I14, Q14)."""
+    gains, clips = quantize([gain for _, _, gain in taps])
+    if clips:
+        raise ValueError("Tap gain exceeds Q2.14")
+    return [(index(d), round(hz * _TURN / prof.FS), int(i), int(q))
+            for (d, hz, _), (i, q) in zip(taps, gains)]
+
+
+def _weights(taps_q, prof, data_start):
+    if not 1 <= len(taps_q) <= 4:
+        raise ValueError("Expected one to four CSI taps")
+    # With delay <= CP each useful column undergoes a circular shift.
+    t = (data_start + prof.LCP + np.arange(prof.M)[:, None]
+         + (prof.M + prof.LCP) * np.arange(prof.N))
+    weights = []
+    for tap in taps_q:
+        delay, inc, i, q = map(index, tap)
+        if not (0 <= delay <= prof.LCP and -2**31 <= inc < 2**31
+                and -32768 <= i <= 32767 and -32768 <= q <= 32767):
+            raise ValueError("Invalid quantized CSI tap")
+        c, s = _oscillator(t * inc)
+        weights.append((delay, _shift(i*c - q*s, 14), _shift(i*s + q*c, 14)))
+    return weights
+
+
+def _checked(values, width):
+    limit = 1 << (width - 1)
+    if np.any(values < -limit) or np.any(values >= limit):
+        raise OverflowError("Fixed-point saturation")
+    return values
+
+
+def _fixed_channel(grid, weights, adjoint):
+    time, clips = _fft_grid(grid, inverse=True)
+    if clips:
+        raise OverflowError("IFFT saturation")
+    total = np.zeros_like(time)
+    for delay, c, s in weights:
+        if adjoint:
+            s = -s
+        src = time if adjoint else np.roll(time, delay, axis=0)
+        i, q = src[..., 0], src[..., 1]
+        product = np.stack((i*c - q*s, i*s + q*c), axis=-1)
+        # For H^H conjugate at the receiving time before undoing the delay.
+        total += np.roll(product, -delay, axis=0) if adjoint else product
+    result, clips = _fft_grid(_checked(_shift(total, 16), 24), inverse=False)
+    if clips:
+        raise OverflowError("FFT saturation")
+    return result
+
+
+def _dot(a, b):
+    # A sum of 8192 signed W32 products fits the 80-bit accumulator.
+    return sum(int(x) * int(y) for x, y in zip(a.flat, b.flat))
+
+
+def _ratio(num, den):
+    quotient, remainder = divmod(num << 24, den)
+    quotient += 2 * remainder > den or (2 * remainder == den and quotient & 1)
+    if quotient >= 1 << 32:
+        raise OverflowError("Unsigned Q8.24 quotient overflow")
+    return quotient
+
+
+def fixed_cg(grid_dd, taps_q, lambda_q16, max_iters, prof, data_start=0):
+    """LMMSE-CG with W32 F18 vectors and an iq24 FFT boundary."""
+    y = np.asarray(grid_dd)
+    if y.shape != (prof.M, prof.N, 2) or y.dtype.kind != "i":
+        raise ValueError("Expected signed integer grid (M,N,2)")
+    lam, budget = index(lambda_q16), index(max_iters)
+    if not 0 <= lam < 2**32 or not 1 <= budget <= 16 or data_start not in (0, 4096):
+        raise ValueError("Invalid lambda, iteration budget or burst start")
+    weights = _weights(taps_q, prof, data_start)
+    x = np.zeros(y.shape, dtype=np.int64)
+    first = {}
+    used = flags = 0
+    try:
+        r = _fixed_channel(y.astype(np.int64), weights, True)
+        p = r
+        rho = initial = _dot(r, r)
+        if rho == 0 and lam == 0 and y.any() and all(not (i or q) for _, _, i, q in taps_q):
+            flags = CG_FAIL
+        while used < budget and rho * 1_000_000 > initial:
+            hp = _fixed_channel(p, weights, False)
+            q = _checked(_fixed_channel(hp, weights, True) + _shift(lam * p, 16), 32)
+            den = _dot(p, q)
+            if den < (1 << 16):  # 2^-20 in F36
+                flags = CG_FAIL
+                break
+            alpha = _ratio(rho, den)
+            x_next = _checked(x + _shift(alpha * p, 24), 32)
+            r_next = _checked(r - _shift(alpha * q, 24), 32)
+            rho_next = _dot(r_next, r_next)
+            beta = _ratio(rho_next, rho)
+            p_next = _checked(r_next + _shift(beta * p, 24), 32)
+            if used == 0:
+                first = dict(b=r, hp=hp, q=q, x=x_next, r=r_next, p=p_next,
+                             rho=rho, den=den, alpha=alpha, beta=beta, rho_next=rho_next)
+            x, r, p, rho = x_next, r_next, p_next, rho_next
+            used += 1
+    except OverflowError:
+        flags = CG_FAIL
+    return dict(x_hat=x, iters=used, flags=flags, first=first)
+
+
 def fixed_training(prof):
-    """Training ROM samples in the wire Q2.14 format."""
-    return quantize(training(prof))[0]
+    iq = np.zeros((prof.lburst(1) - prof.LDATA, 2), dtype=np.int16)
+    iq[::256, 0] = 8192
+    return iq
+
+
+def _training_energy(rx_iq):
+    iq = np.asarray(rx_iq)
+    if iq.ndim != 2 or iq.shape[1] != 2 or iq.dtype != np.int16:
+        raise ValueError("Expected int16 training samples (L,2)")
+    if len(iq) < 4096:
+        return None, None, None
+    pulses = iq[:4096].astype(np.int64).reshape(16, 256, 2)
+    energy = np.sum(pulses * pulses, axis=(0, 2))
+    # Threshold times 512 in raw squared Q2.14 units.
+    threshold = max(6 * int(energy[64:96].sum()), 512 * 16)
+    return pulses, energy, threshold
 
 
 def fixed_sync(rx_iq, prof):
-    """Run the synchronization reference on Q2.14 wire samples."""
-    return sync(iq_to_complex(rx_iq), prof)
+    _, energy, threshold = _training_energy(rx_iq)
+    if energy is not None:
+        hits = np.flatnonzero(32 * energy[:17 + prof.LCP] > threshold)
+        if hits.size and hits[0] <= 16:
+            return int(hits[0]), 0
+    return None, SYNC_FAIL
+
+
+def _angle(x, y):
+    """Vectoring CORDIC, signed angle in turns scaled by 2^32."""
+    x, y = int(x) << 32, int(y) << 32
+    angle = 0
+    if x < 0:
+        angle = (1 << 31) if y >= 0 else -(1 << 31)
+        x, y = -x, -y
+    for k, step in enumerate(_ATAN):
+        if y == 0:
+            break
+        sign = 1 if y > 0 else -1
+        x, y = x + sign * (y >> k), y - sign * (x >> k)
+        angle += sign * step
+    return angle
+
+
+def fixed_taps(rx_iq, offset, prof):
+    """Estimate CSI directly in SET_CSI integers from the pulse train."""
+    pulses, energy, threshold = _training_energy(rx_iq)
+    if pulses is None or not 0 <= offset <= 16:
+        return [], SYNC_FAIL
+    powers = energy[offset:offset + prof.LCP + 1]
+    hits = np.flatnonzero(32 * powers > threshold)
+    if not hits.size:
+        return [], CSI_FAIL
+    flags = 0
+    if hits.size > 4:
+        hits = np.sort(hits[np.argsort(-powers[hits], kind="stable")[:4]])
+        flags = TAP_TRUNCATED
+    taps = []
+    for delay in hits.tolist():
+        i, q = pulses[:, offset + delay].T
+        real = int(i[1:] @ i[:-1] + q[1:] @ q[:-1])
+        imag = int(q[1:] @ i[:-1] - i[1:] @ q[:-1])
+        if (real**2 + imag**2) * 512**2 < (15 * threshold)**2 or (real < 0 and imag == 0):
+            return [], flags | CSI_FAIL
+        inc = _round_shift(_angle(real, imag), 8)
+        c, s = _oscillator((256 * np.arange(16) + delay) * inc)
+        gi = _round_shift(int(i @ c + q @ s), 19)
+        gq = _round_shift(int(q @ c - i @ s), 19)
+        if not (-32768 <= gi <= 32767 and -32768 <= gq <= 32767):
+            return [], flags | CSI_FAIL
+        taps.append((delay, inc, gi, gq))
+    return taps, flags
 
 
 def fixed_estimate(rx_iq, offset, prof):
-    """Estimate from Q2.14 input with float phase and gain as a reference."""
-    return estimate(iq_to_complex(rx_iq), offset, prof)
+    """Decode the fixed tap register values into Hz and physical gain."""
+    taps, flags = fixed_taps(rx_iq, offset, prof)
+    return [(d, inc * prof.FS / _TURN, complex(i, q) / 16384)
+            for d, inc, i, q in taps], flags

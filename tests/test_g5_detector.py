@@ -58,3 +58,45 @@ def test_zero_residual_and_singular_channel():
     assert not x.any() and (used, flags) == (0, 0)
     _, _, flags = detect_cg(zero + 1, [(0, 0, 0)], 0, 8, P0)
     assert flags & CG_FAIL
+
+
+@pytest.mark.parametrize("name,case", [("p0", "static_two_tap"), ("p0", "doppler_three_tap"),
+                                       ("p2", "doppler_four_tap_p2")])
+def test_fixed_detector(name, case):
+    from model.fixed import fixed_cg, fixed_rx, fixed_tx, quantize_taps
+    from model.iq import iq_to_complex
+    from model.estimator import training
+
+    prof = load_profile(name)
+    taps = case_taps(CASES[case])
+    train = int(CASES[case].get("train", False))
+    tx = fixed_tx(0x12345678, prof)
+    burst = iq_to_complex(tx["tx_iq16"])
+    if train:
+        burst = np.concatenate((training(prof), burst))
+    iq, _, _ = apply_channel(burst, taps, None, 41, 8, prof)
+    grid = fixed_rx(iq, prof, 8, train=train)["grid_dd"]
+    result = fixed_cg(grid, quantize_taps(taps, prof), 1, 4, prof, train * 4096)
+    assert result["flags"] == 0
+    assert result["iters"] == 4
+    assert result["first"]["q"].shape == grid.shape
+    y = (grid[..., 0] + 1j * grid[..., 1]) / 2**18
+    reference, _, flags = detect_cg(y, taps, 2**-16, 4, prof, train * 4096)
+    assert flags == 0
+    x = result["x_hat"]
+    np.testing.assert_allclose((x[..., 0] + 1j*x[..., 1]) / 2**18, reference, atol=.002, rtol=0)
+    np.testing.assert_array_equal((x < 0).ravel(), tx["bits"])
+
+
+def test_fixed_guards():
+    from model.fixed import fixed_cg
+
+    grid = np.zeros((16, 8, 2), dtype=np.int64)
+    taps = [(0, 0, 16384, 0)]
+    result = fixed_cg(grid, taps, 1, 8, P0, 0)
+    assert (result["iters"], result["flags"]) == (0, 0)
+    assert not result["x_hat"].any()
+    grid.fill(1)
+    assert fixed_cg(grid, taps, 1, 8, P0, 0)["flags"] == CG_FAIL
+    grid.fill(2**23 - 1)
+    assert fixed_cg(grid, taps, 1, 8, P0, 0)["flags"] == CG_FAIL

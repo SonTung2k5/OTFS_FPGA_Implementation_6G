@@ -40,3 +40,15 @@ def test_compare_run_replays_saved_iq(tmp_path):
     assert with_iq["frame_id"] == 10
     assert (with_iq["model_bits"], with_iq["model_errors"], with_iq["model_flags"]) == (256, 0, 0)
     assert without_iq["model_bits"] is None and not without_iq["rx_iq_saved"]
+
+
+def test_questa_uart_replay():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1] / "runs" / "20261212-193805_questa"
+    frames = list(compare_runs([root]))
+    assert sorted(row["frame_id"] for row in frames) == list(range(1, 12))
+    for row in frames:
+        assert row["model_bits"] == row["board_bits"] == 256
+        assert row["model_errors"] == row["board_errors"] == 0
+        assert row["model_flags"] == 0

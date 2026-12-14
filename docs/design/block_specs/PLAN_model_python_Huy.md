@@ -202,13 +202,13 @@ def test_manifest_and_counts(tmp_path):  # tx_iq.hex 144 dòng, rx_identity_s0.h
 - [ ] **Step 2–4:** FAIL → hiện thực theo PLAN 4.4 → PASS.
 - [ ] **Step 5:** Chạy bảng 4/8/16 vòng × {`static_two_tap`, `doppler_three_tap`} × {không nhiễu, 20 dB}, ghi BER vào spec mục 14 (đề xuất `max_iters`, `tol`). Commit `G5: float LMMSE-CG detector`.
 
-### Task 8: Detector fixed (G5, cần Khôi chốt word length trước)
+### Task 8: Detector fixed (G5, thông số tạm theo spec mục 14)
 
 **Files:** Modify `model/fixed.py`; Test `tests/test_g5_detector.py`.
 
-- [ ] **Step 1:** Gửi Khôi bảng word length ở spec 7.6; chờ chốt (chặn).
-- [ ] **Step 2:** `fixed_cg(grid_dd, taps_q, lambda_q16, max_iters, prof, data_start) -> dict` (`x_hat`, `iters`, `flags`, vector vòng 1). Test: sai số so với `detect_cg` ≤ dung sai đã chốt; `b=0 → x=0`.
-- [ ] **Step 3:** Thêm vector G5 vào `make_vectors`. Commit.
+- [x] **Step 1:** Dùng bảng tạm tại spec mục 14 theo quyết định ngày 14/12. Khôi đối chiếu khi triển khai RTL.
+- [x] **Step 2:** `fixed_cg(grid_dd, taps_q, lambda_q16, max_iters, prof, data_start) -> dict` (`x_hat`, `iters`, `flags`, vector vòng 1). Test: sai số so với `detect_cg` ≤ dung sai đã chốt; `b=0 → x=0`.
+- [x] **Step 3:** Thêm vector G5 vào `make_vectors`. Commit.
 
 ### Task 9: Estimator (G6)
 
@@ -216,15 +216,15 @@ def test_manifest_and_counts(tmp_path):  # tx_iq.hex 144 dòng, rx_identity_s0.h
 
 **Interfaces:** `training(prof) -> complex[4096]` (16 xung 0,5 tại `r*256`); `sync(y, prof) -> (offset | None, flags)`; `estimate(y, offset, prof) -> (taps, flags)`. Bit cờ `SYNC_FAIL=1`, `CSI_FAIL=2`, `TAP_TRUNCATED=8`.
 
-- [ ] **Step 1:** Test: `doppler_three_tap` không nhiễu, offset 0/8/16 → đúng offset, delay `[0,1,2]`, Doppler sai ≤ 5 Hz, gain sai ≤ 1e-3 (float); training toàn 0 → `SYNC_FAIL`; đỉnh ở offset 17 → `SYNC_FAIL`.
-- [ ] **Step 2–4:** FAIL → hiện thực PLAN 4.3 → PASS. Đo và ghi ngưỡng `|C|`, dung sai fixed vào spec 14.
-- [ ] **Step 5:** Commit `G6: training sync and channel estimator model`.
+- [x] **Step 1:** Test: `doppler_three_tap` không nhiễu, offset 0/8/16 → đúng offset, delay `[0,1,2]`, Doppler sai ≤ 5 Hz, gain sai ≤ 1e-3 (float); training toàn 0 → `SYNC_FAIL`; đỉnh ở offset 17 → `SYNC_FAIL`.
+- [x] **Step 2–4:** FAIL → hiện thực PLAN 4.3 → PASS. Đo và ghi ngưỡng `|C|`, dung sai fixed vào spec 14.
+- [x] **Step 5:** Commit `G6: training sync and channel estimator model`.
 
 ### Task 10: Sweep và đồ thị (G7)
 
 **Files:** Create `model/sweep.py`.
 
-- [ ] CLI `python -m model.sweep --profile p0 --cases awgn_20,static_two_tap,doppler_three_tap --snr 0:2:30 --frames 50 --out runs/<id>_sweep` ghi `ber.csv` (R0/R1/R2), seed từng frame; đồ thị bằng `matplotlib` nếu có. Đọc `runs/*/summary.json` của Tùng để vẽ board vs model. Commit.
+- [x] CLI `python -m model.sweep --profile p0 --cases awgn_20,static_two_tap,doppler_three_tap --snr 0:2:30 --frames 50 --out runs/<id>_sweep` ghi `ber.csv` (R0/R1/R2), seed từng frame; đồ thị bằng `matplotlib` nếu có. Hỗ trợ log host và trace Questa. Xem kết quả mô phỏng tại spec mục 14. Commit.
 
 ## Thứ tự và mốc
 
@@ -238,6 +238,6 @@ Task 1–6 là P0 (cần cho G2/G3/G4, làm ngay). Task 7 trước 15/12. Task 8
 | 3–5 | FFT và TX/RX fixed-point, vector và manifest P0/P2. Kiểm sinh vector hai lượt và so từng byte. |
 | 6 | Icarus so TX và lưới RX P0 với model. Mỗi ca là một frame TX/RX riêng để bộ đếm khớp vòng đời của lõi. |
 | 7 | Toán tử, adjoint, dense/CG float và bảng đo 4/8/16 vòng tại spec Huy mục 14. |
-| 8 | Chờ Khôi chốt word length, bộ chia và ngưỡng mẫu số fixed. |
-| 9 | Training, đồng bộ và estimator float, kiểm trên I/Q Q2.14. Kết quả sai số tại spec Huy mục 14. |
-| 10 | CLI sweep R0/R1/R2, seed từng frame, CSV, đồ thị tùy chọn và replay từ RX I/Q trong log host. |
+| 8 | CG fixed W32 F18, thương Q8.24, vector vòng đầu và kết quả R1/R2 cho P0/P2. |
+| 9 | Training, đồng bộ và estimator float/fixed, kiểm trên I/Q Q2.14. Kết quả sai số tại spec Huy mục 14. |
+| 10 | Sweep fixed 2.400 frame, CSV, đồ thị, replay 11 frame Questa. Đo board cần log phần cứng. |
