@@ -29,7 +29,7 @@ DE2-115 RX <-- UART / RS-232: RX I/Q -- PC
 DE2-115    -- UART / RS-232: trạng thái và bộ đếm BER --> PC
 
 TX: PRBS -> QPSK -> lưới DD -> IFFT theo Doppler -> serialize -> chèn CP -> (training) -> TX RAM
-RX: RX RAM -> (đồng bộ) -> bỏ CP, reshape -> FFT theo Doppler -> (ước lượng kênh, detector) -> QPSK demap -> bộ đếm BER
+RX: RX RAM -> (đồng bộ) -> bỏ CP, reshape -> (ước lượng kênh, detector) -> FFT theo Doppler -> QPSK demap -> bộ đếm BER
 ```
 
 | Kết nối | Dây | Mang gì |
@@ -200,8 +200,8 @@ de2_115_top
    ├─ TX: prbs32 ─┬→ qpsk_mapper → grid_ram ⇄ otfs_tx ⇄ fft_row_core
    │              └→ ref_bit_ram
    │      [training_gen] + cp_insert → iq_quant → tx_ram
-   ├─ RX: rx_ram → cp_remove → grid_ram ⇄ otfs_rx ⇄ fft_row_core
-   │      → [cg_solver, G5] → qpsk_demapper → ber_counter (← ref_bit_ram)
+   ├─ RX: rx_ram → cp_remove → grid_ram ⇄ [cg_solver, G5]
+   │      → otfs_rx ⇄ fft_row_core → qpsk_demapper → ber_counter (← ref_bit_ram)
    ├─ fft_arbiter, perf_counters
    └─ [G6] frame_sync, channel_estimator, tap_ram
 ```
@@ -450,12 +450,14 @@ Mọi đầu ra kết quả giữ nguyên từ `rx_done` đến `tx_start` hoặ
 
 1. Nếu `rx_timing=0xFFFF`: `frame_sync` tìm offset. Nếu mode 2: `channel_estimator` ghi `tap_ram`. Lỗi thì đặt cờ và nhảy tới bước 6.
 2. `cp_remove` từ `data_start = timing (hoặc sync_offset) + rx_train*4096`.
-3. `otfs_rx` biến đổi tại chỗ.
-4. Mode 1/2: `cg_solver` ghi `x̂` vào lưới.
+3. Mode 1/2: `cg_solver` giải trên lưới delay-time và ghi nghiệm vào lưới. Lỗi thì đặt `CG_FAIL` và nhảy tới bước 6.
+4. `otfs_rx` biến đổi tại chỗ. Ở mode 1/2 kết quả là `x̂`.
 5. `qpsk_demapper → ber_counter`.
 6. Phát `rx_done`.
 
 Frame có cờ lỗi trả `bits_checked = bit_errors = 0`.
+
+Mode 1 đặt `CSI_FAIL` ngay khi `rx_start` nếu `csi_count` ngoài 1..4, có tap chưa nạp, hoặc có tap `delay > LCP`. `rx_mode`, `rx_max_iters`, `rx_lambda_q16` giữ nguyên đến `rx_done`.
 
 #### `prbs32`
 
@@ -483,7 +485,7 @@ Mỗi lần truyền: `bI = s[0]`, `s = step(s)`, `bQ = s[0]`, `s = step(s)`, v�
 
 #### `grid_ram`
 
-Độ sâu `MN`, rộng 48 bit (`iq24`), hai cổng: cổng A đọc/ghi, cổng B đọc. Chủ sở hữu theo thứ tự thời gian: mapper → `otfs_tx` → `cp_insert` → `cp_remove` → `otfs_rx` → (`cg_solver`) → `qpsk_demapper`. Do bộ điều khiển trong `otfs_core` chọn mux; không có hai khối dùng cùng lúc.
+Độ sâu `MN`, rộng 48 bit (`iq24`), hai cổng: cổng A đọc/ghi, cổng B đọc. Chủ sở hữu theo thứ tự thời gian: mapper → `otfs_tx` → `cp_insert` → `cp_remove` → (`cg_solver`) → `otfs_rx` → `qpsk_demapper`. Do bộ điều khiển trong `otfs_core` chọn mux; không có hai khối dùng cùng lúc.
 
 #### `fft_row_core`
 
@@ -623,14 +625,95 @@ Port chi tiết chốt tại G5/G6 sau khi khóa word length, số vòng CG và 
 | Khối | Vào | Ra | Chốt tại |
 |---|---|---|---|
 | `tap_ram` | ghi từ `SET_CSI` hoặc estimator | ≤ 4 tap × 80 bit `{Q, I, phase_inc, delay}` | G5 |
-| `phase_nco` | `phase_inc` u32, pha đầu | `cos`, `sin` W18 F16 | G5 |
-| `chan_apply`, `chan_adjoint` | vector lưới `MN` phần tử, bảng tap | vector `H·x` hoặc `Hᴴ·y` | G5 |
+| `phase_nco` | `phase_inc` u32, chỉ số mẫu `t` | `cos`, `sin` W18 F16 | G5 |
+| `chan_apply` (gồm cả `chan_adjoint`, chọn bằng `adj`) | lưới delay-time `MN` phần tử, bảng tap | `C·x` hoặc `Cᴴ·x` trên lưới delay-time | G5 |
 | `complex_mac`, `vec_alu`, `fixed_div` | vector, vô hướng | tích vô hướng, axpy, thương | G5 |
-| `cg_solver` | `Y_dd` từ lưới, bảng tap, `λ` (Q16.16), `max_iters` | `x̂` vào lưới, `cg_iters`, `CG_FAIL` | G5 |
+| `cg_solver` | lưới delay-time `y_t` sau `cp_remove`, bảng tap, `λ` (Q16.16), `max_iters` | nghiệm `u` vào lưới (`x̂ = FFT(u)`), `cg_iters`, `CG_FAIL` | G5 |
 | `frame_sync` | `rx_ram` vùng training, ngưỡng | `sync_offset` 0..16, `SYNC_FAIL` | G6 |
 | `channel_estimator` | `rx_ram` đã căn, `sync_offset` | bảng tap ≤ 4, `tap_count`, `CSI_FAIL`, `TAP_TRUNCATED` | G6 |
 
 Thuật toán: mục 6.3 và PLAN mục 4.3–4.4.
+
+**Word length vector G5:** `x, r, p, q` dùng `iq24` (W24 F18) như lưới, để dùng chung FFT và `grid_ram`.
+
+**Vị trí detector:** `cg_solver` chạy trước FFT của RX và không dùng FFT. FFT theo Doppler là unitary nên `(HᴴH + λI) x̂ = Hᴴ y_DD` tương đương `(CᴴC + λI) u = Cᴴ y_t` với `x̂ = FFT(u)`, cùng số vòng lặp và cùng nghiệm. Vì vậy `fft_arbiter` chỉ cần hai nguồn. `model/fixed.py` phải theo đúng thứ tự này.
+
+#### `complex_mac`
+
+| Port | Chiều | Bit | Ý nghĩa |
+|---|---|---:|---|
+| `conj` | in | 1 | 0: cộng dồn `a·b`. 1: cộng dồn `conj(a)·b` |
+| `s_valid`, `s_first`, `s_last` | in | 1 | một cặp mỗi chu kỳ, luôn sẵn sàng nhận. `s_first` mở tổng mới, `s_last` kết thúc |
+| `a`, `b` | in | 48 | `{Q, I}`, mỗi thành phần 24 bit có dấu |
+| `m_valid` | out | 1 | xung, 2 chu kỳ sau khi nhận `s_last` |
+| `m_re`, `m_im` | out | 64 | tổng chính xác, hợp lệ khi `m_valid=1`, `F = F(a) + F(b)` |
+
+Không làm tròn và không bão hòa trong khối. Khối dùng kết quả tự đổi scale. 64 bit chứa được 2^15 cặp bất kỳ.
+
+#### `vec_alu`
+
+| Port | Chiều | Bit | Ý nghĩa |
+|---|---|---:|---|
+| `sub`, `k` | in | 1/32 | `m = a + k·b`, hoặc `a − k·b` khi `sub=1`. `k` thực, không dấu, Q16.16 |
+| `s_valid`, `a`, `b` | in | 1/48/48 | một từ `iq24` mỗi chu kỳ, luôn sẵn sàng nhận |
+| `m_valid`, `m_data` | out | 1/48 | sau 2 chu kỳ, làm tròn half-even một lần rồi bão hòa 24 bit |
+| `sat_pulse` | out | 1 | từ vừa ra có bão hòa |
+
+#### `fixed_div`
+
+| Port | Chiều | Bit | Ý nghĩa |
+|---|---|---:|---|
+| `start`, `busy`, `done` | in/out/out | 1 | tối đa 33 chu kỳ |
+| `num`, `den` | in | 64 | có dấu, cùng scale, `num ≥ 0`. Được chốt khi `start` |
+| `q` | out | 32 | `(num·65536) // den`, Q16.16 không dấu, làm tròn xuống |
+| `err` | out | 1 | `den ≤ 0` hoặc thương không vừa 32 bit, khi đó `q = 0` |
+
+#### `phase_nco`
+
+| Port | Chiều | Bit | Ý nghĩa |
+|---|---|---:|---|
+| `s_valid`, `phase_inc`, `t` | in | 1/32/16 | một góc mỗi chu kỳ, luôn sẵn sàng nhận. `t` tính từ đầu burst, gồm cả training |
+| `m_valid`, `m_cos`, `m_sin` | out | 1/18/18 | `cos`, `sin` của `phase_inc·t mod 2^32`, W18 F16, sau 4 chu kỳ |
+
+Bảng 17 điểm cho một phần tư vòng và nội suy tuyến tính, sai số tối đa 80/65536. Quy tắc số nguyên ghi ở đầu `rtl/rx/phase_nco.v`, `model/fixed.py` chép theo từng bit.
+
+#### `chan_apply`
+
+Áp kênh lên lưới delay-time, tức lưới nằm giữa IFFT của TX và FFT của RX. `H = FFT·C·IFFT`, `Hᴴ = FFT·Cᴴ·IFFT` theo hàng.
+
+```text
+adj=0: y[m,n] = Σp      w_p(m,n)      · x[(m−d_p) mod M, n]
+adj=1: y[m,n] = Σp conj(w_p(m+d_p,n)) · x[(m+d_p) mod M, n]
+w_p(m,n) = gain_p · exp(j·phase_inc_p·t),  t = data_start + n(M+LCP) + LCP + (m mod M)
+```
+
+CP làm mỗi độ trễ quay vòng trong đúng cột của nó nên không cần lưu mẫu CP. Điều kiện: `delay ≤ LCP`.
+
+| Port | Chiều | Bit | Ý nghĩa |
+|---|---|---:|---|
+| `start`, `busy`, `done` | in/out/out | 1 | |
+| `adj`, `data_start`, `tap_count` | in | 1/16/3 | giữ nguyên khi `busy=1`. `data_start` là 0 hoặc 4096, không cộng `sync_offset`. `tap_count=1..4` |
+| `tap_raddr`, `tap_rdata` | out/in | 2/80 | đọc `tap_ram` |
+| `x_raddr`, `x_rdata` | out/in | `$clog2(MN)`/48 | RAM nguồn `iq24`, khác RAM đích |
+| `y_we`, `y_waddr`, `y_wdata` | out | 1/`$clog2(MN)`/48 | RAM đích `iq24` |
+| `sat_pulse` | out | 1 | có bão hòa |
+
+Thời gian: `MN·tap_count + 12` chu kỳ. Quy tắc số nguyên ghi ở đầu `rtl/rx/chan_apply.v`.
+
+#### `cg_solver`
+
+| Port | Chiều | Bit | Ý nghĩa |
+|---|---|---:|---|
+| `start`, `busy`, `done` | in/out/out | 1 | |
+| `data_start`, `tap_count` | in | 16/3 | như `chan_apply` |
+| `lambda`, `max_iters` | in | 32/8 | Q16.16 không dấu, `max_iters ≥ 1`. Giữ nguyên khi `busy=1` |
+| `tap_raddr`, `tap_rdata` | out/in | 2/80 | đọc `tap_ram` |
+| `g_raddr`, `g_rdata` | out/in | `$clog2(MN)`/48 | đọc `grid_ram`: `y_t` |
+| `g_we`, `g_waddr`, `g_wdata` | out | 1/`$clog2(MN)`/48 | ghi nghiệm `u` đè lên `y_t` |
+| `iters` | out | 8 | số vòng đã xong |
+| `fail` | out | 1 | `CG_FAIL`: lỗi `fixed_div` hoặc có bão hòa |
+
+Dừng khi `rho_new ≤ rho0 >> 20` (residual dưới khoảng 1/1000), đủ `max_iters`, hoặc lỗi. `rho0 = 0` trả `u = 0`, `iters = 0`, không đặt cờ. Khối chứa 4 RAM `MN × 48` bit (`r, p, q, t`); `u` nằm trong `grid_ram`.
 
 ## 9. Giao diện Python (mức hàm)
 
