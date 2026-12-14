@@ -1,12 +1,13 @@
 // OTFS core (spec 8.5). One frame at a time: TX, then RX.
 //   TX: seed -> bits -> QPSK -> grid -> IFFT -> CP -> iq16 in tx_ram
 //   RX: rx_ram -> CP removal -> grid -> [detector, mode 1] -> FFT -> QPSK decision -> bit error count
-// Built so far: RX modes 0 (bypass) and 1 (detector, taps from the host). Mode 2, training and sync end
-// with an error flag. rx_mode, rx_max_iters and rx_lambda_q16 must not change until rx_done.
+// Built so far: RX modes 0 (bypass) and 1 (detector, taps from the host), and frames with training.
+// Mode 2 and self-sync end with an error flag. rx_mode, rx_max_iters and rx_lambda_q16 must not change until rx_done.
 module otfs_core #(
     parameter M   = 16,
     parameter N   = 8,
-    parameter LCP = 2
+    parameter LCP = 2,
+    parameter TRAIN_EN = 0         // 1: tx_ram and rx_ram hold 4096 training samples in front of the data
 ) (
     input                                   clk,
     input                                   rst,
@@ -14,15 +15,15 @@ module otfs_core #(
     // TX
     input                                   tx_start,
     input      [31:0]                       tx_seed,
-    input                                   tx_train,      // shortcut: ignored, add training_gen in G6
+    input                                   tx_train,      // ignored when TRAIN_EN = 0
     output                                  tx_busy,
     output                                  tx_done,
     output reg [15:0]                       tx_len,        // samples written to tx_ram
-    input      [$clog2(N*(M+LCP))-1:0]      txr_addr,      // read tx_ram only while tx_busy = 0
+    input      [$clog2(TRAIN_EN*4096+N*(M+LCP))-1:0]    txr_addr, // read tx_ram only while tx_busy = 0
     output     [31:0]                       txr_rdata,
     // RX
     input                                   rxw_we,        // write rx_ram
-    input      [$clog2(N*(M+LCP)+32)-1:0]   rxw_addr,
+    input      [$clog2(TRAIN_EN*4096+N*(M+LCP)+32)-1:0] rxw_addr,
     input      [31:0]                       rxw_wdata,
     input                                   rx_start,
     input      [1:0]                        rx_mode,
@@ -54,9 +55,11 @@ module otfs_core #(
 );
     localparam MN    = M * N;
     localparam LDATA = N * (M + LCP);
-    localparam LRX   = LDATA + 32;
+    localparam TLEN  = TRAIN_EN != 0 ? 4096 : 0;
+    localparam LTX   = TLEN + LDATA;                           // longest burst
+    localparam LRX   = LTX + 32;
     localparam GW    = $clog2(MN);
-    localparam T_IDLE = 3'd0, T_FILL = 3'd1, T_XFORM = 3'd2, T_SEND = 3'd3, T_DONE = 3'd4;
+    localparam T_IDLE = 3'd0, T_FILL = 3'd1, T_XFORM = 3'd2, T_SEND = 3'd3, T_DONE = 3'd4, T_TRAIN = 3'd5;
     localparam R_IDLE = 3'd0, R_CP = 3'd1, R_XFORM = 3'd2, R_DECIDE = 3'd3, R_DONE = 3'd4, R_SOLVE = 3'd5;
 
     reg [2:0] tstate, rstate;
@@ -64,7 +67,8 @@ module otfs_core #(
     wire      idle   = tstate == T_IDLE && rstate == R_IDLE;
     wire      go_tx  = tx_start && idle;
     wire      go_rx  = rx_start && idle && !tx_start;
-    wire      rx_sync_bad = rx_train || rx_timing > 16'd16;    // includes 0xFFFF (self-sync, G6)
+    wire      rx_sync_bad = (rx_train && TRAIN_EN == 0) || rx_timing > 16'd16;   // 0xFFFF = self-sync, G6
+    reg       tx_tr, rx_tr;                                    // this frame has training
     reg [3:0] tap_bad;                                         // tap never loaded, or delay longer than the CP
     wire      rx_csi_bad  = rx_mode == 2'd1 ? csi_count == 0 || csi_count > 3'd4 ||
                                               |(tap_bad & ~(4'hF << csi_count))
@@ -117,8 +121,8 @@ module otfs_core #(
     frame_ram #(.DEPTH(LRX), .WIDTH(32)) rx_ram (.clk(clk), .a_we(rxw_we), .a_addr(rxw_addr),
         .a_wdata(rxw_wdata), .a_rdata(), .b_addr(rx_raddr), .b_rdata(rx_rdata));
 
-    cp_remove #(.M(M), .N(N), .LCP(LCP)) u_cpr (.clk(clk), .rst(clr), .start(go_rx && !rx_bad),
-        .busy(), .done(cpr_done), .data_start(rx_timing), .r_raddr(rx_raddr), .r_rdata(rx_rdata),
+    cp_remove #(.M(M), .N(N), .LCP(LCP), .AW($clog2(LRX))) u_cpr (.clk(clk), .rst(clr), .start(go_rx && !rx_bad),
+        .busy(), .done(cpr_done), .data_start(rx_timing + (rx_train ? 16'd4096 : 16'd0)), .r_raddr(rx_raddr), .r_rdata(rx_rdata),
         .g_we(cpr_we), .g_waddr(cpr_waddr), .g_wdata(cpr_wdata));
 
     // ---------------------------------------------------------------- detector, in place on grid_ram
@@ -129,7 +133,7 @@ module otfs_core #(
 
     cg_solver #(.M(M), .N(N), .LCP(LCP)) u_cg (.clk(clk), .rst(clr),
         .start(rstate == R_CP && cpr_done && rx_mode == 2'd1), .busy(), .done(cg_done),
-        .data_start(16'd0), .lambda(rx_lambda_q16), .max_iters(rx_max_iters), .tap_count(tap_count[2:0]),
+        .data_start(rx_tr ? 16'd4096 : 16'd0), .lambda(rx_lambda_q16), .max_iters(rx_max_iters), .tap_count(tap_count[2:0]),
         .tap_raddr(cg_tap), .tap_rdata(tap_rdata), .g_raddr(cg_raddr), .g_rdata(grid_b),
         .g_we(cg_we), .g_waddr(cg_waddr), .g_wdata(cg_wdata), .iters(cg_rounds), .fail(cg_fail));
 
@@ -180,21 +184,27 @@ module otfs_core #(
         .b_rdata (grid_b));
 
     // ---------------------------------------------------------------- TX output
-    // cp_insert -> iq_quant -> tx_ram
+    // [training_gen] then cp_insert -> iq_quant -> tx_ram
     wire        cp_valid, cp_ready, cp_sof, cp_eof, q_valid, q_eof, q_clip;
     wire [47:0] cp_data;
     wire [31:0] q_data;
 
+    wire        tr_valid, tr_done;
+    wire [31:0] tr_data;
+
+    training_gen u_train (.clk(clk), .rst(clr), .start(tstate == T_XFORM && t_done && tx_tr), .busy(),
+        .done(tr_done), .m_valid(tr_valid), .m_ready(1'b1), .m_data(tr_data), .m_sof(), .m_eof());
+
     cp_insert #(.M(M), .N(N), .LCP(LCP)) u_cp (.clk(clk), .rst(clr),
-        .start(tstate == T_XFORM && t_done), .busy(), .done(), .g_raddr(cp_raddr), .g_rdata(grid_b),
+        .start((tstate == T_XFORM && t_done && !tx_tr) || (tstate == T_TRAIN && tr_done)), .busy(), .done(), .g_raddr(cp_raddr), .g_rdata(grid_b),
         .m_valid(cp_valid), .m_ready(cp_ready), .m_data(cp_data), .m_sof(cp_sof), .m_eof(cp_eof));
 
     iq_quant u_quant (.clk(clk), .rst(clr), .s_valid(cp_valid), .s_ready(cp_ready),
         .s_data(cp_data), .s_sof(cp_sof), .s_eof(cp_eof), .m_valid(q_valid), .m_ready(1'b1),
         .m_data(q_data), .m_sof(), .m_eof(q_eof), .clip_pulse(q_clip));
 
-    frame_ram #(.DEPTH(LDATA), .WIDTH(32)) tx_ram (.clk(clk), .a_we(q_valid),
-        .a_addr(tx_len[$clog2(LDATA)-1:0]), .a_wdata(q_data), .a_rdata(),
+    frame_ram #(.DEPTH(LTX), .WIDTH(32)) tx_ram (.clk(clk), .a_we(q_valid || tr_valid),
+        .a_addr(tx_len[$clog2(LTX)-1:0]), .a_wdata(tr_valid ? tr_data : q_data), .a_rdata(),
         .b_addr(txr_addr), .b_rdata(txr_rdata));
 
     // ---------------------------------------------------------------- RX output
@@ -222,7 +232,8 @@ module otfs_core #(
         else case (tstate)
             T_IDLE:  if (go_tx)            tstate <= T_FILL;
             T_FILL:  if (fill_done)        tstate <= T_XFORM;
-            T_XFORM: if (t_done)           tstate <= T_SEND;
+            T_XFORM: if (t_done)           tstate <= tx_tr ? T_TRAIN : T_SEND;
+            T_TRAIN: if (tr_done)          tstate <= T_SEND;
             T_SEND:  if (q_valid && q_eof) tstate <= T_DONE;
             default:                       tstate <= T_IDLE;
         endcase
@@ -237,6 +248,9 @@ module otfs_core #(
             default:                rstate <= R_IDLE;
         endcase
 
+        if (go_tx) tx_tr <= tx_train && TRAIN_EN != 0;
+        if (go_rx) rx_tr <= rx_train;
+
         // results: cleared by a new frame or abort, otherwise held
         if (clr || go_tx) begin
             tx_len      <= 0;
@@ -245,7 +259,7 @@ module otfs_core #(
             tap_count   <= 0;
             cg_iters    <= 0;
         end else begin
-            if (q_valid) tx_len <= tx_len + 1'b1;
+            if (q_valid || tr_valid) tx_len <= tx_len + 1'b1;
             if (go_rx) begin
                 flags       <= {30'd0, rx_csi_bad, rx_sync_bad};
                 sync_offset <= rx_sync_bad ? 16'hFFFF : rx_timing;

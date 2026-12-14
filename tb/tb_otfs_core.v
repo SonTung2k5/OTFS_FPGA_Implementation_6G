@@ -5,12 +5,17 @@
 `timescale 1ns/1ps
 module tb_otfs_core;
     parameter  M = 16, N = 8, LCP = 2;                  // P2: -Ptb_otfs_core.M=128 ...N=32 ...LCP=16
+    parameter  TRAIN_EN = 1;                            // 0 = the build without training
     localparam MN = M * N, LDATA = N * (M + LCP), BITS = 2 * MN;
-    localparam AW = $clog2(LDATA), RAW = $clog2(LDATA + 32);
+    localparam LTX = TRAIN_EN * 4096 + LDATA;
+    localparam AW = $clog2(LTX), RAW = $clog2(LTX + 32);
     localparam TOL = 3;                                   // LSB of iq16
 
     reg         clk = 0, rst = 1, core_abort = 0, tx_start = 0;
     reg  [31:0] tx_seed = 0;
+    reg         train = 0;                        // tx_train and rx_train of the running frame
+    reg         tx_train = 0, rx_train = 0;       // only true to `train` during the start pulse
+    integer     base = 0;                         // where the data burst starts: 4096 with training
     reg  [AW-1:0]  txr_addr = 0;
     wire        tx_busy, tx_done;
     wire [15:0] tx_len;
@@ -33,12 +38,12 @@ module tb_otfs_core;
     wire [7:0]  tap_count, cg_iters;
     reg  [7:0]  rx_max_iters = 8;
 
-    otfs_core #(.M(M), .N(N), .LCP(LCP)) dut (.clk(clk), .rst(rst), .core_abort(core_abort),
-        .tx_start(tx_start), .tx_seed(tx_seed), .tx_train(1'b0), .tx_busy(tx_busy),
+    otfs_core #(.M(M), .N(N), .LCP(LCP), .TRAIN_EN(TRAIN_EN)) dut (.clk(clk), .rst(rst), .core_abort(core_abort),
+        .tx_start(tx_start), .tx_seed(tx_seed), .tx_train(tx_train), .tx_busy(tx_busy),
         .tx_done(tx_done), .tx_len(tx_len), .txr_addr(txr_addr), .txr_rdata(txr_rdata),
         .tx_cycles(tx_cycles), .clip_tx(clip_tx),
         .rxw_we(rxw_we), .rxw_addr(rxw_addr), .rxw_wdata(rxw_wdata), .rx_start(rx_start),
-        .rx_mode(rx_mode), .rx_timing(rx_timing), .rx_train(1'b0), .rx_max_iters(rx_max_iters),
+        .rx_mode(rx_mode), .rx_timing(rx_timing), .rx_train(rx_train), .rx_max_iters(rx_max_iters),
         .rx_lambda_q16(32'd1), .rx_busy(rx_busy), .rx_done(rx_done), .csi_we(csi_we),
         .csi_idx(csi_idx), .csi_wdata(csi_wdata), .csi_count(csi_count), .tap_raddr(tap_raddr),
         .tap_rdata(tap_rdata), .tap_count(tap_count), .bits_checked(bits_checked), .bit_errors(bit_errors), .rx_cycles(rx_cycles),
@@ -97,7 +102,7 @@ module tb_otfs_core;
                 if (er < -32768.0) er = -32768.0;
                 if (ei > 32767.0) ei = 32767.0;
                 if (ei < -32768.0) ei = -32768.0;
-                @(negedge clk); txr_addr = t;
+                @(negedge clk); txr_addr = base + t;
                 @(posedge clk); #1;
                 got_r = $signed(txr_rdata[15:0]);
                 got_i = $signed(txr_rdata[31:16]);
@@ -112,21 +117,27 @@ module tb_otfs_core;
 
     task pulse_start(input [31:0] seed);
         begin
-            @(negedge clk); tx_seed = seed; tx_start = 1; busy_count = 0;
-            @(negedge clk); tx_start = 0;
+            @(negedge clk); tx_seed = seed; tx_start = 1; tx_train = train; busy_count = 0;
+            @(negedge clk); tx_start = 0; tx_train = !train;
         end
     endtask
 
     task frame(input [31:0] seed);
         begin
             make_bits(seed);
+            base = (train && TRAIN_EN) ? 4096 : 0;
             pulse_start(seed);
             wait (tx_done);
             @(negedge clk);
             if (!tx_busy) fail("busy low during done");
             @(negedge clk);
             if (tx_busy || tx_done)          fail("busy/done not cleared");
-            if (tx_len !== LDATA)            fail("tx_len");
+            if (tx_len !== base + LDATA)     fail("tx_len");
+            for (t = 0; t < base; t = t + 1) begin       // training: 0.5 every 256 samples
+                @(negedge clk); txr_addr = t;
+                @(posedge clk); #1;
+                if (txr_rdata !== ((t % 256 == 0) ? 32'h0000_2000 : 32'h0)) fail("training sample");
+            end
             if (tx_cycles !== busy_count)    fail("tx_cycles");
             for (t = 0; t < MN; t = t + 1)
                 if (dut.ref_bit_ram.mem[t] !== pair[t]) fail("ref_bit_ram");
@@ -144,6 +155,14 @@ module tb_otfs_core;
             @(negedge clk); core_abort = 0;
             repeat (3) @(negedge clk);
             if (tx_busy || tx_done) fail("abort did not stop the core");
+        end
+    endtask
+
+    // the training part of rx_ram must not matter to data reception, so fill it with noise
+    task junk;
+        integer a;
+        for (a = 0; a < base; a = a + 1) begin
+            @(negedge clk); rxw_we = 1; rxw_addr = a; rxw_wdata = $random;
         end
     endtask
 
@@ -174,15 +193,16 @@ module tb_otfs_core;
         reg signed [15:0] oi, oq;
         begin
             for (a = 0; a < LDATA; a = a + 1) begin
-                @(negedge clk); txr_addr = a;
+                @(negedge clk); txr_addr = base + a;
                 @(posedge clk); #1;
                 air[a] = txr_rdata;
             end
+            junk;
             for (a = 0; a < LDATA + 32; a = a + 1) begin
                 yi = 0; yq = 0;
                 for (k = 0; k < count; k = k + 1)
                     if (a - delay - pd[k] >= 0 && a - delay - pd[k] < LDATA) begin
-                        ph = 2.0 * 3.14159265358979323846 * pw[k] * (a - delay) / 4294967296.0;
+                        ph = 2.0 * 3.14159265358979323846 * pw[k] * (a - delay + base) / 4294967296.0;
                         c  = $cos(ph); sn = $sin(ph);
                         xi = $itor($signed(air[a-delay-pd[k]][15:0]));
                         xq = $itor($signed(air[a-delay-pd[k]][31:16]));
@@ -192,7 +212,7 @@ module tb_otfs_core;
                         yq = yq + ri * xq + rq * xi;
                     end
                 oi = $rtoi($floor(yi + 0.5)); oq = $rtoi($floor(yq + 0.5));
-                @(negedge clk); rxw_we = 1; rxw_addr = a; rxw_wdata = {oq, oi};
+                @(negedge clk); rxw_we = 1; rxw_addr = base + a; rxw_wdata = {oq, oi};
             end
             @(negedge clk); rxw_we = 0;
         end
@@ -225,15 +245,16 @@ module tb_otfs_core;
         integer a;
         begin
             for (a = 0; a < LDATA; a = a + 1) begin
-                @(negedge clk); txr_addr = a;
+                @(negedge clk); txr_addr = base + a;
                 @(posedge clk); #1;
                 air[a] = txr_rdata;
                 if (negate) air[a] = {16'd0 - txr_rdata[31:16], 16'd0 - txr_rdata[15:0]};
             end
+            junk;
             for (a = 0; a < LDATA + 32; a = a + 1) begin
                 @(negedge clk);
                 rxw_we    = 1;
-                rxw_addr  = a;
+                rxw_addr  = base + a;
                 rxw_wdata = (a >= delay && a < delay + LDATA) ? air[a - delay] : 32'd0;
             end
             @(negedge clk); rxw_we = 0;
@@ -242,8 +263,8 @@ module tb_otfs_core;
 
     task receive(input [1:0] mode, input [15:0] timing);
         begin
-            @(negedge clk); rx_mode = mode; rx_timing = timing; rx_start = 1;
-            @(negedge clk); rx_start = 0;
+            @(negedge clk); rx_mode = mode; rx_timing = timing; rx_start = 1; rx_train = train;
+            @(negedge clk); rx_start = 0; rx_train = !train;
             while (!rx_done) @(negedge clk);
             @(negedge clk);
             if (rx_busy || rx_done) fail("rx busy/done not cleared");
@@ -342,7 +363,7 @@ module tb_otfs_core;
         if (tap_count !== 0 || flags !== 0) fail("abort kept the tap count or flags");
         frame(32'h12345678);                      // abort while a frame with taps is running
         load_taps(4, 2);
-        @(negedge clk); rx_mode = 1; rx_timing = 0; rx_start = 1;
+        @(negedge clk); rx_mode = 1; rx_timing = 0; rx_start = 1; rx_train = train;
         @(negedge clk); rx_start = 0;
         if (!rx_busy || tap_count !== 2) fail("abort test: taps not in use");
         core_abort = 1;
@@ -396,7 +417,7 @@ module tb_otfs_core;
             frame(32'h12345678);
             multipath(2, 0);
             load_paths(2);
-            @(negedge clk); rx_mode = 1; rx_timing = 0; rx_start = 1;
+            @(negedge clk); rx_mode = 1; rx_timing = 0; rx_start = 1; rx_train = train;
             @(negedge clk); rx_start = 0;
             repeat (n) @(negedge clk);
             if (!rx_busy) fail("abort test: detector frame already over");
@@ -410,7 +431,7 @@ module tb_otfs_core;
 
         frame(32'h12345678);                      // abort during RX
         channel(0, 0);
-        @(negedge clk); rx_mode = 0; rx_timing = 0; rx_start = 1;
+        @(negedge clk); rx_mode = 0; rx_timing = 0; rx_start = 1; rx_train = train;
         @(negedge clk); rx_start = 0;
         repeat (rx_total / 2) @(negedge clk);
         core_abort = 1;
@@ -418,6 +439,36 @@ module tb_otfs_core;
         repeat (3) @(negedge clk);
         if (rx_busy || rx_done) fail("abort did not stop RX");
         loopback(32'h12345678, 0, 0, 0, 0);
+
+        if (TRAIN_EN) begin                       // frames with 4096 training samples in front
+            train = 1;
+            loopback(32'h12345678, 0, 0, 0, 0);
+            loopback(32'hDEADBEEF, 16, 0, 0, 0);
+            path(0, 0, 0, 11000, 0);
+            path(1, 1, 32'sd6442451, 5000, 9000);
+            detect(32'h12345678, 2, 0);
+            path(0, LCP, -32'sd8589935, 4000, 2000);
+            path(1, 0, 32'sd2147484, 9000, -8000);
+            path(2, 1, 32'sd4294967, -5000, 5000);
+            detect(32'hCAFEF00D, 3, 16);
+            receive(0, 16'hFFFF);
+            if (flags !== 32'd1 || bits_checked !== 0) fail("self-sync should raise SYNC_FAIL");
+            pulse_start(32'h12345678);            // abort while the training is being written
+            while (dut.tx_len < 1000) @(negedge clk);
+            core_abort = 1;
+            @(negedge clk); core_abort = 0;
+            repeat (3) @(negedge clk);
+            if (tx_busy || tx_done || tx_len !== 0) fail("abort during training");
+            loopback(32'h12345678, 3, 0, 0, 0);
+            train = 0;
+            loopback(32'h12345678, 0, 0, 0, 0);   // and back to a frame without training
+        end else begin                            // built without training: flag ignored on TX, refused on RX
+            train = 1;
+            frame(32'h12345678);
+            receive(0, 0);
+            if (flags !== 32'd1 || bits_checked !== 0) fail("training should raise SYNC_FAIL");
+            train = 0;
+        end
 
         frame(32'h12345678);
         total = tx_cycles;

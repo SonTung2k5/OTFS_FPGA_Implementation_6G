@@ -112,3 +112,13 @@ Trước khi chạy mode 1 trên board:
 
 - Tùng: thêm vào `de2_115.qsf` các file `rtl/common/{complex_mac,vec_alu,fixed_div}.v` và `rtl/rx/{phase_nco,chan_apply,cg_solver}.v`.
 - Thành: đặt `CAPS[2]=1` trong `de2_115_top` (hiện mặc định `CAPS=0`, `SET_CSI` bị từ chối).
+
+## 6. Frame có training (14/12)
+
+`otfs_core` nhận `TRAIN_EN=1`: TX ghi 4.096 mẫu training (`rtl/tx/training_gen.v`) trước dữ liệu, `tx_len = 4096 + LDATA`. RX bỏ qua phần đó (`data_start = rx_timing + 4096`) và detector dùng `t` bắt đầu từ 4096. Đã đối chiếu P0 `doppler_three_tap` với Huy: 4.240 mẫu TX và lưới RX khớp `fixed_tx`/`fixed_rx(train=1)` từng bit, detector 0 lỗi. Self-sync (`timing = 0xFFFF`) và mode 2 vẫn trả lỗi.
+
+Để chạy trên board:
+
+- Thành: trong `de2_115_top` truyền `.TRAIN_EN(TRAIN_EN)` cho `u_core`, build với `TRAIN_EN=1` và `CAPS=8'h05`. `host/bridge.py` đòi `caps[0]=1` mới chạy ca có training. Core chưa tự đồng bộ, nên `timing = 0xFFFF` sẽ trả `SYNC_FAIL`.
+- Tùng: thêm `rtl/tx/training_gen.v` vào `de2_115.qsf`. `tx_ram` và `rx_ram` lớn thêm 4.096 mẫu mỗi RAM (khoảng 256 Kbit).
+
