@@ -1,0 +1,103 @@
+{
+  "config": {
+    "source": "Questa RTL byte FIFO, simulator wall time",
+    "profile": "p0",
+    "case": "static_two_tap",
+    "offset": 0,
+    "mode": 0,
+    "train": false,
+    "caps": 7,
+    "iters": 8,
+    "taps": [
+      [
+        0,
+        0,
+        0.85,
+        0
+      ],
+      [
+        1,
+        0,
+        0.3,
+        -0.1
+      ]
+    ],
+    "snr_db": null,
+    "code": "e4d2da0-dirty",
+    "bitstream": null
+  },
+  "frame_ids": [
+    1
+  ],
+  "bits_checked": 256,
+  "bit_errors": 0,
+  "ber": 0.0,
+  "transport_failures": 0,
+  "sync_failures": 0,
+  "csi_failures": 0,
+  "cg_failures": 0,
+  "frames": [
+    {
+      "frame_id": 1,
+      "bits_checked": 256,
+      "bit_errors": 0,
+      "flags": 0,
+      "tx_cycles": 1764,
+      "rx_cycles": 1860,
+      "t_uart_tx_s": 0.17560240000057092,
+      "t_uart_rx_s": 1.6821210999996765,
+      "t_channel_s": 0.0004060000001118169,
+      "t_total_s": 3.511756800000512,
+      "clip_tx": 0,
+      "clip_rx": 0,
+      "clip_channel": 0,
+      "noise_variance": 0.0,
+      "seed": 305419896,
+      "noise_seed": 41,
+      "mode": 0,
+      "cg_iters": 0,
+      "lambda_q16": 0,
+      "sync_offset": 0,
+      "taps": [],
+      "link_errors": 0,
+      "tx_iq": [
+        [
+          -5793,
+          -5793
+        ],
+        [
+          0,
+          -11585
+        ],
+        [
+          5793,
+          5793
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "rx_iq": [
+        [
+          -4924,
+          -4924
+        ],
+        [
+          -2317,
+          -11006
+        ],
+        [
+          3766,
+          1449
+        ],
+        [
+          2317,
+          1159
+        ]
+      ],
+      "transport_error": "",
+      "ber": 0.0
+    }
+  ]
+}

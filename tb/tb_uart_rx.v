@@ -67,7 +67,8 @@ module tb_uart_rx;
 
         // BFM self-check: uart_recv_byte sees what uart_send_byte sends
         fork
-            uart_send_byte(8'hA5, 434, 1'b1);
+            // Arm the receiver before the falling edge, independent of fork order.
+            #1 uart_send_byte(8'hA5, 434, 1'b1);
             uart_recv_byte(r);
         join
         if (r !== 8'hA5) fail("bfm recv");

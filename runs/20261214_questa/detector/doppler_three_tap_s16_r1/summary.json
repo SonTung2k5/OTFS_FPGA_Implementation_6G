@@ -1,0 +1,128 @@
+{
+  "config": {
+    "source": "Questa RTL byte FIFO, simulator wall time",
+    "profile": "p0",
+    "case": "doppler_three_tap",
+    "offset": 16,
+    "mode": 1,
+    "train": true,
+    "caps": 7,
+    "iters": 8,
+    "taps": [
+      [
+        0,
+        0,
+        0.85,
+        0
+      ],
+      [
+        1,
+        500,
+        0.3,
+        -0.1
+      ],
+      [
+        2,
+        -1000,
+        0.18,
+        0.12
+      ]
+    ],
+    "snr_db": null,
+    "code": "e4d2da0-dirty",
+    "bitstream": null
+  },
+  "frame_ids": [
+    10
+  ],
+  "bits_checked": 256,
+  "bit_errors": 0,
+  "ber": 0.0,
+  "transport_failures": 0,
+  "sync_failures": 0,
+  "csi_failures": 0,
+  "cg_failures": 0,
+  "frames": [
+    {
+      "frame_id": 10,
+      "bits_checked": 256,
+      "bit_errors": 0,
+      "flags": 0,
+      "tx_cycles": 5861,
+      "rx_cycles": 13417,
+      "t_uart_tx_s": 8.702726499999699,
+      "t_uart_rx_s": 10.483769299999949,
+      "t_channel_s": 0.0005724000002373941,
+      "t_total_s": 27.038313499999276,
+      "clip_tx": 0,
+      "clip_rx": 0,
+      "clip_channel": 0,
+      "noise_variance": 0.0,
+      "seed": 305419896,
+      "noise_seed": 41,
+      "mode": 1,
+      "cg_iters": 8,
+      "lambda_q16": 1,
+      "sync_offset": 16,
+      "taps": [
+        [
+          0,
+          0,
+          13926,
+          0
+        ],
+        [
+          1,
+          1073742,
+          4915,
+          -1638
+        ],
+        [
+          2,
+          -2147484,
+          2949,
+          1966
+        ]
+      ],
+      "link_errors": 0,
+      "tx_iq": [
+        [
+          8192,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "rx_iq": [
+        [
+          6963,
+          0
+        ],
+        [
+          2459,
+          -815
+        ],
+        [
+          1481,
+          974
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "transport_error": "",
+      "ber": 0.0
+    }
+  ]
+}
