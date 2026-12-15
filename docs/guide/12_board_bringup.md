@@ -329,6 +329,23 @@ Create one folder, for example `runs/20261216_board/`, and put in it:
 | Scope | the screenshots of 8.3 and 8.4, with the time base visible |
 | Failures | for every failure: the exact command, the exact error text, the LED photo |
 
+### Images that chapter 4 of the report needs
+
+Save each file under exactly this name into `docs/reports/latex/figures/board/`. The report picks them up by name and rebuilds with them in place of the red placeholders.
+
+| File name | What to capture | When |
+|---|---|---|
+| `board_setup.jpg` | Photo of the whole setup: board with power, USB-Blaster cable, RS-232 adapter, laptop | before T1 |
+| `quartus_programmer.png` | Screenshot of the Quartus Programmer after "Successful" for the small build | section 5 |
+| `leds_selftest.jpg` | Close photo of the LEDs after T1, with LEDG[5] lit and LEDR[1] off | T1 |
+| `terminal_probe.png` | Screenshot of the `--probe` command and its `HELLO ...` line | T2 |
+| `terminal_identity.png` | Screenshot of the ten-frame identity run, with the final `BER=0 (0/2560)` line | T3 |
+| `scope_hello.png` | Scope capture of the HELLO request and reply, decoded, at 500 µs per division (section 8.3) | section 8 |
+| `scope_frame.png` | Scope capture of one whole frame at 500 ms or 1 s per division (section 8.4) | section 8 |
+| `board_vs_model.png` | Made by `python -m model.sweep ... --board-runs <your run folder>` with the options Huy uses; it plots the board's bit errors against the model for the same frames | after T3 to T7, with Huy |
+
+Use PNG for screenshots and JPEG for photos. A scope screenshot must show the time base and the voltage scale.
+
 Send Khôi, by the end of the day: pass or fail for each row of section 1, the cycle counts from T7, and the worst setup slack. Khôi needs these for chapter 4 of the report. Add the power report from Quartus (PowerPlay, Power Analyzer) only if you have spare time. It is not required.
 
 ## 10. Troubleshooting
