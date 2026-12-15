@@ -331,7 +331,7 @@ Create one folder, for example `runs/20261216_board/`, and put in it:
 
 ### Images that chapter 4 of the report needs
 
-Save each file under exactly this name into `docs/reports/latex/figures/board/`. The report picks them up by name and rebuilds with them in place of the red placeholders.
+Save each file under exactly this name. The report picks the files up by name and shows them in place of the red placeholders, so a wrong name means a missing image.
 
 | File name | What to capture | When |
 |---|---|---|
@@ -345,6 +345,25 @@ Save each file under exactly this name into `docs/reports/latex/figures/board/`.
 | `board_vs_model.png` | Made by `python -m model.sweep ... --board-runs <your run folder>` with the options Huy uses; it plots the board's bit errors against the model for the same frames | after T3 to T7, with Huy |
 
 Use PNG for screenshots and JPEG for photos. A scope screenshot must show the time base and the voltage scale.
+
+**How to hand the images over to Khôi**
+
+1. In your clone of the repository, create the folder `docs/reports/latex/figures/board/` if it does not exist.
+2. Copy the images into it, with the exact names above.
+3. Check each one: it opens, it is readable at the size of a page, and it shows no personal information (your user name in a path, an e-mail address, a password). Crop the screenshot if it does.
+4. Keep each file below about 2 MB. Reduce the size of a large photo before you add it.
+5. Add only those files, commit them, and push to `main`. Do not create another branch.
+
+```powershell
+git pull origin main
+git add docs/reports/latex/figures/board
+git commit -m "Add board images for the report"
+git push origin main
+```
+
+6. Tell Khôi which images are done and which are missing. Khôi pulls, rebuilds the report and checks the pictures in place.
+
+Take a picture even when a test fails. A failed run with its error message is useful evidence, and the report can describe it. Name such a file with the same name plus `_fail`, for example `terminal_identity_fail.png`, and say what it shows.
 
 Send Khôi, by the end of the day: pass or fail for each row of section 1, the cycle counts from T7, and the worst setup slack. Khôi needs these for chapter 4 of the report. Add the power report from Quartus (PowerPlay, Power Analyzer) only if you have spare time. It is not required.
 
