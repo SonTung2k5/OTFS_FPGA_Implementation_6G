@@ -1,0 +1,25 @@
+% System diagram: PC, DE2-115 and the pin connections (pins from fpga/de2_115/de2_115.qsf)
+\resizebox{\linewidth}{!}{\begin{tikzpicture}[rtl,every node/.append style={font=\fontsize{9}{10}\selectfont}]
+\node[comb,fill=black!5,minimum width=3cm,minimum height=4.4cm,align=center] (pc) at (0,0) {\textbf{PC}\\[2pt]Quartus\\Programmer\\[4pt]host program\\and channel model:\\paths, Doppler,\\noise};
+\node[comb,fill=black!5,minimum width=2.4cm,minimum height=1.4cm] (ad) at (3.9,-1) {USB to RS-232\\adapter};
+\draw[khung] (6.4,-6.2) rectangle (25.0,3.6); \node[tenkhung] at (6.4,3.6) {Terasic DE2-115 board};
+\node[sub,minimum width=2.8cm,minimum height=1.2cm] (bl) at (8.6,2.2) {\textbf{USB-Blaster}\\JTAG};
+\node[sub,minimum width=2.8cm,minimum height=2.4cm] (rs) at (8.6,-1) {\textbf{RS-232 port}\\and level shifter};
+\node[dp,minimum width=4cm,minimum height=5.6cm] (fp) at (14.6,-.2) {\textbf{Cyclone IV E FPGA}\\EP4CE115F29C7\\[4pt]OTFS transmitter\\and receiver\\50 MHz};
+\node[sync,minimum width=2.6cm,minimum height=1cm] (ck) at (14.6,-5.1) {50 MHz clock};
+\node[comb,minimum width=2.4cm,minimum height=1.1cm] (k0) at (21.6,-4.2) {KEY[0]: reset\\PIN\_M23};
+\node[font=\fontsize{9}{10}\selectfont\bfseries] at (21.7,3.25) {Status LEDs};
+\foreach \i/\t in {0/{LEDG[0]: heartbeat, 1 Hz},1/{LEDG[3:1]: frame state},2/{LEDG[4]: core busy},3/{LEDG[5]: self-test passed},4/{LEDR[0]: link error},5/{LEDR[1]: bit errors},6/{LEDR[2]: clipped samples}}{
+  \node[port,minimum width=5.6cm,minimum height=.62cm,font=\fontsize{8.5}{9}\selectfont] at (21.7,{2.7-.75*\i}) {\t};}
+\draw[decorate,decoration={brace,amplitude=4pt},draw=black!70] (18.55,-2.1) -- (18.55,3.0);
+\draw[day] (1.5,1.9) -- node[nhan] {USB cable: .sof file} (7.2,1.9);
+\draw[day] (1.5,-1) -- node[nhan] {USB} (2.7,-1);
+\draw[day] (5.1,-.5) -- node[nhan,above=1pt] {TXD} (7.2,-.5);
+\draw[day] (7.2,-1.5) -- node[nhan,below=1pt] {RXD} (5.1,-1.5);
+\draw[day] (10,2.2) -- node[nhan,above=1pt] {JTAG} (12.6,2.2);
+\draw[day] (10,-.5) -- node[nhan,above=1pt] {UART\_RXD, PIN\_G12} (12.6,-.5);
+\draw[day] (12.6,-1.5) -- node[nhan,below=1pt] {UART\_TXD, PIN\_G9} (10,-1.5);
+\draw[day] (14.6,-4.6) -- node[nhan,left=2pt] {CLOCK\_50, PIN\_Y2} (14.6,-3);
+\draw[day] (k0.west) -- node[nhan,above=1pt] {PIN\_M23} (16.0,-4.2) -- (16.0,-3.0);
+\draw[day] (16.6,.45) -- node[nhan,above=1pt] {LED pins} (18.45,.45);
+\end{tikzpicture}}

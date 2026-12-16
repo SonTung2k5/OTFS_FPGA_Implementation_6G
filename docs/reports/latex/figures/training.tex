@@ -1,0 +1,32 @@
+% Training signal and its received version (schematic, hand-drawn)
+\resizebox{\textwidth}{!}{\begin{tikzpicture}[rtl]
+\tikzset{ax/.style={-{Stealth[length=5pt]},draw=black!70},sp/.style={draw=lport,line width=1.6pt},sq/.style={draw=lsub,line width=1.6pt},
+  ec/.style={draw=lsync,line width=1.6pt},tl/.style={font=\fontsize{9}{10}\selectfont},ti/.style={font=\fontsize{10}{11}\selectfont\bfseries}}
+\node[ti,anchor=west] at (-.2,2.0) {Transmitted training signal (known to the receiver)};
+\draw[ax] (0,0) -- (15.4,0);
+\foreach \x/\n in {1/1,5/2,9/3,14/16}{\draw[sp] (\x,0) -- (\x,1.4);\node[tl] at (\x,-.4) {pulse \n};}
+\node[tl] at (11.5,.5) {$\cdots$};
+\draw[decorate,decoration={brace,amplitude=4pt,mirror},draw=black!70] (1,-.85) -- (5,-.85);
+\node[tl] at (3,-1.35) {256 samples};
+\node[tl,anchor=west] at (15.6,0) {time};
+\node[ti,anchor=west] at (-.2,-2.3) {Received signal (two paths: a main path and an echo)};
+\draw[ax] (0,-5.0) -- (15.4,-5.0);
+\foreach \x in {1,5,9,14}{
+  \draw[sq] (\x+.45,-5.0) -- (\x+.45,-3.8);
+  \draw[ec] (\x+1.45,-5.0) -- (\x+1.45,-4.35);}
+\node[tl] at (11.95,-4.5) {$\cdots$};
+\draw[dashed,draw=black!50] (1,-.7) -- (1,-5.0);
+\draw[decorate,decoration={brace,amplitude=3pt,mirror},draw=black!70] (1,-5.2) -- (1.45,-5.2);
+\node[tl,anchor=north west,align=left] at (.2,-5.45) {start offset\\(0 to 16 samples)};
+\draw[decorate,decoration={brace,amplitude=3pt,mirror},draw=black!70] (1.45,-5.2) -- (2.45,-5.2);
+\node[tl,anchor=north west,align=left] at (2.0,-5.45) {delay of the echo};
+\node[tl,text=lsub,anchor=south] at (5.45,-3.75) {main path};
+\node[tl,text=lsync,anchor=south] at (6.45,-4.3) {echo};
+\fill[black!8] (5.45+1.7,-5.0) rectangle (5.45+2.6,-3.4);
+\node[tl,align=center] at (8.05,-3.05) {no echo arrives here:\\noise level is measured};
+\draw[ax,draw=black!50] (8.05,-3.5) -- (7.4,-4.3);
+\foreach \x/\a in {1.45/25,5.45/85,9.45/145,14.45/205}{
+  \draw[draw=black!60] (\x,-7.45) circle (.45);
+  \draw[-{Stealth[length=4pt]},draw=lsub,line width=1pt] (\x,-7.45) -- ++(\a:.45);}
+\node[tl,anchor=north,align=center] at (7.7,-8.15) {phase of the main path at each pulse: it turns by the same angle from pulse to pulse, and this angle gives the Doppler shift};
+\end{tikzpicture}}

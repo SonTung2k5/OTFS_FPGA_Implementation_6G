@@ -1,0 +1,43 @@
+\begingroup\scriptsize
+\begin{longtable}{@{}L{3.5cm}L{3.8cm}L{3.7cm}L{3.4cm}@{}}\caption{RTL modules and their tests}\label{tab:modules}\\\toprule
+\textbf{Module}&\textbf{Function}&\textbf{Main structure}&\textbf{Test (testbench)}\\\midrule\endfirsthead\toprule\textbf{Module}&\textbf{Function}&\textbf{Main structure}&\textbf{Test (testbench)}\\\midrule\endhead\bottomrule\endfoot
+\multicolumn{4}{@{}l}{\textbf{Board and serial link}}\\\addlinespace
+\code{de2_115_top} & Connects all blocks to the pins of the board and drives the status indicators & Settings for grid size, self-test build and training & \code{tb_top_g0}, \code{tb_top_g4} \\
+\code{reset_sync} & Asserts reset immediately and releases it synchronously with the clock & Two flip-flops (1-bit memory cells) & \code{tb_reset_sync} \\
+\code{uart_rx} & Receives serial bytes; short glitches on the start bit are rejected & Input filter, bit-timing counter, shift register & \code{tb_uart_rx} \\
+\code{uart_tx} & Transmits serial bytes back to back without gaps & Bit-timing counter, 10-bit shift register & \code{tb_uart_tx} \\
+\code{byte_fifo} & First-in first-out buffer of 1,024 bytes & Block memory, output register, wrapping pointers & \code{tb_byte_fifo} \\
+\code{cobs_dec}, \code{cobs_enc} & Remove and apply COBS framing, so that a zero byte marks only the end of a packet & Counter for each block, buffer when encoding & \code{tb_cobs} \\
+\code{crc32} & Cyclic redundancy check (CRC-32), one byte per clock cycle & 32-bit register and a small XOR network & \code{tb_crc32} \\
+\code{packet_endpoint} & Validates incoming packets and constructs outgoing ones & 1,024-byte memory, error checks, 3-phase controller & \code{tb_packet_endpoint} \\
+\code{frame_ctrl} & Executes the commands of the PC and tracks the frame state & State machine driven by requests; settings checked before running & \code{tb_frame_ctrl}, \code{tb_frame_ctrl_g0}, \code{tb_frame_ctrl_g5} \\
+\code{loopback_selftest} & Executes 4,000 frames without a PC & Copies the transmit memory to the receive memory and accumulates errors & \code{tb_loopback_selftest}, \code{tb_top_selftest} \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{Transmission and shared blocks}}\\\addlinespace
+\code{otfs_core} & Integrates all transmit and receive blocks and sequences their operation & State machines: 6 states for transmission, 8 for reception & \code{tb_otfs_core}, \code{tb_vectors_cg} \\
+\code{prbs32} & Generates pseudo-random bits from a seed & 32-bit shift register with feedback & \code{tb_prbs32} \\
+\code{qpsk_mapper} & Maps two bits to one QPSK symbol & Derives the signs of I and Q from the bits & \code{tb_qpsk_mapper} \\
+\code{otfs_tx} & Passes each grid row through the FFT and writes the result back & Controller and row address counter & \code{tb_otfs_tx} \\
+\code{fft_row_core} & FFT or inverse FFT of 4 to 32 points that preserves signal energy & One butterfly reused in every stage; five-state controller & \code{tb_fft_row_core} \\
+\code{fft_arbiter} & Allows transmission and reception to share the FFT core & Multiplexer between two users & \code{tb_otfs_core} \\
+\code{frame_ram} & Two-port memory for the grid, samples, bits and paths & FPGA block memory; a read takes 1 clock cycle & \code{tb_frame_ram} \\
+\code{cp_insert} & Reads the grid by column and inserts the prefix & Controller and address calculation & \code{tb_cp_insert} \\
+\code{iq_quant} & Reduces a 24-bit sample to 16 bits & Rounds, saturates and reports clipping & \code{tb_iq_quant} \\
+\code{training_gen} & Generates the 4,096 training samples & Counter; 16 pulses, 256 samples apart & \code{tb_training_gen} \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{Reception, channel compensation and channel estimation}}\\\addlinespace
+\code{cp_remove} & Removes the prefix and reconstructs the grid & Row and column counters & \code{tb_cp_remove} \\
+\code{otfs_rx} & FFT of each grid row & Reuses otfs\_tx set to the forward direction & \code{tb_otfs_tx} \\
+\code{qpsk_demapper} & Converts the signs of I and Q back to two bits & Reads the memory and extracts the sign bits & \code{tb_qpsk_demapper} \\
+\code{ber_counter} & Compares with the transmitted bits and counts errors & XOR gates and a 32-bit adder & \code{tb_ber_counter} \\
+\code{perf_counters} & Counts clock cycles of transmission and reception, and clipping events & Four 32-bit counters & \code{tb_otfs_core} \\
+\code{frame_sync} & Determines the frame start (offset of 0 to 16 samples) & Energy sums compared with a threshold & \code{tb_frame_sync} \\
+\code{channel_estimator} & Estimates delay, Doppler shift and gain of up to four paths & 8-state controller; one multiply-accumulate unit reused & \code{tb_channel_estimator} \\
+\code{vec_angle} & Angle and length of a complex number & CORDIC with 24 steps & \code{tb_vec_angle} \\
+\code{cg_solver} & Compensates the channel by the conjugate gradient method & 14-state controller, 4 vector memories & \code{tb_cg_solver} \\
+\code{chan_apply} & Applies the channel or its adjoint from the list of paths & Pipeline, one path per clock cycle & \code{tb_chan_apply} \\
+\code{phase_nco} & cos and sin of the Doppler phase & 32-bit phase generator & \code{tb_phase_nco} \\
+\code{complex_mac} & Multiply-accumulate of complex numbers & Four $24\times24$ multipliers, 64-bit sums & \code{tb_complex_mac} \\
+\code{vec_alu} & Computes $a\pm kb$ for entire vectors & Two multipliers, rounding, clipping & \code{tb_vec_alu} \\
+\code{fixed_div} & Computes the step sizes $\alpha$ and $\beta$ by division & Serial divider, one bit per clock cycle & \code{tb_fixed_div} \\
+\end{longtable}\endgroup

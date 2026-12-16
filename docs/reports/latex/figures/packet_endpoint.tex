@@ -1,0 +1,36 @@
+% RTL block diagram of packet\_endpoint, same content as docs/diagrams/otfs_rtl_full.drawio
+\begin{tikzpicture}[rtl]
+\draw[khung] (2.65,-0.00) rectangle (21.66,-9.80);
+\node[tenkhung] at (2.65,-0.00) {packet\_endpoint};
+\node[comb, minimum width=4.12cm, minimum height=1.67cm] at (11.86,-7.89) {\textbf{Reply builder}\\[-1pt]{\phu header $\to$ payload $\to$ CRC}};
+\node[dp, minimum width=3.43cm, minimum height=1.67cm] at (5.05,-2.30) {\textbf{cobs\_dec}\\[-1pt]{\phu removes COBS}};
+\node[reg, minimum width=3.43cm, minimum height=1.67cm] at (10.34,-2.30) {\textbf{Packet buffer}\\[-1pt]{\phu 1,024 bytes}};
+\node[dp, minimum width=3.43cm, minimum height=1.67cm] at (10.34,-4.65) {\textbf{crc32}\\[-1pt]{\phu check value}};
+\node[comb, minimum width=3.43cm, minimum height=4.02cm] at (15.63,-3.48) {\textbf{Packet check}\\[-1pt]{\phu length, CRC,}\\[-1pt]{\phu version, time-out}};
+\node[dp, minimum width=3.43cm, minimum height=1.67cm] at (5.05,-7.89) {\textbf{cobs\_enc}\\[-1pt]{\phu applies COBS}};
+\node[dp, minimum width=3.43cm, minimum height=1.67cm] at (17.79,-7.89) {\textbf{crc32}\\[-1pt]{\phu check value}};
+\node[port, minimum width=2.25cm, minimum height=0.71cm] at (1.13,-2.30) {bytes in};
+\node[port, minimum width=2.25cm, minimum height=0.71cm] at (1.13,-7.89) {bytes out};
+\node[port, minimum width=2.25cm, minimum height=0.71cm] at (23.27,-2.65) {valid cmd};
+\node[port, minimum width=2.25cm, minimum height=0.71cm] at (23.27,-4.31) {error code};
+\node[port, minimum width=2.25cm, minimum height=0.71cm] at (23.27,-6.37) {reply data};
+\draw[day] (2.25,-2.30) -- (3.33,-2.30);
+\draw[day] (6.76,-2.30) -- (8.62,-2.30);
+\draw[day] (6.76,-2.80) -- (7.64,-2.80) -- (7.64,-4.65) -- (8.62,-4.65);
+\draw[day] (12.05,-2.30) -- (13.91,-2.30);
+\draw[day] (12.05,-4.65) -- (13.91,-4.65);
+\draw[day] (17.34,-2.65) -- (22.15,-2.65);
+\draw[day] (17.34,-4.31) -- (22.15,-4.31);
+\draw[day] (22.15,-6.37) -- (11.86,-6.37) -- (11.86,-7.06);
+\draw[day] (9.80,-7.89) -- (6.76,-7.89);
+\draw[day] (3.33,-7.89) -- (2.25,-7.89);
+\draw[day] (13.91,-7.56) -- (16.07,-7.56);
+\draw[day] (16.07,-8.22) -- (13.91,-8.22);
+\node[nhan,align=center] at (7.69,-2.30) {decoded\\bytes};
+\node[nhan,align=center] at (7.64,-3.73) {decoded\\bytes};
+\node[nhan,align=center] at (12.98,-2.30) {version,\\length};
+\node[nhan,align=center] at (12.98,-4.65) {computed\\CRC};
+\node[nhan,align=center] at (8.28,-7.89) {header,\\data, CRC};
+\node[nhan,align=center] at (14.99,-7.56) {header,\\data};
+\node[nhan,align=center] at (14.99,-8.22) {reply\\CRC};
+\end{tikzpicture}

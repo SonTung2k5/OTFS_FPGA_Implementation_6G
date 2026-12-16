@@ -1,0 +1,47 @@
+% RTL block diagram of cg\_solver, same content as docs/diagrams/otfs_rtl_full.drawio
+\begin{tikzpicture}[rtl]
+\draw[khung] (2.32,-0.00) rectangle (22.08,-9.44);
+\node[tenkhung] at (2.32,-0.00) {cg\_solver};
+\draw[khung] (2.85,-1.07) rectangle (10.86,-6.41);
+\node[tenkhung] at (2.85,-1.07) {chan\_apply (applies the paths)};
+\draw[khung] (12.47,-1.07) rectangle (15.49,-6.41);
+\node[tenkhung] at (12.47,-1.07) {Working memories};
+\node[comb, minimum width=11.58cm, minimum height=1.34cm] at (9.17,-8.06) {\textbf{Controller}\\[-1pt]{\phu runs the steps in order and repeats them until a stop test succeeds}};
+\node[dp, minimum width=2.85cm, minimum height=1.96cm] at (18.79,-2.05) {\textbf{vec\_alu}\\[-1pt]{\phu updates the values}};
+\node[dp, minimum width=2.85cm, minimum height=1.69cm] at (18.79,-5.12) {\textbf{complex\_mac}\\[-1pt]{\phu sums}};
+\node[dp, minimum width=2.85cm, minimum height=1.69cm] at (18.79,-7.97) {\textbf{fixed\_div}\\[-1pt]{\phu divides the sums}};
+\node[comb, minimum width=2.76cm, minimum height=1.42cm] at (9.04,-2.76) {\textbf{Gain scaling}\\[-1pt]{\phu path weight}};
+\node[dp, minimum width=2.76cm, minimum height=1.42cm] at (9.04,-5.08) {\textbf{complex\_mac}\\[-1pt]{\phu adds the paths}};
+\node[dp, minimum width=2.58cm, minimum height=1.42cm] at (4.68,-2.76) {\textbf{phase\_nco}\\[-1pt]{\phu cosine and sine}};
+\node[comb, minimum width=2.58cm, minimum height=1.42cm] at (4.68,-5.08) {\textbf{Rounding}\\[-1pt]{\phu to 24 bits}};
+\node[reg, minimum width=2.49cm, minimum height=0.93cm] at (13.98,-2.24) {\textbf{frame\_ram}\\[-1pt]{\phu mismatch}};
+\node[reg, minimum width=2.49cm, minimum height=0.93cm] at (13.98,-3.37) {\textbf{frame\_ram}\\[-1pt]{\phu direction}};
+\node[reg, minimum width=2.49cm, minimum height=0.93cm] at (13.98,-4.49) {\textbf{frame\_ram}\\[-1pt]{\phu carried back}};
+\node[reg, minimum width=2.49cm, minimum height=0.93cm] at (13.98,-5.61) {\textbf{frame\_ram}\\[-1pt]{\phu prediction}};
+\node[port, minimum width=1.87cm, minimum height=0.71cm] at (0.94,-2.76) {delay,\\Dopp, gain};
+\node[port, minimum width=1.87cm, minimum height=0.71cm] at (0.94,-5.08) {RX grid};
+\node[port, minimum width=1.87cm, minimum height=0.71cm] at (23.46,-2.05) {sym est};
+\draw[day] (1.87,-2.76) -- (3.38,-2.76);
+\draw[day] (5.97,-2.76) -- (7.66,-2.76);
+\draw[day] (9.04,-3.47) -- (9.04,-4.36);
+\draw[day] (7.66,-5.08) -- (5.97,-5.08);
+\draw[day] (1.87,-5.08) -- (2.85,-5.08);
+\draw[day] (10.86,-2.67) -- (12.47,-2.67);
+\draw[day] (12.47,-4.81) -- (10.86,-4.81);
+\draw[day] (15.49,-1.60) -- (17.36,-1.60);
+\draw[day] (17.36,-2.49) -- (15.49,-2.49);
+\draw[day] (20.21,-2.05) -- (22.53,-2.05);
+\draw[day] (18.79,-3.03) -- (18.79,-4.27);
+\draw[day] (18.79,-5.97) -- (18.79,-7.12);
+\draw[day] (20.21,-7.97) -- (20.93,-7.97) -- (20.93,-2.73) -- (20.21,-2.73);
+\node[nhan] at (6.81,-2.76) {cos, sin};
+\node[nhan,align=center] at (9.04,-3.92) {path weight};
+\node[nhan,align=center] at (11.67,-2.67) {mism,\\back, pred};
+\node[nhan,align=center] at (11.67,-4.81) {dir,\\pred};
+\node[nhan,align=center] at (16.43,-1.60) {mism,\\dir, back};
+\node[nhan,align=center] at (16.43,-2.49) {updated\\values};
+\node[nhan,align=center] at (18.79,-3.65) {new mismatch};
+\node[nhan,align=center] at (18.79,-6.55) {step sums};
+\node[nhan,align=center] at (20.93,-5.35) {step\\size};
+\node[nhan,align=center] at (6.81,-5.08) {path\\sum};
+\end{tikzpicture}

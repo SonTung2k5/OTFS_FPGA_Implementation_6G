@@ -1,0 +1,29 @@
+% Verification chain: the fixed-point model is compared with the exact model, the circuit simulation and the board (hand-drawn)
+\resizebox{\linewidth}{!}{\hyphenpenalty=10000\begin{tikzpicture}[rtl]
+\tikzset{msg/.style={-{Stealth[length=5pt]},draw=black!80},cmp/.style={-{Stealth[length=5pt]},draw=lport,dashed,line width=1.1pt},
+  tl/.style={font=\fontsize{9.5}{10.5}\selectfont},
+  num/.style={circle,fill=lport,text=white,inner sep=1.5pt,font=\fontsize{9.5}{10.5}\selectfont\bfseries},
+  bx/.style={minimum width=4.2cm,minimum height=1.9cm,text width=4.0cm,align=center,font=\fontsize{10}{11}\selectfont}}
+\node[sub,bx] (fl) at (9.0,2.5) {\textbf{Floating-point model}\\[-1pt]exact reference, defines what is correct};
+\node[sub,bx,minimum width=5.2cm,minimum height=2.4cm,text width=5.0cm,line width=1.4pt] (fx) at (9.0,-2.2) {\textbf{Fixed-point model}\\[-1pt]Python copy of the arithmetic of the circuit: the reference for the circuit};
+\node[reg,bx] (td) at (16.2,-2.2) {\textbf{Test data}\\[-1pt]input samples and expected results};
+\node[dp,bx] (sm) at (16.2,-6.9) {\textbf{Circuit simulation}\\[-1pt]testbenches in Icarus Verilog and Questa};
+\node[dp,bx] (bd) at (1.8,-2.2) {\textbf{Board}\\[-1pt]the circuit on the DE2-115};
+\node[comb,fill=black!5,bx] (pc) at (1.8,-6.9) {\textbf{PC program}\\[-1pt]runs the frames and applies the channel};
+\node[reg,bx] (sv) at (9.0,-6.9) {\textbf{Saved samples}\\[-1pt]received samples and results of each board run};
+% data movement (solid)
+\draw[msg] (fx.east) -- node[above,tl] {written} (td.west);
+\draw[msg] (td.south) -- node[right=3pt,tl] {read} (sm.north);
+\draw[msg,<->] (bd.south) -- node[right=3pt,tl] {frames} (pc.north);
+\draw[msg] (pc.east) -- node[above,tl] {records} (sv.west);
+\draw[msg] (sv.north) -- node[right=3pt,tl] {replayed} (fx.south);
+% comparisons (dashed, numbered)
+\draw[cmp,<->] (fl.south) -- node[num] {1} (fx.north);
+\draw[cmp,<->] (fx.south east) -- node[num] {2} (sm.north west);
+\draw[cmp,<->] (bd.east) -- node[num] {3} (fx.west);
+% key
+\node[tl,anchor=north west] at (-.3,-9.0) {\textbf{Key.} Solid arrow: data are moved. Dashed arrow: results are compared. Blue: Python model. Yellow: data files. Green: the circuit.};
+\node[num] at (-.1,-9.95) {1}; \node[tl,anchor=west] at (.3,-9.95) {comparison 1: same error counts};
+\node[num] at (-.1,-10.6) {2}; \node[tl,anchor=west] at (.3,-10.6) {comparison 2: same detected symbols, bit errors, iterations and frame offset};
+\node[num] at (-.1,-11.25) {3}; \node[tl,anchor=west] at (.3,-11.25) {comparison 3: same results as the board};
+\end{tikzpicture}}

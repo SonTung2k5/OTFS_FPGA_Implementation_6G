@@ -1,0 +1,702 @@
+% Build: latexmk -xelatex main.tex   (on Overleaf choose the XeLaTeX compiler)
+\documentclass[12pt,a4paper]{extreport}
+\usepackage{fontspec}
+\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\usepackage[left=3cm,right=2cm,top=2.3cm,bottom=2.3cm]{geometry}
+\usepackage{amsmath,graphicx,array,booktabs,longtable,tabularx,pdflscape,afterpage,float,enumitem,xcolor,tikz,titlesec,caption,listings,fancyhdr,tocloft}
+\usepackage[section]{placeins}
+\AddToHook{cmd/subsection/before}{\FloatBarrier}
+\usetikzlibrary{positioning,arrows.meta,decorations.pathreplacing,calc}
+\usepackage[hidelinks,unicode,pdftitle={Implementation of an OTFS Transceiver on the DE2-115 FPGA}]{hyperref}
+\makeatletter
+\renewcommand\normalsize{\@setfontsize\normalsize{13}{18}\abovedisplayskip 10\p@ \belowdisplayskip \abovedisplayskip}
+\renewcommand\small{\@setfontsize\small{11.5}{15}}
+\renewcommand\footnotesize{\@setfontsize\footnotesize{10.5}{13}}
+\renewcommand\scriptsize{\@setfontsize\scriptsize{9.5}{11.5}}
+\makeatother
+\AtBeginDocument{\normalsize}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}\setlist{nosep,leftmargin=1.5em}\setlength{\tabcolsep}{5pt}\emergencystretch=2em
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{{\small\texttt{\detokenize{#1}}}}
+\newcommand{\thieu}[1]{\textcolor{red}{[To be added: #1]}}
+% headings, in the style of the sample report
+\titleformat{\chapter}[display]{\centering\bfseries\LARGE}{Chapter \thechapter:}{0pt}{}
+\titlespacing*{\chapter}{0pt}{0pt}{18pt}
+\titleformat{\section}{\bfseries\Large}{\thesection.}{.5em}{}
+\titleformat{\subsection}{\bfseries\large}{\thesubsection.}{.5em}{}
+\captionsetup{labelsep=colon,font=small,labelfont=bf}
+\pagestyle{fancy}\fancyhf{}\fancyfoot[R]{\thepage}\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[R]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+% table of contents and lists: dotted leaders, as in the sample
+\renewcommand{\cftdot}{.}\renewcommand{\cftdotsep}{1}
+\renewcommand{\cftchapfont}{\normalfont}\renewcommand{\cftchappagefont}{\normalfont}
+\renewcommand{\cftchappresnum}{Chapter }\renewcommand{\cftchapaftersnum}{:}\setlength{\cftchapnumwidth}{5.6em}
+\renewcommand{\cftchapleader}{\cftdotfill{\cftdotsep}}
+\setlength{\cftbeforechapskip}{7pt}\setlength{\cftbeforesecskip}{5pt}\setlength{\cftbeforesubsecskip}{5pt}
+\setlength{\cftsecindent}{1.4em}\setlength{\cftsecnumwidth}{2.6em}\setlength{\cftsubsecindent}{2.8em}\setlength{\cftsubsecnumwidth}{3.4em}
+\renewcommand{\cftfigpresnum}{Figure }\renewcommand{\cftfigaftersnum}{:}\setlength{\cftfignumwidth}{6.2em}\setlength{\cftfigindent}{0em}
+\renewcommand{\cfttabpresnum}{Table }\renewcommand{\cfttabaftersnum}{:}\setlength{\cfttabnumwidth}{6.2em}\setlength{\cfttabindent}{0em}
+\setlength{\cftbeforefigskip}{6pt}\setlength{\cftbeforetabskip}{6pt}
+\lstset{basicstyle=\ttfamily\small,breaklines=true,columns=fullflexible,frame=single,rulecolor=\color{gray}}
+% block diagram styles
+\definecolor{fdp}{HTML}{D5E8D4}\definecolor{ldp}{HTML}{82B366}\definecolor{fsub}{HTML}{DAE8FC}\definecolor{lsub}{HTML}{6C8EBF}
+\definecolor{freg}{HTML}{FFF2CC}\definecolor{lreg}{HTML}{D6B656}\definecolor{fsync}{HTML}{F8CECC}\definecolor{lsync}{HTML}{B85450}
+\definecolor{fport}{HTML}{E1D5E7}\definecolor{lport}{HTML}{9673A6}
+\newcommand{\phu}{\fontsize{7}{7.6}\selectfont}
+\tikzset{rtl/.style={every node/.style={inner sep=1pt,font=\fontsize{8.5}{9}\selectfont}},
+  khoi/.style={draw,rounded corners=2pt,align=center},
+  dp/.style={khoi,fill=fdp,draw=ldp},sub/.style={khoi,fill=fsub,draw=lsub},reg/.style={khoi,fill=freg,draw=lreg},
+  sync/.style={khoi,fill=fsync,draw=lsync},comb/.style={khoi,fill=white,draw=gray},port/.style={draw=lport,fill=fport,align=center},
+  khung/.style={dashed,draw=black!70},tenkhung/.style={anchor=north west,inner sep=3pt,font=\fontsize{9}{10}\selectfont\bfseries},
+  day/.style={-{Stealth[length=4pt]},draw=black!80},nhan/.style={fill=white,inner sep=.8pt,font=\fontsize{7}{7.5}\selectfont}}
+\newcommand{\diagram}[3]{\clearpage\begin{landscape}\vspace*{\fill}\begin{center}\input{figures/#1.tex}\captionof{figure}{#2}\label{fig:#3}\end{center}\vspace*{\fill}\end{landscape}}
+\newcommand{\rtlkey}[1]{\par\medskip\begin{tikzpicture}[rtl,node distance=3mm]
+\node[dp,minimum width=2.4cm,minimum height=.55cm](k1){\phu Processing block};
+\node[sub,minimum width=2.4cm,minimum height=.55cm,right=3mm of k1](k2){\phu Block with sub-blocks};
+\node[reg,minimum width=2.4cm,minimum height=.55cm,right=3mm of k2](k3){\phu RAM or register};
+\node[comb,minimum width=2.4cm,minimum height=.55cm,right=3mm of k3](k4){\phu Internal logic};
+\node[port,minimum width=2.4cm,minimum height=.55cm,right=3mm of k4](k5){\phu External signal};
+#1\end{tikzpicture}\par}
+\newcommand{\rtldiagram}[4]{\clearpage\begin{landscape}\vspace*{\fill}\begin{center}\input{figures/#1.tex}\rtlkey{#4}\captionof{figure}{#2}\label{fig:#3}\end{center}\vspace*{\fill}\end{landscape}}
+
+\newcommand{\boardimg}[3]{\begin{figure}[H]\centering\IfFileExists{figures/board/#1}{\includegraphics[width=.9\textwidth,height=.36\textheight,keepaspectratio]{figures/board/#1}}{\fbox{\parbox[c][4.2cm][c]{.88\textwidth}{\centering\color{red}To be added after the board session:\\\texttt{\detokenize{#1}}}}}\caption{#2}\label{fig:#3}\end{figure}}
+
+\begin{document}
+% ------------------------------------------------------------------ cover
+\begin{titlepage}
+\begin{tikzpicture}[remember picture,overlay]
+\draw[line width=.4pt] ([xshift=13mm,yshift=-11mm]current page.north west) rectangle ([xshift=-13mm,yshift=11mm]current page.south east);
+\draw[line width=2.2pt] ([xshift=15mm,yshift=-13mm]current page.north west) rectangle ([xshift=-15mm,yshift=13mm]current page.south east);
+\end{tikzpicture}
+\centering\vspace*{.4cm}
+{\Large HANOI UNIVERSITY OF SCIENCE AND TECHNOLOGY}\par\vspace{.25cm}
+{\Large\bfseries SCHOOL OF ELECTRICAL AND ELECTRONIC ENGINEERING}\par\vspace{.7cm}
+\includegraphics[height=3.6cm]{figures/hust_emblem.png}\par\vspace{1.3cm}
+{\LARGE\bfseries COURSE PROJECT REPORT}\par\vspace{.9cm}
+{\LARGE\bfseries COURSE: \thieu{course name}}\par\vspace{.9cm}
+{\Large\bfseries Topic: Implementation of an OTFS Transceiver on the DE2-115 FPGA}\par\vspace{1.8cm}
+\begin{tabular}{@{}p{7.3cm}p{5.3cm}@{}}
+\textbf{Advisor:} & \textbf{Dr. Võ Lê Cường}\\[7pt]
+\textbf{Class code:} & \thieu{class code}
+\end{tabular}\par\vspace{.3cm}
+\renewcommand{\arraystretch}{2.1}
+\begin{tabular}{|p{6.9cm}|p{5.2cm}|}\hline
+\centering\textbf{List of members} & \centering\textbf{Student ID}\tabularnewline\hline
+\hspace{1.1cm}1.\quad Lê Anh Khôi & \centering 20233914\tabularnewline\hline
+\hspace{1.1cm}2.\quad Lương Sơn Tùng & \centering 20233944\tabularnewline\hline
+\hspace{1.1cm}3.\quad Bùi Quang Huy & \centering 20233908\tabularnewline\hline
+\end{tabular}\par\vfill
+{\large\bfseries HANOI, 12/2026}\par\vspace{1.2cm}
+\end{titlepage}
+\setcounter{page}{2}
+% ------------------------------------------------------------------ contents and lists
+\chapter*{TABLE OF CONTENTS}\markboth{}{}
+\vspace{.3cm}
+\makeatletter\@starttoc{toc}\makeatother
+\clearpage
+\chapter*{LIST OF FIGURES}\addcontentsline{toc}{chapter}{LIST OF FIGURES}\vspace{.3cm}
+\makeatletter\@starttoc{lof}\makeatother
+\clearpage
+\chapter*{LIST OF TABLES}\addcontentsline{toc}{chapter}{LIST OF TABLES}\vspace{.3cm}
+\makeatletter\@starttoc{lot}\makeatother
+\clearpage
+\setcounter{tocdepth}{2}
+\setcounter{tocdepth}{2}
+% ------------------------------------------------------------------ chapter 1
+\chapter{Overview of the OTFS transceiver project}
+\section{Introduction}
+This chapter motivates the use of OTFS, reviews related work, and specifies the functional and non-functional requirements, the work plan and the division of work.
+
+\section{Background and project overview}
+\subsection{OFDM and its weakness under Doppler}
+Orthogonal frequency-division multiplexing (OFDM), the waveform of 4G and 5G, divides a high-rate data stream into many low-rate streams that are transmitted in parallel on closely spaced subcarriers. The transmitter and the receiver use the fast Fourier transform (FFT) to generate and to demodulate the signal, and a cyclic prefix (CP), a copy of the end of each block placed at its beginning, protects the signal against echoes caused by multipath propagation. When the transmitter or the receiver moves at high speed, each propagation path additionally undergoes a different frequency shift, called the Doppler shift. The subcarriers then lose their orthogonality and interfere with one another, and the bit error rate (BER), defined as the fraction of received bits that are incorrect, increases.
+
+\subsection{The idea of OTFS}
+OTFS places the data on a delay-Doppler grid, whose axes represent the delay of a path (the time by which an echo arrives late) and its Doppler shift. On this grid each propagation path of the channel appears as a single point, and the set of points remains approximately constant during one frame. The channel is therefore easier to estimate and to compensate. OTFS reuses the FFT hardware of OFDM, which makes it suitable for implementation on a field-programmable gate array (FPGA), an integrated circuit whose logic can be reconfigured.
+
+\begin{table}[H]\centering\small\caption{OFDM compared with OTFS}\label{tab:ofdmotfs}
+\begin{tabularx}{\textwidth}{@{}L{4.5cm}YY@{}}\toprule & \textbf{OFDM} & \textbf{OTFS}\\\midrule
+Domain of the data & Time and frequency & Delay and Doppler\\ Behavior under large Doppler shift & Mutual interference of subcarriers & Paths remain separable\\ Main hardware & FFT & The same FFT and one additional transform stage\\\bottomrule
+\end{tabularx}\end{table}
+
+\subsection{Motivation}
+The topic is timely, since OTFS addresses the principal weakness of OFDM in fast-moving channels and is under study for the next generation of mobile networks. A gap exists in the literature: the hardware implementations reviewed in the survey below target large platforms such as the Zynq RFSoC, and few are reported on a low-cost kit such as the DE2-115. The project is also measurable and feasible, because it uses a small design on available hardware, and its resource use and speed can be read directly from the reports of the FPGA design software.
+
+\subsection{Goal and system description}
+Figure~\ref{fig:system} (Section~\ref{sec:system}) shows the system. A PC and a DE2-115 board are connected by two cables: a USB cable that is used only to program the FPGA, and a serial cable (UART, 115,200 bit/s) that carries all commands and samples. The PC emulates the radio channel. It reads the signal produced by the FPGA, applies the effects of multipath propagation, movement and noise, and returns the result to the FPGA, which counts the bits that it detects incorrectly.
+
+The same hardware design is built in two sizes. The small configuration operates on a $16\times8$ grid and carries 256 bits per frame; it constitutes the minimum goal and allows rapid bring-up, simulation and serial-link testing. The large configuration operates on a $128\times32$ grid and carries 8,192 bits per frame; it constitutes the extension and tests scalability, memory utilization and 50~MHz timing closure at a larger frame size.
+
+The channel distorts and delays the transmitted signal, and the receiver may attempt to compensate for this. To do so, it requires knowledge of the channel, namely the number of propagation paths and, for each path, its delay, Doppler shift and gain. This knowledge is referred to as the channel information. The receiver offers three modes, which differ in whether the channel is compensated and in the source of the channel information (Table~\ref{tab:modes}).
+
+\begin{table}[H]\centering\small\caption{The three receiver modes}\label{tab:modes}
+\begin{tabularx}{\textwidth}{@{}L{1.2cm}YY@{}}\toprule\textbf{Mode}&\textbf{Operation of the receiver}&\textbf{Source of the channel information}\\\midrule
+R0&The bits are recovered directly, without channel compensation&Not used. The mode verifies the basic OTFS chain on an ideal or noise-only channel\\\addlinespace
+R1&The channel is compensated first, and the bits are then recovered&The PC supplies the true paths to the FPGA\\\addlinespace
+R2&The channel is compensated first, and the bits are then recovered&The FPGA estimates the paths itself from a known training signal. The PC supplies no channel information\\\bottomrule
+\end{tabularx}\end{table}
+
+\section{Survey of related work}
+Ten sources were selected from a larger survey as the most relevant to this project: four papers, three GitHub repositories and three commercial products (Table~\ref{tab:survey}). The figures in the table are those reported by the authors or the vendors and were not measured again. The logic capacities of FPGAs from different vendors cannot be compared directly.
+
+\input{survey.tex}
+
+\subsection{Discussion}
+Isik et al. (2023) and Kumar and Kumar (2026) demonstrate that OTFS can be implemented on FPGAs, but on different platforms, so that their results cannot be reproduced on the kit used here. Farhang et al. (2017) provide the basis for the shortened transform chain adopted in this work. Raviteja et al. (2019) show that a fair evaluation compares the same received data under true and under estimated channel information, which motivates the three receiver modes R0, R1 and R2. Among the repositories, WaveForge-X compensates the channel with an iterative method comparable to the one used in this design, and Phy\_Mod\_OTFS serves as a reference for validating the model. The serial-port repository informs the design of the tests of the serial link. Among the products, the ZCU111 is the platform of the closest paper and the USRP B210 would introduce real radio effects, but both require equipment that is not available. The DE2-115 with a channel emulated on the PC was therefore selected, since it makes every experiment repeatable from a fixed random seed.
+
+\section{Requirements}
+\subsection{Functional and non-functional requirements}
+\begingroup\small
+\begin{longtable}{@{}L{.9cm}L{3.8cm}L{9.2cm}@{}}\caption{Functional requirements}\label{tab:func}\\\toprule
+\textbf{No.}&\textbf{Requirement}&\textbf{Specification}\\\midrule\endfirsthead\toprule\textbf{No.}&\textbf{Requirement}&\textbf{Specification}\\\midrule\endhead\bottomrule\endfoot
+1&Data generation and mapping&Pseudo-random bits are generated from a seed and mapped to QPSK symbols, two bits per symbol, to populate the $M\times N$ delay-Doppler grid (Table~\ref{tab:profile})\\\addlinespace
+2&OTFS modulation&Each row of the grid undergoes one inverse FFT. A cyclic prefix is inserted before each column (Table~\ref{tab:profile}), and each output sample consists of an in-phase (I) and a quadrature (Q) component of 16 bits. An optional training signal of 4,096 samples precedes the data\\\addlinespace
+3&Serial link&Transmission at 115,200 bit/s in packets that carry a frame number and an error-detecting code. Defective packets are discarded and excluded from the error count\\\addlinespace
+4&Simulated channel&Up to four paths with delays not exceeding the prefix length, each with a Doppler shift. The noise level and the random seed are adjustable. The frame may arrive with a timing offset of up to 16 samples\\\addlinespace
+5&Reception and compensation&Three receiver modes, R0, R1 and R2 (Table~\ref{tab:modes})\\\addlinespace
+6&Measurement and display&For each frame the board reports the number of bits checked, the number of bit errors, the numbers of clock cycles used for transmission and reception, and error flags. The PC stores the results in CSV and JSON files\\
+\end{longtable}\endgroup
+
+\begingroup\small
+\begin{longtable}{@{}L{.9cm}L{3.8cm}L{9.2cm}@{}}\caption{Non-functional requirements}\label{tab:nonfunc}\\\toprule
+\textbf{No.}&\textbf{Requirement}&\textbf{Target}\\\midrule\endfirsthead\toprule\textbf{No.}&\textbf{Requirement}&\textbf{Target}\\\midrule\endhead\bottomrule\endfoot
+1&Chip resources&Fit within the device: 114,480 logic elements (LE), 3,981,312 memory bits, 532 embedded multipliers\\\addlinespace
+2&Operating speed&Operation at the 50 MHz clock with non-negative timing slack\\\addlinespace
+3&Numerical accuracy&BER with fixed-point arithmetic close to that of the floating-point reference, at an SNR of 10 dB\\\addlinespace
+4&Latency per frame (clock cycles)&Known cycle count; additional cycles are accepted in exchange for lower resource use\\\addlinespace
+5&Verifiability&Hardware output identical to that of the reference model; experiments repeatable from a seed\\\addlinespace
+6&Scalability&The grid size is changed through parameters, without modification of the design\\
+\end{longtable}\endgroup
+
+\subsection{System parameters and number formats}
+
+\begin{table}[H]\centering\small\caption{The two configurations}\label{tab:profile}
+\begin{tabular}{@{}lrr@{}}\toprule\textbf{Parameter}&\textbf{Small}&\textbf{Large}\\\midrule Grid size along delay ($M$)&16&128\\Grid size along Doppler ($N$)&8&32\\Prefix length per column (samples)&2&16\\Bits per frame&256&8,192\\Samples per frame, including prefix&144&4,608\\Training samples (when used)&4,096&4,096\\\bottomrule\end{tabular}\end{table}
+
+Inside the FPGA, numbers are represented as signed integers with a fixed binary point (fixed-point), as listed in Table~\ref{tab:format}.
+
+\begin{table}[H]\centering\small\caption{Number formats}\label{tab:format}
+\begin{tabularx}{\textwidth}{@{}YL{6.5cm}@{}}\toprule\textbf{Data}&\textbf{Format}\\\midrule
+Samples (I and Q) on the serial link and in the transmit and receive memories&16 bits, of which 14 are fractional\\Samples inside the core&24 bits, of which 18 are fractional\\Cosine and sine values, FFT coefficients&18 bits, of which 16 are fractional\\Step sizes $\alpha$, $\beta$ and noise weight $\lambda$&32 bits, unsigned, of which 16 are fractional\\Accumulated sums&64 bits, without rounding\\One channel path&80 bits: Q, I, phase step, delay\\\bottomrule\end{tabularx}\end{table}
+
+Rounding is performed to the nearest value, with ties resolved to the even value, and values that exceed the range are saturated; the divider truncates. The channel model operates at 2 million samples per second.
+
+\textbf{Out of scope:} radio transmission through antennas, multiple-antenna systems, error-correcting codes, higher-order modulation (16-QAM) and continuous real-time streaming over the serial link.
+
+\section{Division of work}
+Each member presents, and runs the simulations of, the part for which the member is responsible.
+
+\begin{table}[H]\centering\small\caption{Division of work}\label{tab:work}
+\begin{tabularx}{\textwidth}{@{}L{3.4cm}Y@{}}\toprule\textbf{Member}&\textbf{Responsibility}\\\midrule
+Lê Anh Khôi & Hardware design of the OTFS core: transmission, reception and frame synchronization, together with the tests of these blocks\\\addlinespace
+Bùi Quang Huy & Python reference programs (floating-point and fixed-point), test data and error-rate curves; hardware design of the channel estimator and of the channel compensation (detector), with the tests of these blocks\\\addlinespace
+Lương Sơn Tùng & Hardware of the board and the serial link (packet handling, frame control, self-test); the PC program; operation of the design software and of the board\\\bottomrule
+\end{tabularx}\end{table}
+
+\section{Conclusion}
+OTFS removes the principal weakness of OFDM under fast movement while reusing the same FFT hardware. The survey shows that published FPGA implementations target larger platforms, so that a DE2-115 design with a channel emulated on a PC is a useful and measurable contribution. The requirements define a minimum goal (small configuration, mode R0) and two extensions (modes R1 and R2, and the large configuration), which are verified separately.
+
+% ------------------------------------------------------------------ chapter 2
+\chapter{Concept and algorithms}
+\section{Introduction}
+This chapter describes the methods of the system independently of the circuits that implement them: the exchange of data between the PC and the board, the packet format, the OTFS transmission and reception chain, the estimation and compensation of the channel, and the programs that run on the PC. Chapter~3 describes the hardware that realizes each method. Sections~\ref{sec:system} to~\ref{sec:comp} correspond one to one with Sections~\ref{sec:hwtop} to~\ref{sec:hwcomp} (Table~\ref{tab:pairs}); Section~\ref{sec:pc} concerns the software only.
+
+\begin{table}[H]\centering\small\caption{Methods of Chapter 2 and the hardware of Chapter 3 that implements them}\label{tab:pairs}
+\begin{tabularx}{\textwidth}{@{}YcL{2.4cm}@{}}\toprule\textbf{Method}&\textbf{Section}&\textbf{Hardware section}\\\midrule
+System and data flow&\ref{sec:system}&\ref{sec:hwtop}\\
+Serial link and packet format&\ref{sec:link}&\ref{sec:hwlink}\\
+OTFS transmission and reception chain&\ref{sec:chain}&\ref{sec:core}\\
+Frame synchronization and channel estimation&\ref{sec:est}&\ref{sec:hwest}\\
+Channel compensation&\ref{sec:comp}&\ref{sec:hwcomp}\\\bottomrule
+\end{tabularx}\end{table}
+
+\section{System and data flow}\label{sec:system}
+The system consists of one DE2-115 board and one PC. The FPGA generates the transmitted samples and receives the distorted samples, whereas the PC emulates the radio channel. In a real link, the signal would propagate through a wireless medium between two devices and would be distorted by it. The single board has neither antennas nor such a medium, so the PC emulates the medium by distorting the samples in software (Section~\ref{sec:pc}). The same FPGA design can therefore be tested on any channel without radio hardware. One frame is processed at a time, and every command of a frame carries the same frame identifier, so that a stale or duplicated reply can be recognized. Figure~\ref{fig:frame} shows the eight steps of one frame, and Figure~\ref{fig:system} shows the devices and the connections between them.
+
+The steps divide the work between the two devices. In steps 1 and 2 the FPGA generates the frame and hands over its samples; the chain that produces them is described in Section~\ref{sec:chain}. In step 3 the PC emulates the radio channel, which is described together with the PC program in Section~\ref{sec:pc}. In steps 4 to 6 the PC returns the distorted samples, supplies the channel information in mode R1 and starts the receiver, and the FPGA then synchronizes, estimates, compensates and decides (Sections~\ref{sec:chain} to~\ref{sec:comp}). In step 7 the PC reads the result, and step 8 closes the frame. All of these exchanges travel in the packets of Section~\ref{sec:link}.
+
+\begin{figure}[H]\centering
+\input{figures/frame.tex}
+\caption{Steps of one frame, numbered in the order in which they occur}\label{fig:frame}
+\end{figure}
+
+\clearpage
+
+\begin{landscape}\vspace*{\fill}\begin{center}\input{figures/system.tex}\captionof{figure}{System: one DE2-115, one PC acting as the channel, and the pin connections}\label{fig:system}\end{center}\vspace*{\fill}\end{landscape}
+
+The duration of the serial transfers, the duration of the channel computation on the PC and the number of FPGA clock cycles are recorded separately, because the serial link is far slower than the FPGA.
+
+\section{Serial link and packet format}\label{sec:link}
+The PC and the FPGA exchange commands, samples and results over a single serial line. Since bytes on such a line can be corrupted or lost, the data are divided into packets, each of which the receiver can check and, if it is damaged, discard without affecting the packets that follow.
+
+A packet carries a header (the protocol version, the command, a sequence number, the frame identifier and the length of the data), the data themselves and a check value (CRC) computed from them. The receiver computes the same value and accepts the packet only if the two agree. The packet is then rewritten in a framing called COBS, which removes every zero byte from its content, so that a zero byte after the packet can serve as an unambiguous end marker. The receiver therefore always knows where the next packet begins. The commands are listed in Table~\ref{tab:commands}.
+
+\begin{table}[H]\centering\small\caption{Commands sent by the PC}\label{tab:commands}
+\begin{tabularx}{\textwidth}{@{}L{4.4cm}Y@{}}\toprule\textbf{Command}&\textbf{Purpose}\\\midrule
+Greeting&Reports which features the design supports, such as training and the receiver modes R1 and R2\\\addlinespace
+Status&Reports the state of the current frame\\\addlinespace
+Start of transmission&Starts the transmitter for a frame, with the seed and the training option\\\addlinespace
+Reading of the transmitted samples&Returns the samples produced by the transmitter\\\addlinespace
+Writing of the received samples&Delivers the distorted samples in packets of at most 512 bytes, marked by a begin and a commit command\\\addlinespace
+Channel information&Delivers the true propagation paths (mode R1)\\\addlinespace
+Start of reception&Starts the receiver in the chosen mode\\\addlinespace
+Reading of the result&Returns the bits checked, the bit errors, the cycle counts and the failure flags\\\addlinespace
+Reading of the paths&Returns the paths used by the receiver (modes R1 and R2)\\\addlinespace
+Release&Frees the frame after a successful run\\\addlinespace
+Abort&Stops the current frame after an error\\\bottomrule
+\end{tabularx}\end{table}
+
+A received packet is accepted only if all of the following checks succeed, evaluated in this order: the packet ends where the framing says it should, no buffer overflowed, the length agrees with the header, the CRC agrees with the content, and the protocol version is supported. A packet that stalls for more than 10~ms is discarded. A defective packet is discarded and counted as a link error, separately from the bit errors of the OTFS frame, so that faults of the serial link cannot be confused with the performance of the receiver.
+
+\section{OTFS transmission and reception chain}\label{sec:chain}
+The data symbols are placed on a grid with $M$ rows, which represent the delay, and $N$ columns, which represent the Doppler shift (Table~\ref{tab:profile} gives the sizes). A conventional OTFS transmitter converts this grid into samples in two stages (upper part of Figure~\ref{fig:reduced}). The first stage, the inverse symplectic finite Fourier transform (ISFFT), moves the data from the delay-Doppler domain to the time-frequency domain. It applies an inverse FFT along the Doppler direction (one transform of $N$ points per row) and an FFT along the delay direction (one transform of $M$ points per column). The second stage is the modulator of OFDM, which applies an $M$-point inverse FFT to each column and thereby produces the time samples of that column.
+
+The FFT along the delay direction at the end of the first stage and the $M$-point inverse FFT at the start of the second stage act on the same columns and are the inverse of each other, so that applying them one after the other leaves every value unchanged. They can therefore be omitted without altering a single sample, and one inverse FFT along the Doppler direction per row remains at the transmitter. At the receiver the same argument applies in the opposite order, and one FFT per row remains. This shortened chain is shown in the lower part of Figure~\ref{fig:reduced}.
+
+The cancellation holds because the pulse that shapes each time slot is rectangular. In that case the OFDM modulator is exactly an inverse FFT and no other operation lies between the two transforms; with another pulse shape, a weighting of the samples would lie between them and they would no longer cancel. The equivalence was also verified numerically. For both configurations and for three kinds of input (a single symbol, a pure tone and random values), the conventional and the shortened chain give the same samples at the transmitter and the same grid at the receiver, with a relative difference below $10^{-10}$, which is the rounding error of double-precision arithmetic.
+
+\begin{figure}[H]\centering
+\input{figures/reduced.tex}
+\caption{Conventional transmitter chain and the shortened chain}\label{fig:reduced}
+\end{figure}
+
+Figure~\ref{fig:chain} shows the complete chain. The transmitter works in the following order. A pseudo-random generator, a 32-bit shift register started from a nonzero seed, produces the bits; the same seed always gives the same bits, so that the transmitted bits can be reproduced for the error count. Each pair of bits is mapped to one QPSK symbol: the first bit gives the real part and the second bit the imaginary part, and a bit 0 corresponds to $+0.5$ and a bit 1 to $-0.5$, so that the four possible symbols are $\pm0.5\pm0.5\mathrm{j}$. The $M\times N$ symbols fill the grid, and each row undergoes the inverse FFT. The grid is then read column by column, because each column becomes one block of time samples, and a cyclic prefix, a copy of the last samples of the block, is placed in front of every block (Table~\ref{tab:profile} gives its length). Finally each sample is rounded to 16 bits for the serial link and the memories. When training is requested, the 4,096 training samples precede the data, and the transmitted bits are retained for the error count.
+
+The receiver works in the following order. It first determines the start of the frame and, in mode R2, estimates the channel (Section~\ref{sec:est}). It then discards the prefix at the beginning of each block and writes the remaining $M$ samples of block $n$ into column $n$ of the grid, which restores the shape of the transmitted grid. The channel is compensated in modes R1 and R2 (Section~\ref{sec:comp}), and one FFT per row returns the symbols. Each symbol is decided by the signs of its real and imaginary parts, which select the nearest of the four QPSK points: a negative part gives the bit 1 and any other value the bit 0. The decided bits are compared with the transmitted bits, every difference counts as one bit error, and two bits are counted as checked for each symbol. Mode R0 omits the estimation and the compensation, and mode R1 omits the estimation only. The grid sizes of the two configurations are given in Table~\ref{tab:profile}.
+
+\begin{figure}[H]\centering
+\input{figures/chain.tex}
+\caption{OTFS transmission and reception chain; dashed arrows are optional}\label{fig:chain}
+\end{figure}
+
+\section{Frame synchronization and channel estimation}\label{sec:est}
+A signal does not reach the receiver unchanged. It travels along several routes, called propagation paths, for example directly and reflected from a building, so that the receiver obtains several copies of it that are added together. Each copy arrives later than the direct one (its delay), is weaker or stronger and rotated in phase (its gain), and has its frequency shifted if the transmitter or the receiver is moving (its Doppler shift). The sum of these copies is a distorted version of what was sent, and the combined effect of all paths is called the channel.
+
+The receiver can undo this distortion, which is called compensating for the channel, only if it knows the effect to be undone: where the frame begins and, for every path, its delay, its Doppler shift and its gain. It cannot measure these quantities from the data, which are unknown to it. The transmitter therefore sends, ahead of the data, a training signal that the receiver knows in advance, so that every difference between what was sent and what arrives is caused by the channel.
+
+The training signal consists of 16 short pulses, each a single nonzero sample, spaced 256 samples apart. It has the same fixed shape in every frame and always occupies the first 4,096 samples, ahead of the data (Figure~\ref{fig:frametiming}), so that the receiver knows both what was sent and where to look for it. The data, in contrast, change from frame to frame and are not used for the estimation. Each propagation path delivers a copy of every pulse (Figure~\ref{fig:training}). The copy arrives later by the delay of the path, it is scaled and rotated by the gain of the path, and, because of the Doppler shift, its phase turns by the same angle from one pulse to the next (lower part of the figure). The echoes of a pulse are therefore visible as additional pulses behind the main one, and the rotation of the phase reveals the Doppler shift. The frame as a whole starts after an unknown offset of at most 16 samples, which the receiver must also find.
+
+\begin{figure}[H]\centering
+\input{figures/frametiming.tex}
+\caption{Layout of one frame (training signal, then the data) and the steps that the receiver performs}\label{fig:frametiming}
+\end{figure}
+
+\begin{figure}[H]\centering
+\input{figures/training.tex}
+\caption{Training signal and its received version}\label{fig:training}
+\end{figure}
+
+The receiver answers four questions in turn (Table~\ref{tab:estsd}). Two of the steps use the energy of a sample, which is the square of its magnitude. The energy at a given position is added up over the 16 pulses, so that noise, which is different for every pulse, averages out while a genuine pulse adds up. The noise level is measured at positions that lie between the pulses and where no echo can arrive, namely 64 to 95 samples after each pulse. Throughout, a position counts as containing a pulse only if its energy exceeds the noise level by a clear factor (about a factor of six, and not less than a small absolute minimum).
+
+\begin{table}[H]\centering\small\caption{Steps of frame synchronization and channel estimation}\label{tab:estsd}
+\begin{tabularx}{\textwidth}{@{}L{2.5cm}L{2.7cm}YL{2.9cm}@{}}\toprule\textbf{Step}&\textbf{Question}&\textbf{Method}&\textbf{Failure flag}\\\midrule
+Frame start (\code{frame_sync})&Where does the frame begin?&The energy is evaluated for each of the first 17 candidate positions. The first position whose energy clearly exceeds the noise level is the start of the frame&\code{SYNC_FAIL} if no position qualifies\\\addlinespace
+Delays&How many paths are there, and how late does each arrive?&The same energy is evaluated for every delay from 0 up to the prefix length, counted from the start of the frame. Each delay that qualifies is one path, and at most the four strongest are kept&\code{CSI_FAIL} if no path is found; \code{TAP_TRUNCATED} if more than four are found\\\addlinespace
+Doppler&How fast does the phase of a path turn?&For each path, every one of the 16 values is multiplied by the complex conjugate of its predecessor, and the 15 products are added. The angle $\theta$ of the sum is the phase turn per pulse; it is computed by the CORDIC method, which needs only additions and shifts. The Doppler shift follows as $f=\theta f_s/(2\pi\cdot256)$, where $f_s=2$~MHz is the sampling rate, so that $|f|$ must be below 3,906~Hz&\code{CSI_FAIL} if the sum is too small, or if its angle is undefined\\\addlinespace
+Gain&How strong is each path, and with what phase?&The phase turn found in the previous step is removed from each of the 16 values, which are then averaged and divided by the amplitude of the pulse. The result is the complex gain&\code{CSI_FAIL} if the result does not fit in 16 bits\\\bottomrule
+\end{tabularx}\end{table}
+
+The presence of a pulse at a given position is decided by comparing the energy accumulated there over the 16 pulses with the energy accumulated at positions that contain only noise; the average sample energy must exceed that of the noise by a factor of about six. In symbols, the energy at position $d$ and the noise energy are
+\begin{equation}\label{eq:energy}
+E(d)=\sum_{k=0}^{15}\bigl|r[256k+d]\bigr|^2,\qquad W=\sum_{k=0}^{15}\sum_{m=64}^{95}\bigl|r[256k+m]\bigr|^2,
+\end{equation}
+and a position holds a pulse if $16\,E(d)>3\,W$. With $\delta$ the start of the frame that was found, a delay $d$ is a path if $E(\delta+d)$ passes the same test, and the 16 pulse samples of that path are $z_k=r[256k+\delta+d]$. The Doppler shift is obtained from the average phase change between successive pulses. The gain is then obtained by removing this rotation from the 16 pulse samples, averaging them and dividing by the transmitted amplitude. Its Doppler shift $f$ and gain $g$ are
+\begin{equation}\label{eq:estimate}
+f=\frac{f_s}{2\pi\cdot256}\,\arg\sum_{k=0}^{14}z_k^{*}\,z_{k+1},\qquad g=\frac{1}{16\,A}\sum_{k=0}^{15}z_k\,e^{-\mathrm{j}2\pi f(256k+d)/f_s},
+\end{equation}
+where ${}^{*}$ denotes the complex conjugate and $A=0.5$ is the amplitude of the transmitted pulse.
+
+The result is a list of at most four paths, each given by its delay, Doppler shift and gain. This list is the channel information used by the channel compensation of Section~\ref{sec:comp}. If a failure flag is raised, the frame is reported as failed and its bit errors are not counted.
+
+The training signal helps with the data because both pass through the same channel. The training signal precedes the data within the same frame, and a frame is short, so that the paths do not change between the two. The frame start tells the receiver which samples belong to the data. The paths measured on the training signal allow the receiver to predict how any transmitted data would appear after the channel: each path adds a copy that is delayed by the delay of the path, rotated by its Doppler shift and scaled by its gain. The compensation of Section~\ref{sec:comp} uses this prediction to find the symbols that best explain the received samples.
+
+\section{Channel compensation}\label{sec:comp}
+The received samples are the transmitted symbols after the channel, plus noise. Because the paths found in Section~\ref{sec:est} describe the channel, the receiver can compute, for any guess of the transmitted symbols, the samples that it would have received if the guess were right. This prediction is made by applying the paths to the guess: each path adds a copy that is delayed, rotated by its Doppler shift and scaled by its gain, which is the same operation as the channel step of the PC (step 3 of Figure~\ref{fig:frame}).
+
+The detector selects the values that, after passing through the estimated paths, agree most closely with the received samples, while a penalty weighted by the noise level prevents them from following the noise. The noise weight, which the PC sends with the start of reception (step 6 of Figure~\ref{fig:frame}), penalizes large symbol values, and the larger the noise, the larger the weight. This rule is called linear minimum mean-square error (LMMSE) detection. Let the vector $\mathbf{y}$ hold the received samples, the vector $\mathbf{u}$ the values sought before the FFT, the matrix $\mathbf{C}$ the effect of the paths and $\lambda$ the noise weight. The detector seeks
+\begin{equation}\label{eq:lmmse}
+\hat{\mathbf{u}}=\arg\min_{\mathbf{u}}\bigl(\|\mathbf{y}-\mathbf{C}\mathbf{u}\|^2+\lambda\,\|\mathbf{u}\|^2\bigr),\quad\text{that is,}\quad(\mathbf{C}^{\mathrm{H}}\mathbf{C}+\lambda\mathbf{I})\,\hat{\mathbf{u}}=\mathbf{C}^{\mathrm{H}}\mathbf{y},
+\end{equation}
+where $\mathbf{C}^{\mathrm{H}}$ applies the paths in reverse and $\mathbf{I}$ is the identity matrix.
+
+Computing the exact solution requires solving a system of equations with one unknown per cell of the grid, which gives 128 unknowns for the small configuration and 4,096 for the large one. The coefficients of the system form a matrix that would have $4{,}096\times4{,}096$ entries in the large case, which is too much to store in the memory of the FPGA. The detector therefore starts from the guess zero and improves it in steps (Figure~\ref{fig:detector}). Each step applies the paths to the current direction of improvement and carries the result back from the received samples to the symbols, which uses the paths in reverse and never needs the matrix. From this result the step computes how far to move, moves the guess, and updates the leftover mismatch between prediction and reception together with the next direction of improvement. This is the conjugate gradient method, in which the directions are chosen so that few steps are needed.
+
+\begin{figure}[H]\centering
+\input{figures/detector_flow.tex}
+\caption{Steps of the channel compensation}\label{fig:detector}
+\end{figure}
+
+After each step the leftover mismatch is compared with its value at the start. The steps stop when it has fallen below one thousandth of that value, or when the iteration limit of the frame is reached. The PC sets this limit between 1 and 16 for each frame, and the demonstrations use 4 or 8. If a number overflows or a division fails, the detector sets the failure flag \code{CG_FAIL}, and the frame is reported as failed.
+
+The compensation is performed before the FFT of the receiver (Figure~\ref{fig:chain}). The FFT preserves the energy of the signal, so the symbols that fit best before the FFT are the same as those that fit best after it, and no FFT is needed inside the steps.
+
+\section{PC program and reference model}\label{sec:pc}
+Two sets of Python programs accompany the circuit. The PC program drives the board and supplies the channel (Figure~\ref{fig:frame}), and the reference model defines what the results should be and is used to check the circuit (Figure~\ref{fig:verification}).
+
+\subsection{PC program}
+In a real link, the signal propagates through a wireless medium between a transmitter and a receiver, and the radio channel distorts it on the way. This project uses a single board without antennas, so no physical medium is present. The PC program therefore emulates the channel in software (Figure~\ref{fig:system}). It receives the samples that the FPGA transmits, distorts them in software as a chosen channel would (several paths, Doppler shifts, noise and a start offset), and returns them to the FPGA as its received signal. This has two advantages over a real radio. Any channel can be tested repeatedly under identical conditions, and the true channel is known, so that the estimate made by the FPGA can be compared with it. The PC program also controls the test: it starts each frame, collects the result and stores it.
+
+For every frame, the PC program performs the steps of Figure~\ref{fig:frame}: it starts the transmitter, reads the transmitted samples, applies the channel, writes the received samples back, starts the receiver and reads the result. The channel is computed from a list of paths, each given by its delay in samples, its Doppler shift and its complex gain, together with a signal-to-noise ratio and a start offset. Each received sample is the sum of the contributions of all paths, each of which is a delayed, rotated and scaled copy of the transmitted signal, to which noise is added. With $s[n]$ the transmitted samples and $r[n]$ the received ones, the program computes
+\begin{equation}\label{eq:channel}
+r[n]=\sum_{p=1}^{P} g_p\,s[n-\delta-d_p]\,e^{\mathrm{j}2\pi f_p(n-\delta)/f_s}+w[n],
+\end{equation}
+where $P$ is the number of paths, $g_p$, $d_p$ and $f_p$ are the gain, the delay in samples and the Doppler shift of path $p$, $\delta$ is the start offset, $f_s=2$~MHz is the sampling rate and $w[n]$ is the noise. The program rejects parameters outside the limits of the design before it sends a command. For each frame it records the bits checked, the bit errors, the failure flags, the cycle counts, the duration of the serial transfers and of the channel computation, and the number of samples that were clipped to 16 bits. The bit error rate of a run is the total number of bit errors divided by the total number of bits checked. The results are saved as CSV and JSON files, together with the transmitted and received samples, so that a run can be replayed later.
+
+The channel cases of Table~\ref{tab:cases} rise in difficulty. The first has no distortion and checks the chain itself, the second adds noise, the third adds a second, delayed path that does not move, the fourth gives three paths a Doppler shift, and the fifth, used with the large configuration, has four paths. The same list is read by the PC program, by the reference model and by the generator of test data, so that all three work on identical channels.
+
+\begin{table}[H]\centering\small\caption{Channel cases used in the tests}\label{tab:cases}
+\begin{tabularx}{\textwidth}{@{}L{2.8cm}YL{2.1cm}L{2.2cm}@{}}\toprule\textbf{Case}&\textbf{Paths: (delay in samples; Doppler shift in Hz; gain)}&\textbf{Signal-to-noise ratio}&\textbf{Receiver modes}\\\midrule
+No distortion&(0; 0; 1)&none&R0\\\addlinespace
+Noise only&(0; 0; 1)&20~dB&R0\\\addlinespace
+Two static paths&(0; 0; 0.85), (1; 0; $0.30-0.10\mathrm{j}$)&none&R0, R1\\\addlinespace
+Three paths with Doppler shift&(0; 0; 0.85), (1; 500; $0.30-0.10\mathrm{j}$), (2; $-1{,}000$; $0.18+0.12\mathrm{j}$)&none&R0, R1, R2\\\addlinespace
+Four paths with Doppler shift (large configuration)&the three paths above and (6; 750; $0.15-0.05\mathrm{j}$)&none&R0, R1, R2\\\bottomrule
+\end{tabularx}\end{table}
+
+\subsection{Reference model}
+A circuit that produces an output gives no indication whether the output is correct. The reference model supplies the correct result for the same input and serves three purposes. First, it shows, before any hardware is built, that the chosen methods work and how accurate they are. Second, it fixes the number formats: it shows how many bits the whole-number arithmetic of a small circuit needs in order to give the same results as exact arithmetic. Third, it is the standard against which the circuit is tested: for the same input samples the circuit must produce the same results as the model, and any difference points to an error in the circuit. The model also measures the bit error rate for many noise levels, which would take far too long on the board, since a frame with a training signal takes several seconds on the serial link.
+
+The reference model is a set of Python programs. The floating-point model computes the complete chain, the shortened chain, the estimator and the detector with ordinary decimal arithmetic (double precision) and is taken as the exact answer. The fixed-point model repeats the same computation with the whole-number arithmetic of the circuit, including its rounding and its limit on the largest value a number may take, so that it can be compared with the circuit sample by sample. The generator of test data uses the fixed-point model to write the input samples and the expected results that the testbenches read. The sweep program measures the bit error rate of the modes R0, R1 and R2 for a range of signal-to-noise ratios.
+
+Figure~\ref{fig:verification} shows how the parts check one another, through three comparisons that are numbered in the figure. In comparison 1, the fixed-point model is compared with the floating-point model, to show that the whole-number arithmetic costs no accuracy: both models give the same number of bit errors in the measurements of Chapter~4. In comparison 2, the circuit simulation is compared with the fixed-point model through the test data. The automatic test runs the committed test data of both configurations through the real circuit and requires the same detected symbols, the same number of bit errors, the same number of iterations and the same frame offset. In comparison 3, runs on the board are saved and replayed in the fixed-point model, and the replayed results are compared with those of the board.
+
+\begin{figure}[H]\centering
+\input{figures/verification.tex}
+\caption{Verification chain: the fixed-point model is compared with the exact model, the circuit simulation and the board}\label{fig:verification}
+\end{figure}
+
+\section{Conclusion}\label{sec:conc2}
+The system divides the work between the FPGA, which performs all OTFS processing, and the PC, which supplies the channel and records the results. The methods are chosen so that each fits a small circuit: a shortened transform chain, a training signal that needs only four sums, and an iterative detector that never forms the channel matrix. A bit-exact fixed-point model links these methods to the circuit.
+
+\chapter{Hardware architecture}
+\section{Introduction}
+This chapter describes the circuit that realizes the methods of Chapter~2, in the order of Table~\ref{tab:pairs}. Figure~\ref{fig:top} shows the whole circuit. Figures~\ref{fig:pe} and~\ref{fig:core} show the inside of two of its blocks, and Figures~\ref{fig:est} and~\ref{fig:cg} show the inside of blocks of Figure~\ref{fig:core}. For readability, the block diagrams in this chapter omit the clock, the reset, handshake signals, memory addresses and start and finish signals.
+
+\section{Top-level module}\label{sec:hwtop}
+This section implements the system of Section~\ref{sec:system}. The top-level block \code{de2_115_top} (Figure~\ref{fig:top}) contains the blocks of Table~\ref{tab:topblocks}, all of which run from the 50 MHz clock of the board.
+
+\begin{table}[H]\centering\small\caption{Blocks of the top-level module}\label{tab:topblocks}
+\begin{tabularx}{\textwidth}{@{}L{4.6cm}Y@{}}\toprule\textbf{Block}&\textbf{Function}\\\midrule
+\code{uart_rx}&Reads the serial line at 115,200 bit/s and delivers one byte at a time. A badly formed byte is reported as a link error\\
+\code{byte_fifo} (two)&Holds up to 1,024 bytes in order of arrival, one buffer for each direction, so that neither side has to wait for the other\\
+\code{packet_endpoint}&Checks each incoming packet and passes on the valid commands, and packs each reply into a packet\\
+\code{frame_ctrl}&Executes one command at a time: it checks that the command is allowed, sets up and starts the core, and collects the data of the reply\\
+\code{otfs_core}&Produces the transmitted samples from a seed, and recovers the bits from the received samples and counts the errors\\
+\code{uart_tx}&Sends the bytes of the reply over the serial line at the same rate\\
+\code{reset_sync}&Applies the reset of \code{KEY[0]} at once and releases it in step with the clock, so that all blocks leave the reset together\\
+LED logic&Blinks a heartbeat and shows the stage of the frame, whether the core is busy and whether an error has occurred (Figure~\ref{fig:system})\\
+\code{loopback_selftest}&Self-test build only: feeds the transmitted samples straight back to the receiver for 4,000 frames and passes if no bit is wrong\\\bottomrule
+\end{tabularx}\end{table}
+
+A received byte passes from the serial receiver through its buffer to the packet block, which hands each valid command to the frame controller. The frame controller passes the settings and the received samples to the OTFS core and reads the transmitted samples and the counters back. The reply returns the same way.
+
+In the self-test build, the self-test block replaces the whole serial path and drives the core directly, and a press of \code{KEY[1]} executes 4,000 frames without a PC.
+
+\rtldiagram{top}{Top-level module \texttt{de2\_115\_top}. Block \texttt{lb} exists only in the self-test build}{top}{\node[sync,minimum width=2.4cm,minimum height=.55cm,right=3mm of k5]{\phu Clock-crossing synchronizer};}
+
+\section{Serial link and control hardware}\label{sec:hwlink}
+This section implements the packet format of Section~\ref{sec:link}. The serial receiver and transmitter convert between the serial line and bytes. The packet block (Figure~\ref{fig:pe}) handles the packets in both directions with the parts of Table~\ref{tab:peblocks}. A defective or stalled packet receives no reply and is counted as a link error.
+
+\begin{table}[H]\centering\small\caption{Parts of the packet block}\label{tab:peblocks}
+\begin{tabularx}{\textwidth}{@{}L{4.6cm}Y@{}}\toprule\textbf{Part}&\textbf{Function}\\\midrule
+\multicolumn{2}{@{}l}{\textbf{Receive path}}\\
+Decoder (\code{cobs_dec})&Restores the zero bytes that the framing removed and signals where each packet ends\\
+Packet buffer&Stores up to 1,024 bytes of the packet and keeps the fields of the header for the check\\
+CRC unit (\code{crc32})&Updates the check value with every byte as it arrives, so the result is ready when the packet ends\\
+Packet check&Tests the framing, buffer overflow, length, check value and version at the end of the packet, and discards a packet that stalls for 10~ms\\\addlinespace
+\multicolumn{2}{@{}l}{\textbf{Reply path}}\\
+Reply builder&Sends the header, then the data from the frame controller, then the check value\\
+Second CRC unit (\code{crc32})&Computes the check value of the header and the data while they are sent\\
+Encoder (\code{cobs_enc})&Removes the zero bytes and ends the packet with a zero byte\\\bottomrule
+\end{tabularx}\end{table}
+
+The frame controller executes the valid commands, one at a time, and records the frame identifier and the stage of the frame. Table~\ref{tab:stages} lists what each stage accepts from the commands of Table~\ref{tab:commands}; the greeting, the status and the abort commands are accepted in every stage. A command that carries the wrong identifier, arrives in the wrong stage or has invalid settings changes nothing, and the reply states the reason. In the normal build, only this controller starts and stops the OTFS core.
+
+\begin{table}[H]\centering\small\caption{Stages of a frame in the frame controller}\label{tab:stages}
+\begin{tabularx}{\textwidth}{@{}L{4.6cm}Y@{}}\toprule\textbf{Stage}&\textbf{Accepted command or activity}\\\midrule
+Idle&Start of transmission\\
+Generating&The core produces the transmitted samples\\
+Samples ready&Reading of the transmitted samples; begin of the received samples\\
+Receiving samples&Writing and commit of the received samples\\
+Ready to receive&Channel information; start of reception\\
+Processing&The core processes the received samples\\
+Done&Reading of the result and of the paths; release\\\bottomrule
+\end{tabularx}\end{table}
+
+\rtldiagram{packet_endpoint}{Block \texttt{packet\_endpoint}: receive path above, reply path below}{pe}{}
+
+\section{OTFS core}\label{sec:core}
+This section implements the chain of Section~\ref{sec:chain}. Figure~\ref{fig:core} shows the core: the transmitter runs along the top, the receiver occupies the left side and the bottom, and both share the grid memory in the centre and the FFT core on the right. Tables~\ref{tab:coretx} to~\ref{tab:coreshared} describe the blocks of the transmitter, of the receiver and those that both use. All memories are instances of the module \code{frame_ram}.
+
+\begin{table}[H]\centering\small\caption{Transmitter blocks of the OTFS core}\label{tab:coretx}
+\begin{tabularx}{\textwidth}{@{}L{4.6cm}Y@{}}\toprule\textbf{Block}&\textbf{Function}\\\midrule
+\code{prbs32}&A 32-bit shift register started from the seed; it produces two bits for each of the $M\times N$ symbols\\
+\code{qpsk_mapper}&Turns each pair of bits into one of the four symbols $\pm0.5\pm0.5\mathrm{j}$ and writes it into the grid\\
+\code{otfs_tx}&Reads the grid one row at a time, sends the row to the FFT core for the inverse FFT and writes the result back\\
+\code{cp_insert}&Reads the grid one column at a time and sends the last 2 or 16 samples of the column, then the whole column\\
+\code{iq_quant}&Shortens each sample from 24 to 16 bits with rounding, and limits a value that is out of range\\
+\code{training_gen}&When training is requested, writes 4,096 samples ahead of the data: zero except for a pulse every 256 samples\\\bottomrule
+\end{tabularx}\end{table}
+
+\begin{table}[H]\centering\small\caption{Receiver blocks of the OTFS core}\label{tab:corerx}
+\begin{tabularx}{\textwidth}{@{}L{4.6cm}Y@{}}\toprule\textbf{Block}&\textbf{Function}\\\midrule
+\code{frame_sync}&Tests the offsets 0 to 16 in turn and takes the first at which the energy of the 16 training pulses stands out from the noise\\
+\code{channel_estimator}&Finds the delays with strong pulses, the Doppler shift from the phase change between pulses and the gain from their average; keeps up to four paths\\
+\code{cp_remove}&Skips the prefix of each block and writes the remaining samples into one column of the grid\\
+\code{cg_solver}&Removes the effect of the paths by repeated correction, with \code{chan_apply}, and writes the result over the grid\\
+\code{otfs_rx}&Passes each grid row through the FFT core, which returns the symbols\\
+\code{qpsk_demapper}&Reads the symbols and decides two bits from the signs of the real and imaginary parts\\
+\code{ber_counter}&Compares the decided bits with the transmitted bits and counts the bits checked and the errors\\\bottomrule
+\end{tabularx}\end{table}
+
+\begin{table}[H]\centering\small\caption{Shared blocks and memories of the OTFS core}\label{tab:coreshared}
+\begin{tabularx}{\textwidth}{@{}L{4.6cm}Y@{}}\toprule\textbf{Block}&\textbf{Function}\\\midrule
+\code{fft_row_core}&Computes the FFT or the inverse FFT of one row of 4 to 32 samples\\
+\code{fft_arbiter}&Connects the FFT core to \code{otfs_tx} during transmission and to \code{otfs_rx} during reception\\
+\code{perf_counters}&Counts the clock cycles of transmission and reception separately, and the values that had to be limited\\\addlinespace
+Grid memory&Holds the $M\times N$ values that the blocks read and rewrite in turn\\
+Sample memories&Hold the transmitted samples until the PC reads them, and the received samples that the PC writes\\
+Transmitted-bits memory&Keeps the two bits of every symbol for the error count\\
+Path memory&Holds the delay, Doppler shift and gain of up to four paths, from the estimator or from the PC\\\bottomrule
+\end{tabularx}\end{table}
+
+Transmission and reception never overlap, so they share these blocks, and a controller starts them in turn. If synchronization, estimation or compensation fails, reception stops and the result reports which step failed.
+
+The FFT core processes rows of 4 to 32 samples and reuses one butterfly (the elementary add-and-multiply operation of an FFT) in every stage, which saves resources. It scales the values stage by stage to preserve the signal energy and clips any value out of range.
+
+\rtldiagram{otfs_core}{OTFS core \texttt{otfs\_core}: transmission along the top, reception on the left and along the bottom}{core}{}
+
+\section{Synchronization and estimator hardware}\label{sec:hwest}
+This section implements the methods of Section~\ref{sec:est}. Table~\ref{tab:estblocks} describes the blocks of Figure~\ref{fig:est}; both main blocks read the training pulses from the receive memory.
+
+\begin{table}[H]\centering\small\caption{Blocks of frame synchronization and channel estimation}\label{tab:estblocks}
+\begin{tabularx}{\textwidth}{@{}L{4.6cm}Y@{}}\toprule\textbf{Block}&\textbf{Function}\\\midrule
+\code{frame_sync}&Measures the noise between the pulses, then tests the offsets 0 to 16 and takes the first whose pulse energy stands out from it\\\addlinespace
+\multicolumn{2}{@{}l}{\textbf{Inside \code{channel_estimator}}}\\
+Delay register&Keeps the previous pulse, so that each pulse can be compared with the one before it\\
+\code{complex_mac}&Multiplies and adds, for the noise level, the energy at each delay, the Doppler sum and the gain\\
+Path selection&Keeps the delays whose energy stands out from the noise, at most the four strongest\\
+\code{vec_angle}&Turns the Doppler sum into the phase turn per pulse, using only additions and shifts\\
+\code{phase_nco}&Produces the cosine and sine that rotate the pulses back before they are averaged\\
+Gain rounding&Rounds the averaged value to 16 bits and reports a failure if it does not fit\\\bottomrule
+\end{tabularx}\end{table}
+
+\rtldiagram{estimator}{\texttt{frame\_sync} and the inside of \texttt{channel\_estimator}}{est}{}
+
+\section{Detector hardware}\label{sec:hwcomp}
+This section implements the method of Section~\ref{sec:comp}. Table~\ref{tab:cgblocks} describes the blocks of Figure~\ref{fig:cg} and their part in the steps of Figure~\ref{fig:detector}.
+
+\begin{table}[H]\centering\small\caption{Blocks of the channel compensation}\label{tab:cgblocks}
+\begin{tabularx}{\textwidth}{@{}L{4.6cm}Y@{}}\toprule\textbf{Block}&\textbf{Function}\\\midrule
+\code{chan_apply}&Applies the paths, forwards in step~1 and in reverse in step~2, taking one path per clock cycle\\
+\code{phase_nco}&Produces the cosine and sine of the Doppler rotation of each path\\
+Gain scaling and rounding&Multiply the cosine and sine by the gain of the path to give its weight, and round each result to 24 bits\\
+\code{complex_mac} (in \code{chan_apply})&Adds up the contributions of all paths to one sample\\
+\code{vec_alu}&Adds or subtracts a multiple of one set of values from another, to add the noise weight and to update the guess, the mismatch and the direction\\
+\code{complex_mac} (sums)&Computes, during these updates, the sums needed for the step size and the stopping test\\
+\code{fixed_div}&Divides two sums to give the step size and the share of the old direction\\
+Working memories (\code{frame_ram})&Hold the mismatch, the direction, its predicted samples and the result carried back; the guess stays in the grid memory\\
+Controller&Runs the steps in order and stops at the iteration limit, at a small enough mismatch or on a failure\\\bottomrule
+\end{tabularx}\end{table}
+
+\rtldiagram{cg_solver}{Detector \texttt{cg\_solver} with its sub-block \texttt{chan\_apply}}{cg}{}
+
+\clearpage
+\section{Conclusion}
+The methods summarized in Section~\ref{sec:conc2} are realized with blocks that are reused. The transmitter and the receiver share one FFT core and one grid memory, and the estimation and the compensation are built from the same arithmetic modules. Every module is exercised by a self-checking testbench, either its own or that of the block that contains it.
+
+% ------------------------------------------------------------------ chapter 3
+\chapter{Results, improvements and limits}
+\section{Introduction}
+This chapter reports how well the design of Chapters~2 and~3 performs. It first describes the tests that check the hardware against the reference model, and then gives the resource use and speed reported by the design software and the error rate of the three receiver modes. It closes with the operation on the board, the design choices that save resources and the limits of the project. The test and error-rate results come from simulation and the resource and speed results from the reports of the design software; measurements on the physical board are not yet available.
+
+\section{Verification}
+
+The circuit was tested in simulation by comparison with the fixed-point model: both receive the same input samples, and their results must agree bit for bit. In each compensation test, a frame distorted by a known channel is processed by both the model and the circuit, which must remove the distortion and arrive at the same result. Table~\ref{tab:verifcg} lists the eight tests, in which the detected symbols and the estimated paths are compared in addition to the figures shown.
+
+\begin{table}[H]\centering\small\caption{Compensation tests: results of the model and of the simulated circuit}\label{tab:verifcg}
+\begin{tabular}{@{}llccccc@{}}\toprule
+&&&\multicolumn{2}{c}{\textbf{Bit errors}}&\textbf{Iterations}&\textbf{Start offset}\\\cmidrule(lr){4-5}
+\textbf{Channel}&\textbf{Mode}&\textbf{Bits checked}&\textbf{Model}&\textbf{Circuit}&\textbf{(both)}&\textbf{(both)}\\\midrule
+\multicolumn{7}{@{}l}{\textbf{Small configuration}}\\
+Two static paths&R1&256&0&0&4&0\\
+Three paths with Doppler&R1&256&0&0&4&8\\
+Three paths with Doppler&R2&256&0&0&4&8\\\addlinespace
+\multicolumn{7}{@{}l}{\textbf{Large configuration}}\\
+Two static paths&R1&8,192&0&0&4&0\\
+Three paths with Doppler&R1&8,192&0&0&4&8\\
+Three paths with Doppler&R2&8,192&0&0&4&8\\
+Four paths with Doppler&R1&8,192&0&0&4&8\\
+Four paths with Doppler&R2&8,192&0&0&4&8\\\bottomrule
+\end{tabular}\end{table}
+
+Table~\ref{tab:verif} summarizes the remaining tests.
+
+\begin{table}[H]\centering\small\caption{Further tests in simulation}\label{tab:verif}
+\begin{tabularx}{\textwidth}{@{}L{3.1cm}YL{4.3cm}@{}}\toprule\textbf{Test}&\textbf{Procedure}&\textbf{Result}\\\midrule
+Self-test&4,000 frames are sent from the transmitter straight back to the receiver&0 errors in 1,024,000 bits\\\addlinespace
+Serial link&10 frames pass through the complete serial link over an ideal channel&0 errors in 2,560 bits\\\addlinespace
+Replay&The samples received in 22 frames are processed again by the Python model&Same error counts as the circuit\\\addlinespace
+Faulty packets&Packets with a wrong check value, a wrong frame identifier or an interruption are sent to the design&All rejected and excluded from the error count\\\addlinespace
+Arithmetic blocks&Division, vector update, complex summation and phase generation are compared with calculated values&All agree in 5,015 divisions, 20,011 vector words and 2,004 sums; 24,565 phases within tolerance\\\bottomrule
+\end{tabularx}\end{table}
+
+Every module is exercised by a self-checking testbench (a test program for the circuit), either its own or that of the block that contains it. All of these results originate from simulation.
+
+The numerical accuracy (requirement 3 of Table~\ref{tab:nonfunc}) is given in Table~\ref{tab:accuracy}. The fixed-point and the floating-point receiver process the same received samples at a signal-to-noise ratio of 10~dB, with 400 frames in the small configuration and 12 frames in the large one.
+
+\begin{table}[H]\centering\small\caption{Bit errors with fixed-point and floating-point arithmetic at 10~dB}\label{tab:accuracy}
+\begin{tabular}{@{}llrrr@{}}\toprule\textbf{Channel}&\textbf{Mode}&\textbf{Bits checked}&\textbf{Fixed-point errors}&\textbf{Floating-point errors}\\\midrule
+\multicolumn{5}{@{}l}{\textbf{Small configuration}}\\
+Noise only&R0&102,400&87&87\\
+Two static paths&R1&102,400&260&260\\
+Three paths with Doppler&R1&102,400&365&366\\\addlinespace
+\multicolumn{5}{@{}l}{\textbf{Large configuration}}\\
+Noise only&R0&98,304&66&66\\
+Two static paths&R1&98,304&256&256\\
+Three paths with Doppler&R1&98,304&508&507\\\bottomrule
+\end{tabular}\end{table}
+
+The two differ by at most one bit error, so that the shorter number format costs no accuracy in these cases. The tests are repeatable, since the data and the noise are generated from fixed seeds (requirement 5), and both configurations are built from the same design, with the grid size set by parameters (requirement 6).
+
+\section{Resources and speed}
+This section establishes whether the design fits the device, whether it operates at the clock frequency of the board and how long it needs to process a frame. Resource use and timing are obtained from the design software, which maps the circuit onto the device and analyses its slowest signal path. Processing time is obtained by counting clock cycles in simulation, each of which lasts 20~ns at 50~MHz. These results correspond to requirements 1, 2 and 4 of Table~\ref{tab:nonfunc}.
+
+Table~\ref{tab:resources} gives the figures obtained after fitting the design to the device. A logic element is the basic building unit of the FPGA, so that the share in use shows how much room remains. The timing slack is the time left in a clock period after the slowest signal has arrived; if it were negative, the circuit could produce wrong results.
+
+\begin{table}[H]\centering\small\caption{Resource use and timing at a 50~MHz clock}\label{tab:resources}
+\begin{tabularx}{\textwidth}{@{}Y L{2.6cm}L{3.3cm}L{3.3cm}@{}}\toprule\textbf{Quantity}&\textbf{Available or required}&\textbf{Small ($16\times8$)}&\textbf{Large ($128\times32$)}\\\midrule
+Logic elements&114,480&13,984 (12\,\%)&18,830 (16\,\%)\\
+Memory bits&3,981,312&334,128 (8\,\%)&1,580,133 (40\,\%)\\
+Multipliers ($9\times9$ bit)&532&124 (23\,\%)&124 (23\,\%)\\
+Timing slack&at least 0&$+1.335$~ns&$+0.273$~ns\\
+Maximum clock&at least 50~MHz&53.58~MHz&50.69~MHz\\\bottomrule
+\end{tabularx}\end{table}
+
+These figures are taken from the reports of Quartus 24.1. Both configurations fit comfortably. Memory is the largest item and occupies 40\,\% of the device in the large configuration, which leaves a wide margin. The large configuration meets the 50~MHz clock with a slack of only 0.273~ns (Figure~\ref{fig:scaling}b), which is 1.4\,\% of the 20~ns clock period, so that the timing must be verified again after every modification of the hardware code.
+
+Figure~\ref{fig:scaling}a compares the two configurations as ratios. The grid of the large configuration has 32 times as many cells as that of the small one, but the number of logic elements grows only by a factor of 1.3 and the number of multipliers not at all, because the same arithmetic blocks are reused for every cell. The cost appears as time: the number of cycles grows by a factor of 28 to 39, close to the factor of 32 of the grid. The memory grows by a factor of 4.7, since the memories for the grid, the samples and the transmitted bits must hold more data. In Figure~\ref{fig:scaling}a the axis is logarithmic, and the dashed line marks the factor of 32 by which the grid grows: a bar that ends left of the line grows more slowly than the grid. Figure~\ref{fig:scaling}b shows that the slack falls from 1.335~ns in the small configuration to 0.273~ns in the large one.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figures/charts/scaling.pdf}
+\caption{Growth from the small to the large configuration (a) and timing slack at 50 MHz (b)}\label{fig:scaling}
+\end{figure}
+
+Table~\ref{tab:cycles} gives the number of clock cycles of each operation, taken from the simulation of the core, together with the corresponding time at 50~MHz. In R1 and R2 the channel has three paths and the compensation performs eight iterations. The count of R2 also varies by up to a few hundred cycles with the start offset of the frame.
+
+\begin{table}[H]\centering\small\caption{Clock cycles and processing time of one frame}\label{tab:cycles}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+&\multicolumn{2}{c}{\textbf{Small configuration}}&\multicolumn{2}{c}{\textbf{Large configuration}}\\\cmidrule(lr){2-3}\cmidrule(l){4-5}
+\textbf{Operation}&\textbf{Cycles}&\textbf{Time}&\textbf{Cycles}&\textbf{Time}\\\midrule
+Transmission without training&1,764&35.3~$\mu$s&68,612&1.37~ms\\
+Transmission with training&5,861&117~$\mu$s&72,709&1.45~ms\\
+Reception R0&1,860&37.2~$\mu$s&71,684&1.43~ms\\
+Reception R1&13,417&268~$\mu$s&412,585&8.25~ms\\
+Reception R2&15,052&301~$\mu$s&414,528&8.29~ms\\\bottomrule
+\end{tabular}\end{table}
+
+The compensation dominates the cost: R1 and R2 need about seven to eight times as many cycles as R0 in the small configuration and about six times as many in the large configuration.
+
+At a clock of 50~MHz one cycle lasts 20~ns, so that transmission and reception of one frame of the small configuration in R0 require approximately $(1{,}764+1{,}860)\times20\,\text{ns}\approx72.5\,\mu\text{s}$. The serial link is considerably slower and is therefore the factor that limits the speed of the whole system: Figure~\ref{fig:frametime} compares the time of the FPGA with the transfer time of the same frame, which is computed from the number of bytes at 115,200 baud. For the small configuration in R2, the transfer takes about 9,100 times as long as the processing. The processing time excludes the transmission of the training signal, which adds at most 82~$\mu$s.
+
+Figure~\ref{fig:frametime} shows both times for the two configurations, in the fastest mode without a training signal (R0) and in the most demanding mode with one (R2). Each FPGA time is the sum of the transmission without training and the reception in Table~\ref{tab:cycles}, and the axis is logarithmic. In all four cases the serial transfer takes between about 650 and 9,100 times as long as the processing, so that a faster interface, not a faster circuit, would be needed to raise the frame rate.
+
+\begin{figure}[H]\centering
+\includegraphics[width=.92\textwidth]{figures/charts/frame_time.pdf}
+\caption{Time per frame: processing in the FPGA compared with the transfer over the serial link}\label{fig:frametime}
+\end{figure}
+
+\section{Error rate of the three receiver modes}
+This section establishes how reliably each receiver mode recovers the bits as the noise level changes. The measure is the bit error rate, the number of wrong bits divided by the number of bits checked. Mode R0 applies no compensation, R1 compensates with the true channel and R2 with the channel estimated by the receiver.
+
+Table~\ref{tab:ber} presents the results of the fixed-point model in the small configuration, with 50 frames per point. SNR denotes the signal-to-noise ratio; a higher value corresponds to less noise. Frames that raise an error flag are excluded from the counts.
+
+\begin{table}[H]\centering\small\caption{Bit errors out of bits checked (small configuration, fixed-point model)}\label{tab:ber}
+\begin{tabular}{@{}llp{2.3cm}p{2.3cm}p{4.2cm}@{}}\toprule\textbf{Channel}&\textbf{SNR}&\textbf{R0}&\textbf{R1}&\textbf{R2}\\\midrule
+Noise only&14 dB&0 / 12,800&0 / 12,800&45 / 12,800\\&20 dB&0 / 12,800&0 / 12,800&0 / 12,800\\\addlinespace
+Two static paths&14 dB&32 / 12,800&0 / 12,800&327 / 12,800\\&20 dB&0 / 12,800&0 / 12,800&1 / 7,680 (20 frames flagged)\\\addlinespace
+Three paths with Doppler&14 dB&153 / 12,800&0 / 12,800&554 / 12,800\\&20 dB&5 / 12,800&0 / 12,800&7 / 8,704 (16 frames flagged)\\\bottomrule
+\end{tabular}\end{table}
+
+With the true channel (R1), the compensation removes all errors from 14~dB upward. With the estimated channel (R2), the result at 14~dB and 20~dB is in several cases worse than without compensation.
+
+Figure~\ref{fig:ber} shows the same test for SNR values from 0 to 30~dB in steps of 2~dB. The upper row gives the bit error rate of the accepted frames, and the lower row the number of frames that R2 rejected out of 50. For the two channels with echoes, the R1 curve lies to the left of the R0 curve: the compensation reaches the same error rate with about 4~dB more noise for two paths and about 6~dB more for three paths.
+
+The weakness of R2 lies in the estimation of the weaker paths. Below about 10~dB nearly every frame is rejected. At moderate signal-to-noise ratios the weaker path is often not detected, so that the frame is compensated incompletely. At about 20~dB it is detected more often, but it can be too weak for the Doppler measurement, so that the frame is rejected; this explains why the rejections rise again. From 26~dB upward both effects disappear, and R2 accepts every frame and recovers it without error.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figures/charts/ber.pdf}
+\caption{Bit error rate against signal-to-noise ratio for the three receiver modes (small configuration, fixed-point model, 50 frames per point)}\label{fig:ber}
+\end{figure}
+
+\section{Operation on the board}
+This section establishes whether the design behaves on the physical board as it does in simulation. The tests and their expected results are listed in Table~\ref{tab:board}; the measurements are still to be made.
+
+\begin{table}[H]\centering\small\caption{Tests on the DE2-115 board}\label{tab:board}
+\begin{tabularx}{\textwidth}{@{}L{4.2cm}YL{3cm}@{}}\toprule\textbf{Test}&\textbf{Expected result}&\textbf{Measured}\\\midrule
+Self-test on the board&4,000 frames without errors&\thieu{result}\\
+First contact with the PC&The board reports its configuration&\thieu{result}\\
+Ten frames, ideal channel&0 errors in 2,560 bits&\thieu{result}\\
+Noisy channel&No error flags or link errors, and the same bit errors as the model&\thieu{result}\\
+Modes R1 and R2&No error flags, and R2 finds the three paths&\thieu{result}\\
+Large configuration&0 errors over an ideal channel&\thieu{result}\\\bottomrule
+\end{tabularx}\end{table}
+
+The figures that follow record these tests. Figure~\ref{fig:b_setup} shows the test setup and Figure~\ref{fig:b_prog} the programming of the FPGA. Figure~\ref{fig:b_led} shows the status indicators after the self-test. Figures~\ref{fig:b_probe} and~\ref{fig:b_ident} show the output of the host program for the first contact with the board and for ten frames over an ideal channel. Figures~\ref{fig:b_scope1} and~\ref{fig:b_scope2} show the signals on the serial line, and Figure~\ref{fig:b_cmp} compares the bit errors measured on the board with those of the fixed-point model for the same frames.
+
+\boardimg{board_setup.jpg}{Test setup: DE2-115 board, USB-Blaster cable, RS-232 adapter and laptop}{b_setup}
+
+\boardimg{quartus_programmer.png}{Quartus Programmer after loading the configuration file into the FPGA}{b_prog}
+
+\boardimg{leds_selftest.jpg}{Status indicators after the self-test: LEDG[5] lit, no error indicator}{b_led}
+
+\boardimg{terminal_probe.png}{Output of the host program for the first contact with the board}{b_probe}
+
+\boardimg{terminal_identity.png}{Output of the host program for ten frames over an ideal channel}{b_ident}
+
+\boardimg{scope_hello.png}{Oscilloscope capture of a request and the reply of the board on the serial line}{b_scope1}
+
+\boardimg{scope_frame.png}{Oscilloscope capture of one complete frame on the serial line}{b_scope2}
+
+\boardimg{board_vs_model.png}{Bit errors measured on the board and computed by the fixed-point model for the same frames}{b_cmp}
+
+\section{Design choices that save resources}
+This section shows where the design saves chip resources or computation, by comparing each choice with its direct alternative. The shortened chain was proposed by Farhang et al.\ (2017) and is adopted here.
+
+\begin{table}[H]\centering\small\caption{Design choices compared with their alternatives}\label{tab:improve}
+\begin{tabularx}{\textwidth}{@{}L{4.6cm}YY@{}}\toprule\textbf{Design choice}&\textbf{With it}&\textbf{Without it}\\\midrule
+Shortened OTFS chain&16 transforms per frame in the small configuration, 128 in the large one&32 and 192 transforms\\\addlinespace
+Compensation that applies the paths instead of storing the channel matrix&Only the list of paths is stored&A matrix of $4{,}096\times4{,}096$ entries, about 805~Mbit, whereas the chip has about 4~Mbit\\\addlinespace
+One grid memory for transmission and reception&One grid of $4{,}096$ values of 48 bits (large configuration)&A second grid of 196,608 bits\\\addlinespace
+One FFT core for transmission and reception&One core&Two cores; the saving was not measured\\\bottomrule
+\end{tabularx}\end{table}
+
+\section{Limits and future work}
+Table~\ref{tab:limits} states the limits of the present design and the work that would address each of them.
+
+\begin{table}[H]\centering\small\caption{Limits of the design and future work}\label{tab:limits}
+\begin{tabularx}{\textwidth}{@{}YL{5cm}@{}}\toprule\textbf{Limit}&\textbf{Future work}\\\midrule
+No measurement on the physical board has been performed yet&Carry out the tests of Table~\ref{tab:board}\\\addlinespace
+Weak paths are missed, or cause the frame to be rejected&Improve the detection of the paths, in the model and in the hardware code\\\addlinespace
+At most 4 paths, with delays of up to 2 samples (small configuration) or 16 (large)&Support more paths and a longer prefix\\\addlinespace
+Doppler shifts beyond 3,906~Hz give wrong results without a warning&Detect such shifts or widen the range\\\addlinespace
+The channel is emulated by the PC, and there is no radio link&Add a radio front end\\\addlinespace
+The training signal takes 4,096 samples, against 144 samples of data (small) or 4,608 (large)&Shorten the training signal\\\addlinespace
+The large configuration meets the clock with a slack of only 0.273~ns&Improve the timing of the slowest paths\\\addlinespace
+The serial link needs at least 6~s for one large frame with training&Use a faster interface\\\addlinespace
+Power consumption has not been measured&Measure it\\\bottomrule
+\end{tabularx}\end{table}
+
+\section{Conclusion}
+According to the reports of the design software, both configurations fit the device and meet the 50~MHz clock, although the large configuration does so with little margin. In simulation, the hardware produces the same results as the fixed-point model in all compensation tests, and the compensation with the true channel removes all errors of the small configuration from 14~dB upward. Two weaknesses remain: at low and moderate signal-to-noise ratios, the channel estimated by the FPGA can perform worse than no compensation, and the serial link is far slower than the processing. The next steps are the measurement on the physical board and the tuning of the rule that selects the paths.
+
+\renewcommand{\bibname}{REFERENCES}\addcontentsline{toc}{chapter}{REFERENCES}
+\begin{thebibliography}{9}
+\bibitem{hadani} R. Hadani et al., ``Orthogonal Time Frequency Space Modulation,'' IEEE WCNC, 2017.
+\bibitem{farhang} A. Farhang et al., ``Low Complexity Modem Structure for OFDM-based Orthogonal Time Frequency Space Modulation,'' arXiv:1710.00655, 2017.
+\bibitem{isik} M. Isik et al., ``FPGA Implementation of OTFS Modulation for 6G Communication Systems,'' arXiv:2310.09671, 2023.
+\bibitem{kit} Terasic, ``DE2-115 User Manual''; Intel, ``Cyclone IV Device Handbook''.
+\end{thebibliography}
+The surveyed sources are linked in Table~\ref{tab:survey}.
+\end{document}

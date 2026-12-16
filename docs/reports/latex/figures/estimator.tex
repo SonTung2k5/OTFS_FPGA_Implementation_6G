@@ -1,0 +1,40 @@
+% RTL block diagram of frame\_sync, channel\_estimator, same content as docs/diagrams/otfs_rtl_full.drawio
+\begin{tikzpicture}[rtl]
+\draw[khung] (3.86,-2.60) rectangle (21.41,-9.45);
+\node[tenkhung] at (3.86,-2.60) {channel\_estimator};
+\node[dp, minimum width=5.02cm, minimum height=1.64cm] at (6.94,-0.82) {\textbf{frame\_sync}\\[-1pt]{\phu finds the frame start}};
+\node[comb, minimum width=5.02cm, minimum height=1.83cm] at (18.13,-4.39) {\textbf{Path selection}\\[-1pt]{\phu at most 4}};
+\node[dp, minimum width=5.02cm, minimum height=1.45cm] at (18.13,-6.32) {\textbf{vec\_angle}\\[-1pt]{\phu phase turn}};
+\node[comb, minimum width=5.02cm, minimum height=1.45cm] at (18.13,-8.15) {\textbf{Gain rounding}\\[-1pt]{\phu to 16 bits}};
+\node[reg, minimum width=3.47cm, minimum height=1.64cm] at (6.17,-4.48) {\textbf{Delay register}\\[-1pt]{\phu previous pulse}};
+\node[dp, minimum width=3.47cm, minimum height=2.12cm] at (11.57,-4.73) {\textbf{complex\_mac}\\[-1pt]{\phu multiply and add}};
+\node[dp, minimum width=3.47cm, minimum height=1.64cm] at (6.17,-7.76) {\textbf{phase\_nco}\\[-1pt]{\phu cosine and sine}};
+\node[port, minimum width=3.09cm, minimum height=0.77cm] at (17.17,-0.82) {frame offset};
+\node[reg, minimum width=2.80cm, minimum height=1.64cm] at (1.40,-0.82) {\textbf{frame\_ram}\\[-1pt]{\phu receive memory}};
+\node[reg, minimum width=2.31cm, minimum height=0.96cm] at (23.24,-5.30) {\textbf{frame\_ram}\\[-1pt]{\phu path memory}};
+\draw[day] (2.80,-0.82) -- (4.44,-0.82);
+\draw[day] (1.40,-1.64) -- (1.40,-4.48) -- (4.44,-4.48);
+\draw[day] (7.91,-4.48) -- (9.84,-4.48);
+\draw[day] (7.91,-7.76) -- (11.57,-7.76) -- (11.57,-5.79);
+\draw[day] (9.45,-0.82) -- (15.62,-0.82);
+\draw[day] (8.87,-1.64) -- (8.87,-2.60);
+\draw[day] (13.31,-4.39) -- (15.62,-4.39);
+\draw[day] (13.31,-4.94) -- (14.66,-4.94) -- (14.66,-6.32) -- (15.62,-6.32);
+\draw[day] (13.31,-5.47) -- (14.08,-5.47) -- (14.08,-8.15) -- (15.62,-8.15);
+\draw[day] (18.13,-7.04) -- (18.13,-7.23) -- (13.50,-7.23) -- (13.50,-9.07) -- (6.17,-9.07) -- (6.17,-8.58);
+\draw[day] (20.64,-4.39) -- (23.24,-4.39) -- (23.24,-4.82);
+\draw[day] (20.64,-6.32) -- (22.78,-6.32) -- (22.78,-5.79);
+\draw[day] (20.64,-8.15) -- (23.71,-8.15) -- (23.71,-5.79);
+\node[nhan,align=center] at (3.62,-0.82) {RX I/Q};
+\node[nhan,align=center] at (2.92,-4.48) {RX I/Q};
+\node[nhan,align=center] at (8.87,-4.48) {pulse\\pairs};
+\node[nhan] at (9.45,-7.76) {cos, sin};
+\node[nhan,align=center] at (8.87,-2.12) {frame\\offset};
+\node[nhan,align=center] at (14.47,-4.39) {delay\\energy};
+\node[nhan] at (14.66,-5.63) {Dopp sum};
+\node[nhan] at (14.08,-6.81) {gain sum};
+\node[nhan,align=center] at (10.03,-9.07) {phase per pulse};
+\node[nhan] at (21.80,-4.39) {delay};
+\node[nhan] at (21.80,-6.32) {Doppler};
+\node[nhan] at (22.18,-8.15) {gain};
+\end{tikzpicture}

@@ -1,0 +1,23 @@
+% Conventional OTFS transmitter compared with the shortened chain (hand-drawn)
+\resizebox{\textwidth}{!}{\begin{tikzpicture}[rtl]
+\tikzset{msg/.style={-{Stealth[length=5pt]},draw=black!80},bx/.style={minimum width=2.9cm,minimum height=1.2cm,text width=2.75cm,align=center},
+  tt/.style={font=\fontsize{10}{11}\selectfont\bfseries},ss/.style={font=\fontsize{8.5}{9}\selectfont},
+  lab/.style={font=\fontsize{9}{10}\selectfont\itshape,text=lport}}
+\newcommand{\bxt}[2]{{\fontsize{10}{11}\selectfont\textbf{#1}}\\[-1pt]{\fontsize{8.5}{9}\selectfont #2}}
+\node[anchor=west,font=\fontsize{11}{12}\selectfont\bfseries] at (-.2,2.1) {Conventional chain (transmitter)};
+\node[reg,bx] (a1) at (1.45,-.3) {\bxt{Grid}{delay-Doppler symbols}};
+\node[dp,bx] (a2) at (5.15,-.3) {\bxt{Inverse FFT}{along the Doppler}};
+\node[dp,bx] (a3) at (8.85,-.3) {\bxt{FFT}{along the delay}};
+\node[dp,bx] (a4) at (12.55,-.3) {\bxt{Inverse FFT}{along the delay}};
+\node[port,bx] (a5) at (16.25,-.3) {\bxt{Samples}{to be transmitted}};
+\foreach \u/\v in {a1/a2,a2/a3,a3/a4,a4/a5}{\draw[msg] (\u.east) -- (\v.west);}
+\draw[decorate,decoration={brace,amplitude=5pt},draw=lport] (3.75,.6) -- (10.3,.6);
+\node[lab] at (7.0,1.4) {ISFFT: from the delay-Doppler to the time-frequency domain};
+\draw[decorate,decoration={brace,amplitude=5pt,mirror},draw=lport] (7.45,-1.2) -- (14.0,-1.2);
+\node[lab] at (10.7,-1.95) {these two transforms cancel each other};
+\node[anchor=west,font=\fontsize{11}{12}\selectfont\bfseries] at (-.2,-3.4) {Shortened chain (this project)};
+\node[reg,bx] (b1) at (1.45,-4.7) {\bxt{Grid}{delay-Doppler symbols}};
+\node[dp,bx] (b2) at (8.85,-4.7) {\bxt{Inverse FFT}{of each row, along the Doppler}};
+\node[port,bx] (b3) at (16.25,-4.7) {\bxt{Samples}{to be transmitted}};
+\draw[msg] (b1.east) -- (b2.west);\draw[msg] (b2.east) -- (b3.west);
+\end{tikzpicture}}

@@ -1,0 +1,38 @@
+% Layout of one frame and what the receiver does with each part (schematic, not to scale)
+\resizebox{\linewidth}{!}{\hyphenpenalty=10000\begin{tikzpicture}[rtl]
+\tikzset{tl/.style={font=\fontsize{9}{10}\selectfont},th/.style={font=\fontsize{10}{11}\selectfont\bfseries},
+  msg/.style={-{Stealth[length=5pt]},draw=black!80},
+  st/.style={dp,minimum height=1.9cm,text width=2.75cm,align=center,font=\fontsize{9}{10}\selectfont}}
+% time axis
+\draw[-{Stealth[length=5pt]},draw=black!70] (0,1.55) -- (15.2,1.55);
+\node[tl,anchor=south west] at (0,1.6) {time, left to right: the frame is sent from the left end};
+% training part
+\node[draw=lreg,fill=freg,minimum width=5.8cm,minimum height=1.7cm,anchor=south west] at (0,-.2) {};
+\node[th] at (2.9,.95) {Training signal};
+\node[tl] at (2.9,.45) {16 pulses, 256 samples apart};
+\foreach \k in {0,...,15}{\draw[lport,line width=.9pt] ({.35+.33*\k},-.05) -- ({.35+.33*\k},.25);}
+% data part
+\node[draw=ldp,fill=fdp,minimum width=9.2cm,minimum height=1.7cm,anchor=south west] at (6.0,-.2) {};
+\node[th] at (10.6,.95) {Data: $N$ blocks};
+\foreach \x/\l in {6.2/1,8.2/2,10.2/3,13.1/N}{
+  \draw[lsync,fill=fsync] (\x,-.1) rectangle (\x+.45,.45);
+  \draw[ldp,fill=white] (\x+.45,-.1) rectangle (\x+1.9,.45);
+  \node[tl,font=\fontsize{8.5}{9}\selectfont] at (\x+.95,.62) {block \l};}
+\node[tl] at (12.4,.18) {$\cdots$};
+% sizes
+\draw[decorate,decoration={brace,amplitude=4pt,mirror},draw=black!70] (0,-.5) -- (5.8,-.5);
+\node[tl] at (2.9,-1.15) {4,096 samples (both configurations)};
+\draw[decorate,decoration={brace,amplitude=4pt,mirror},draw=black!70] (6.0,-.5) -- (15.2,-.5);
+\node[tl,align=center] at (10.6,-1.4) {each block = prefix (red) + $M$ samples (white)\\144 samples in total (small configuration), 4,608 (large)};
+% receiver steps
+\node[th,anchor=west] at (0,-2.5) {What the receiver does, in this order};
+\node[st] (b1) at (1.4,-4.0) {\textbf{1. Find the frame start}\\[-1pt]it may be late by 0 to 16 samples};
+\node[st] (b2) at (4.4,-4.0) {\textbf{2. Measure the channel}\\[-1pt]delay, Doppler shift and gain of each path};
+\node[st] (b3) at (7.5,-4.0) {\textbf{3. Rebuild the grid}\\[-1pt]cut off the prefixes, fill the grid};
+\node[st] (b4) at (10.55,-4.0) {\textbf{4. Undo the channel}\\[-1pt]use the paths of step 2};
+\node[st] (b5) at (13.6,-4.0) {\textbf{5. Decide the bits}\\[-1pt]FFT of each row, nearest QPSK point};
+\foreach \u/\v in {b1/b2,b2/b3,b3/b4,b4/b5}{\draw[msg] (\u.east) -- (\v.west);}
+\draw[msg,dashed] (b2.south) -- ++(0,-.8) -| node[pos=.25,above,tl,fill=white,inner sep=1pt] {the paths found in step 2 are used in step 4} (b4.south);
+\node[tl,anchor=north,text=black!70] at (2.9,-6.3) {steps 1 and 2 use the training signal};
+\node[tl,anchor=north,text=black!70] at (10.6,-6.3) {steps 3 to 5 use the data};
+\end{tikzpicture}}

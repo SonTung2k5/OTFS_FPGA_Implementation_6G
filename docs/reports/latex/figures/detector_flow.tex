@@ -1,0 +1,27 @@
+% Flow of the channel compensation (conjugate gradient detector), concept level, hand-drawn
+\resizebox{.9\linewidth}{!}{\hyphenpenalty=10000\begin{tikzpicture}[rtl]
+\tikzset{msg/.style={-{Stealth[length=5pt]},draw=black!80},tl/.style={font=\fontsize{9}{10}\selectfont},
+  th/.style={font=\fontsize{10}{11}\selectfont\bfseries},
+  ib/.style={port,minimum width=3.6cm,minimum height=.95cm,text width=3.4cm,align=center,font=\fontsize{9}{10}\selectfont},
+  sb/.style={dp,minimum width=3.3cm,minimum height=2.0cm,text width=3.15cm,align=center,font=\fontsize{9}{10}\selectfont}}
+\node[ib] (i1) at (1.9,2.4) {\textbf{Received samples}\\[-1pt]before the FFT};
+\node[ib] (i2) at (1.9,1.2) {\textbf{Paths of the channel}\\[-1pt]Section 2.5};
+\node[ib] (i3) at (1.9,0) {\textbf{Noise weight}\\[-1pt]sent by the PC};
+\node[reg,minimum width=4.4cm,minimum height=2.4cm,text width=4.2cm,align=center,font=\fontsize{9}{10}\selectfont] (st) at (7.4,1.2) {\textbf{Start}\\[-1pt]guess of the symbols = 0\\leftover mismatch = received samples carried back to the symbols};
+\foreach \i in {i1,i2,i3}{\draw[msg] (\i.east) -- (\i.east -| st.west);}
+\draw[khung] (-.2,-1.7) rectangle (14.7,-5.0);
+\node[th,anchor=north east] at (14.7,-1.7) {One step (repeated)};
+\node[sb] (s1) at (1.9,-3.5) {\textbf{1. Apply the paths}\\[-1pt]to the current direction of improvement};
+\node[sb] (s2) at (5.5,-3.5) {\textbf{2. Carry back}\\[-1pt]the result to the symbols, add the noise weight};
+\node[sb] (s3) at (9.1,-3.5) {\textbf{3. Step size}\\[-1pt]how far to move (one division)};
+\node[sb] (s4) at (12.7,-3.5) {\textbf{4. Update}\\[-1pt]move the guess, recompute the leftover mismatch};
+\foreach \u/\v in {s1/s2,s2/s3,s3/s4}{\draw[msg] (\u.east) -- (\v.west);}
+\draw[msg] (st.south) -- ++(0,-.8) -| (s1.north);
+\node[comb,minimum width=5.4cm,minimum height=1.3cm,text width=5.2cm,align=center,font=\fontsize{9}{10}\selectfont] (dec) at (12.0,-6.5) {Leftover mismatch below 1/1000 of the start, or iteration limit reached?};
+\draw[msg] (s4.south) -- ++(0,-.8) -| (dec.north);
+\draw[msg] (dec.west) -| node[pos=.2,above,tl] {no: choose the next direction of improvement} (s1.south);
+\node[dp,minimum width=5.4cm,minimum height=1.3cm,text width=5.2cm,align=center,font=\fontsize{9}{10}\selectfont] (out) at (12.0,-8.4) {\textbf{Estimated symbols}\\[-1pt]to the FFT of each row and the decision (Section 2.4)};
+\draw[msg] (dec.south) -- node[right,tl] {yes} (out.north);
+\node[sync,minimum width=5.4cm,minimum height=1.3cm,text width=5.2cm,align=center,font=\fontsize{9}{10}\selectfont] (fl) at (3.2,-8.4) {\textbf{Failure}\\[-1pt]overflow or failed division: flag \texttt{CG\_FAIL}, frame reported as failed};
+\draw[msg,dashed] (3.2,-5.0) -- (fl.north);
+\end{tikzpicture}}

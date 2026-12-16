@@ -1,0 +1,36 @@
+% OTFS transmission and reception chain (hand-drawn, concept level)
+\resizebox{\textwidth}{!}{\hyphenpenalty=10000\exhyphenpenalty=10000\begin{tikzpicture}[rtl]
+\tikzset{msg/.style={-{Stealth[length=5pt]},draw=black!80},opt/.style={-{Stealth[length=5pt]},draw=black!80,dashed},
+  bx/.style={minimum width=3.3cm,minimum height=1.5cm,text width=3.2cm,align=center},
+  small/.style={font=\fontsize{8.5}{9}\selectfont}}
+\providecommand{\bxt}[2]{{\fontsize{10}{11}\selectfont\textbf{#1}}\\[-1pt]{\fontsize{8.5}{9}\selectfont #2}}
+\node[anchor=west,font=\fontsize{11}{12}\selectfont\bfseries] at (-.2,1.25) {Transmitter (FPGA)};
+\node[dp,bx] (t1) at (1.65,0) {\bxt{Random bits}{generated from the seed}};
+\node[dp,bx] (t2) at (5.65,0) {\bxt{QPSK mapping}{2 bits per symbol}};
+\node[reg,bx] (t3) at (9.65,0) {\bxt{Grid}{$M\times N$ symbols}};
+\node[dp,bx] (t4) at (13.65,0) {\bxt{Inverse FFT}{of each row}};
+\node[dp,bx] (t5) at (1.65,-2.5) {\bxt{Serialization}{grid read column by column}};
+\node[dp,bx] (t6) at (5.65,-2.5) {\bxt{Cyclic prefix}{added to each column}};
+\node[dp,bx] (t7) at (9.65,-2.5) {\bxt{16-bit samples}{each sample reduced to 16 bits}};
+\node[port,bx] (t8) at (13.65,-2.5) {\bxt{To the PC}{transmitted samples}};
+\foreach \u/\v in {t1/t2,t2/t3,t3/t4,t5/t6,t6/t7,t7/t8}{\draw[msg] (\u.east) -- (\v.west);}
+\draw[msg] (t4.south) -- ++(0,-.55) -| (t5.north);
+\node[reg,minimum width=6.2cm,minimum height=1.3cm,text width=6.0cm,dashed] (tr) at (9.9,-4.75) {\bxt{Training signal (optional)}{4,096 samples placed ahead of the data}};
+\draw[opt] (tr.east) -| (t8.south);
+\node[anchor=west,font=\fontsize{11}{12}\selectfont\bfseries] at (-.2,-6.45) {Receiver (FPGA)};
+\node[port,bx] (r1) at (1.65,-7.9) {\bxt{From the PC}{received samples}};
+\node[dp,bx] (r2) at (5.65,-7.9) {\bxt{Frame start}{position of the first training pulse}};
+\node[dp,bx] (r3) at (9.65,-7.9) {\bxt{Channel estimation}{mode R2 only}};
+\node[dp,bx] (r4) at (13.65,-7.9) {\bxt{Prefix removal}{reshaped into the grid}};
+\node[dp,bx] (r5) at (1.65,-11.0) {\bxt{Channel compensation}{modes R1 and R2}};
+\node[dp,bx] (r6) at (5.65,-11.0) {\bxt{FFT}{of each row}};
+\node[dp,bx] (r7) at (9.65,-11.0) {\bxt{Symbol decision}{nearest QPSK point}};
+\node[dp,bx] (r8) at (13.65,-11.0) {\bxt{Error count}{compared with the sent bits}};
+\foreach \u/\v in {r1/r2,r2/r3,r3/r4,r5/r6,r6/r7,r7/r8}{\draw[msg] (\u.east) -- (\v.west);}
+\draw[msg] (r4.south) -- ++(0,-.45) -| ([xshift=.8cm]r5.north);
+\draw[opt] (r3.south) -- ++(0,-.95) -| node[pos=.2,fill=white,inner sep=1pt,small] {estimated paths (R2)} ([xshift=-.8cm]r5.north);
+\node[port,minimum width=4.6cm,minimum height=1cm,text width=4.4cm] (pcc) at (1.65,-13.3) {\fontsize{8.5}{9}\selectfont paths sent by the PC (mode R1)};
+\draw[opt] (pcc.north) -- (r5.south);
+\node[anchor=west,small] at (4.2,-13.3) {Mode R0 omits channel estimation and compensation.};
+\node[anchor=west,small] at (4.2,-13.9) {Mode R1 omits channel estimation only.};
+\end{tikzpicture}}
