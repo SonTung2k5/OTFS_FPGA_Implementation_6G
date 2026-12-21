@@ -1,0 +1,2 @@
+frame_id,bits_checked,bit_errors,flags,tx_cycles,rx_cycles,t_uart_tx_s,t_uart_rx_s,t_channel_s,t_total_s,clip_tx,clip_rx,clip_channel,noise_variance,seed,noise_seed,mode,cg_iters,lambda_q16,sync_offset,taps,link_errors,tx_iq,rx_iq,transport_error,ber
+1,256,0,0,1764,1860,0.06681670000034501,0.09243439999954717,0.06649610000022221,0.2824090999984037,0,0,0,0.005000120263494965,305419896,41,0,0,0,0,[],0,"[[-5793, -5793], [0, -11585], [5793, 5793], [0, 0]]","[[-6802, -5008], [219, -12820], [5787, 6425], [411, -965]]",,0.0

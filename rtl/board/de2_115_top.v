@@ -6,7 +6,8 @@
 module de2_115_top #(parameter PROFILE_ID = 0, parameter CAPS = 8'h07, parameter TRAIN_EN = 1, parameter BAUD = 115200,
                      parameter TIMEOUT_CYC = 500_000, parameter SELFTEST = 0, parameter SELFTEST_FRAMES = 4000, parameter HEARTBEAT_HALF = 25_000_000) (
     input CLOCK_50, input [3:0] KEY, input UART_RXD, output UART_TXD,
-    output [8:0] LEDG, output [17:0] LEDR
+    output [8:0] LEDG, output [17:0] LEDR,
+    output [3:0] GPIO
 );
     localparam M   = (PROFILE_ID == 2) ? 128 : 16;
     localparam N   = (PROFILE_ID == 2) ? 32 : 8;
@@ -141,4 +142,6 @@ module de2_115_top #(parameter PROFILE_ID = 0, parameter CAPS = 8'h07, parameter
     end
     assign LEDG = {3'd0, st_pass, core_tx_busy | core_rx_busy, state, hb};
     assign LEDR = {15'd0, clip_led, ber_led, link_led};
+    // Scope test points on JP5
+    assign GPIO = {UART_RXD, UART_TXD, core_rx_busy, core_tx_busy};
 endmodule

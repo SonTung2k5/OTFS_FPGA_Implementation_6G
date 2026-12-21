@@ -1,0 +1,504 @@
+<mxfile host="app.diagrams.net" compressed="false" pages="5">
+  <diagram id="otfs-01" name="01 · Hệ thống">
+    <mxGraphModel dx="1437" dy="924" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1000" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="banner" parent="1" style="rounded=1;arcSize=16;fillColor=#142b48;strokeColor=none;locked=1;" value="" vertex="1">
+          <mxGeometry height="116" width="1520" x="40" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="title" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Segoe UI;fontColor=#ffffff;fontSize=34;fontStyle=1;" value="Một frame đi qua PC và DE2-115" vertex="1">
+          <mxGeometry height="45" width="1370" x="66" y="49" as="geometry" />
+        </mxCell>
+        <mxCell id="deck" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Segoe UI;fontColor=#c8d8e9;fontSize=17;" value="P0 không training  ·  16 delay × 8 Doppler  ·  256 bit/frame  ·  Một cổng COM" vertex="1">
+          <mxGeometry height="30" width="1380" x="68" y="100" as="geometry" />
+        </mxCell>
+        <mxCell id="page" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Segoe UI;fontColor=#91aac5;fontSize=16;align=right;" value="01 / 05" vertex="1">
+          <mxGeometry height="35" width="88" x="1440" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="band1" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#f3edff;fillOpacity=46;strokeColor=#c2aff1;strokeWidth=1;align=left;verticalAlign=top;spacingLeft=19;spacingTop=13;fontColor=#55368a;fontSize=15;fontStyle=1;fontFamily=Segoe UI;locked=1;" value="MÁY TÍNH · PYTHON" vertex="1">
+          <mxGeometry height="640" width="410" x="48" y="185" as="geometry" />
+        </mxCell>
+        <mxCell id="band2" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#eaf3ff;fillOpacity=46;strokeColor=#90b8ea;strokeWidth=1;align=left;verticalAlign=top;spacingLeft=19;spacingTop=13;fontColor=#16477e;fontSize=15;fontStyle=1;fontFamily=Segoe UI;locked=1;" value="DE2-115 · FPGA CYCLONE IV E" vertex="1">
+          <mxGeometry height="640" width="410" x="1142" y="185" as="geometry" />
+        </mxCell>
+        <mxCell id="host" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#f3edff;strokeColor=#c2aff1;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" value="&lt;div style=&quot;font-family:Segoe UI;color:#55368a;font-size:20px&quot;&gt;&lt;b&gt;Điều phối demo&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;host/bridge.py · run_frame()&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Gửi seed, mode, frame ID&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Đọc mẫu TX và kết quả&lt;/div&gt;" vertex="1">
+          <mxGeometry height="130" width="346" x="80" y="248" as="geometry" />
+        </mxCell>
+        <mxCell id="chan" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#f3edff;strokeColor=#c2aff1;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" value="&lt;div style=&quot;font-family:Segoe UI;color:#55368a;font-size:20px&quot;&gt;&lt;b&gt;Mô hình kênh trên PC&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;model/channel.py · apply_channel()&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;TX I/Q → delay, Doppler, gain, nhiễu&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;RX dài hơn TX 32 mẫu&lt;/div&gt;" vertex="1">
+          <mxGeometry height="154" width="346" x="80" y="452" as="geometry" />
+        </mxCell>
+        <mxCell id="log" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#f3edff;strokeColor=#c2aff1;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" value="&lt;div style=&quot;font-family:Segoe UI;color:#55368a;font-size:20px&quot;&gt;&lt;b&gt;Kết quả PC&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;CSV / JSON · số bit, lỗi, cờ&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;UART, kênh PC và chu kỳ FPGA&lt;/div&gt;" vertex="1">
+          <mxGeometry height="104" width="346" x="80" y="680" as="geometry" />
+        </mxCell>
+        <mxCell id="tx" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#eaf3ff;strokeColor=#90b8ea;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" value="&lt;div style=&quot;font-family:Segoe UI;color:#16477e;font-size:20px&quot;&gt;&lt;b&gt;OTFS TX trên FPGA&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;PRBS → QPSK → IFFT hàng&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Thêm CP → lượng tử hóa → TX RAM&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;P0: 128 ký hiệu → 144 mẫu I/Q&lt;/div&gt;" vertex="1">
+          <mxGeometry height="130" width="346" x="1174" y="248" as="geometry" />
+        </mxCell>
+        <mxCell id="rx" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#e7f7f4;strokeColor=#83c8bb;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" value="&lt;div style=&quot;font-family:Segoe UI;color:#11594e;font-size:20px&quot;&gt;&lt;b&gt;OTFS RX trên FPGA&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;RX RAM → bỏ CP → FFT hàng&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;R1/R2: bù kênh trước FFT&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;R2: đo kênh từ training&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;QPSK → đếm bit sai&lt;/div&gt;" vertex="1">
+          <mxGeometry height="154" width="346" x="1174" y="452" as="geometry" />
+        </mxCell>
+        <mxCell id="ctrl" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#eaf3ff;strokeColor=#90b8ea;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" value="&lt;div style=&quot;font-family:Segoe UI;color:#16477e;font-size:20px&quot;&gt;&lt;b&gt;Giao thức và bộ điều khiển&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;UART ↔ packet_endpoint ↔ frame_ctrl&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Đọc RAM, điều khiển lõi, trả kết quả&lt;/div&gt;" vertex="1">
+          <mxGeometry height="104" width="346" x="1174" y="680" as="geometry" />
+        </mxCell>
+        <mxCell id="txt3" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Segoe UI;fontColor=#3d516c;fontSize=15;align=center;fontStyle=1;" value="UART / RS-232  ·  115.200 bit/s  ·  8N1" vertex="1">
+          <mxGeometry height="26" width="600" x="500" y="186" as="geometry" />
+        </mxCell>
+        <mxCell id="note11" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#f1f5fa;strokeColor=#c4d0de;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" value="&lt;div style=&quot;font-family:Segoe UI;color:#3d516c;font-size:20px&quot;&gt;&lt;b&gt;Nạp chương trình riêng qua JTAG&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;PC → USB-Blaster/JTAG → FPGA · tệp .sof&lt;/div&gt;" vertex="1">
+          <mxGeometry height="98" width="731" x="48" y="861" as="geometry" />
+        </mxCell>
+        <mxCell id="note12" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#e7f7f4;strokeColor=#83c8bb;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" value="&lt;div style=&quot;font-family:Segoe UI;color:#11594e;font-size:20px&quot;&gt;&lt;b&gt;Định dạng mẫu trên serial&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Mỗi mẫu: I16 + Q16 · I trước Q · little-endian · 4 byte&lt;/div&gt;" vertex="1">
+          <mxGeometry height="98" width="751" x="801" y="861" as="geometry" />
+        </mxCell>
+        <mxCell id="edge4" edge="1" parent="1" source="host" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2868b9;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#16477e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.32;entryX=0;entryY=0.32;exitPerimeter=1;entryPerimeter=1;" target="tx" value="1.  START_TX · seed[31:0] · train · frame ID">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge5" edge="1" parent="1" source="tx" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#208476;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#11594e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=0;exitY=0.74;entryX=1;entryY=0.74;exitPerimeter=1;entryPerimeter=1;" target="host" value="2.  READ_TX · mẫu TX I/Q · 144 mẫu / 576 byte">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge6" edge="1" parent="1" source="host" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7656aa;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#55368a;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=1;entryPerimeter=1;" target="chan" value="Mẫu TX">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge7" edge="1" parent="1" source="chan" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#208476;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#11594e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.32;entryX=0;entryY=0.32;exitPerimeter=1;entryPerimeter=1;" target="rx" value="3.  BEGIN_RX / WRITE_RX / COMMIT_RX · 176 mẫu / 704 byte">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge8" edge="1" parent="1" source="chan" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2868b9;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#16477e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.76;entryX=0;entryY=0.76;exitPerimeter=1;entryPerimeter=1;" target="rx" value="4.  START_RX · mode · R1 gửi thêm SET_CSI">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge9" edge="1" parent="1" source="rx" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2868b9;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#16477e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=1;entryPerimeter=1;" target="ctrl" value="Số đếm và cờ">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge10" edge="1" parent="1" source="ctrl" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#208476;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#11594e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=0;exitY=0.5;entryX=1;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" target="log" value="5.  READ_RESULT · 256 bit đã kiểm · lỗi · chu kỳ · cờ">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="otfs-02" name="02 · UART và cổng lõi">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1760" pageHeight="1110" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="banner" value="" style="rounded=1;arcSize=16;fillColor=#142b48;strokeColor=none;locked=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="30" width="1680" height="116" as="geometry" />
+        </mxCell>
+        <mxCell id="title" value="UART, giao thức và cổng otfs_core" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Segoe UI;fontColor=#ffffff;fontSize=34;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="66" y="49" width="1530" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="deck" value="de2_115_top.v  ·  packet_endpoint.v  ·  frame_ctrl.v" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Segoe UI;fontColor=#c8d8e9;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry x="68" y="100" width="1540" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="page" value="02 / 05" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Segoe UI;fontColor=#91aac5;fontSize=16;align=right;" vertex="1" parent="1">
+          <mxGeometry x="1600" y="65" width="88" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="band1" value="ĐƯỜNG BYTE VÀ PACKET" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#eaf3ff;fillOpacity=46;strokeColor=#90b8ea;strokeWidth=1;align=left;verticalAlign=top;spacingLeft=19;spacingTop=13;fontColor=#16477e;fontSize=15;fontStyle=1;fontFamily=Segoe UI;locked=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="174" width="1680" height="360" as="geometry" />
+        </mxCell>
+        <mxCell id="band10" value="GIAO DIỆN FRAME_CTRL ↔ OTFS_CORE" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#f1f5fa;fillOpacity=46;strokeColor=#c4d0de;strokeWidth=1;align=left;verticalAlign=top;spacingLeft=19;spacingTop=13;fontColor=#3d516c;fontSize=15;fontStyle=1;fontFamily=Segoe UI;locked=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="562" width="1680" height="449" as="geometry" />
+        </mxCell>
+        <mxCell id="pc" value="&lt;div style=&quot;font-family:Segoe UI;color:#55368a;font-size:20px&quot;&gt;&lt;b&gt;PC / COM&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;host/serial_link.py&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;host/protocol.py&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;115.200 · 8N1&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Byte COBS + 0x00&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#f3edff;strokeColor=#c2aff1;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="64" y="244" width="200" height="238" as="geometry" />
+        </mxCell>
+        <mxCell id="urx" value="&lt;div style=&quot;font-family:Segoe UI;color:#16477e;font-size:17px&quot;&gt;&lt;b&gt;uart_rx&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:14px;line-height:1.35;margin-top:3px&quot;&gt;RXD → byte&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#eaf3ff;strokeColor=#90b8ea;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="336" y="245" width="180" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="frx" value="&lt;div style=&quot;font-family:Segoe UI;color:#16477e;font-size:17px&quot;&gt;&lt;b&gt;rxfifo&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:14px;line-height:1.35;margin-top:3px&quot;&gt;1.024 byte&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#eaf3ff;strokeColor=#90b8ea;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="602" y="245" width="195" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="pe" value="&lt;div style=&quot;font-family:Segoe UI;color:#16477e;font-size:20px&quot;&gt;&lt;b&gt;packet_endpoint&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;RX: COBS → buffer → kiểm CRC32&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Kiểm length, version, timeout&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;TX: header + payload + CRC32&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;→ mã hóa COBS&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#eaf3ff;strokeColor=#90b8ea;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="886" y="244" width="284" height="239" as="geometry" />
+        </mxCell>
+        <mxCell id="fc" value="&lt;div style=&quot;font-family:Segoe UI;color:#16477e;font-size:20px&quot;&gt;&lt;b&gt;frame_ctrl&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Kiểm frame ID, state, offset và args&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;IDLE → sinh TX → TX_READY&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;→ nạp RX → RX_READY → xử lý → DONE&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Đóng READ_RESULT, READ_TAPS&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#eaf3ff;strokeColor=#90b8ea;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="1300" y="244" width="392" height="239" as="geometry" />
+        </mxCell>
+        <mxCell id="ftx" value="&lt;div style=&quot;font-family:Segoe UI;color:#11594e;font-size:17px&quot;&gt;&lt;b&gt;txfifo&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:14px;line-height:1.35;margin-top:3px&quot;&gt;1.024 byte&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#e7f7f4;strokeColor=#83c8bb;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="602" y="396" width="195" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="utx" value="&lt;div style=&quot;font-family:Segoe UI;color:#11594e;font-size:17px&quot;&gt;&lt;b&gt;uart_tx&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:14px;line-height:1.35;margin-top:3px&quot;&gt;Byte → TXD&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#e7f7f4;strokeColor=#83c8bb;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="336" y="396" width="180" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="note11" value="&lt;div style=&quot;font-family:Segoe UI;color:#16477e;font-size:20px&quot;&gt;&lt;b&gt;→ Điều khiển TX và đọc mẫu&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;tx_start, tx_train, tx_seed[31:0]&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;txr_addr[TXAW−1:0], core_abort&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;← tx_busy, tx_done, tx_len[15:0], txr_rdata[31:0]&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#eaf3ff;strokeColor=#90b8ea;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="64" y="623" width="514" height="154" as="geometry" />
+        </mxCell>
+        <mxCell id="note12" value="&lt;div style=&quot;font-family:Segoe UI;color:#11594e;font-size:20px&quot;&gt;&lt;b&gt;→ Ghi mẫu và điều khiển RX&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;rxw_we, rxw_addr[RXAW−1:0], rxw_wdata[31:0]&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;rx_start, rx_mode[1:0], rx_timing[15:0], rx_train&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;rx_max_iters[7:0], rx_lambda_q16[31:0] · ← busy/done&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#e7f7f4;strokeColor=#83c8bb;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="622" y="623" width="514" height="154" as="geometry" />
+        </mxCell>
+        <mxCell id="note13" value="&lt;div style=&quot;font-family:Segoe UI;color:#714507;font-size:20px&quot;&gt;&lt;b&gt;↔ Thông tin kênh (CSI)&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;→ csi_we, csi_idx[1:0], csi_wdata[79:0], csi_count[2:0]&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;→ tap_raddr[1:0] · ← tap_rdata[79:0], tap_count[7:0]&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Tap: {Q16, I16, phase_inc32, delay16}&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#fff3df;strokeColor=#e3bc72;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="623" width="512" height="154" as="geometry" />
+        </mxCell>
+        <mxCell id="note14" value="&lt;div style=&quot;font-family:Segoe UI;color:#11594e;font-size:20px&quot;&gt;&lt;b&gt;← Kết quả và trạng thái&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;32 bit: bits_checked, bit_errors, tx_cycles, rx_cycles&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;32 bit: clip_tx, clip_rx, flags&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;cg_iters[7:0], sync_offset[15:0]&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#e7f7f4;strokeColor=#83c8bb;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="64" y="812" width="514" height="166" as="geometry" />
+        </mxCell>
+        <mxCell id="note15" value="&lt;div style=&quot;font-family:Segoe UI;color:#3d516c;font-size:20px&quot;&gt;&lt;b&gt;Handshake của packet&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Yêu cầu: req_valid/ack, opcode8, seq16, frame_id32, len16&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Controller đọc pl_raddr[9:0] → nhận pl_rdata[7:0]&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Đáp: rsp_start/busy, header + rb_valid/ready/data/last&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#f1f5fa;strokeColor=#c4d0de;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="622" y="812" width="514" height="166" as="geometry" />
+        </mxCell>
+        <mxCell id="note16" value="&lt;div style=&quot;font-family:Segoe UI;color:#3d516c;font-size:20px&quot;&gt;&lt;b&gt;Clock, reset và self-test&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;CLOCK_50 → clk. KEY[0] → reset_sync → rst&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Build SELFTEST: KEY[1] kích TX RAM → RX RAM&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;LED báo trạng thái, lỗi link, bit sai và clipping&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#f1f5fa;strokeColor=#c4d0de;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="812" width="512" height="166" as="geometry" />
+        </mxCell>
+        <mxCell id="txt17" value="Luồng byte FIFO ↔ packet dùng valid/ready. UART RX báo m_valid, frame_err; cờ overflow từ rxfifo đi vào bộ đếm lỗi link." style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Segoe UI;fontColor=#3d516c;fontSize=15;align=center;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="48" y="1030" width="1650" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="edge2" value="RXD" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2868b9;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#16477e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.18;entryX=0;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="pc" target="urx">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge3" value="byte[7:0]" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2868b9;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#16477e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="urx" target="frx">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge4" value="byte[7:0]" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2868b9;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#16477e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.5;entryX=0;entryY=0.18;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="frx" target="pe">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge5" value="req_* + payload" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2868b9;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#16477e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.25;entryX=0;entryY=0.25;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="pe" target="fc">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge6" value="rsp_* + rb_*" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#208476;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#11594e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=0;exitY=0.72;entryX=1;entryY=0.72;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="fc" target="pe">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge7" value="byte[7:0]" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#208476;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#11594e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=0;exitY=0.82;entryX=1;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="pe" target="ftx">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge8" value="byte[7:0]" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#208476;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#11594e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=0;exitY=0.5;entryX=1;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="ftx" target="utx">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge9" value="TXD" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#208476;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#11594e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=0;exitY=0.5;entryX=1;entryY=0.82;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="utx" target="pc">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="otfs-03" name="03 · Phát TX">
+    <mxGraphModel dx="1437" dy="924" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1760" pageHeight="1040" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="banner" parent="1" style="rounded=1;arcSize=16;fillColor=#142b48;strokeColor=none;locked=1;" value="" vertex="1">
+          <mxGeometry height="116" width="1680" x="40" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="title" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Segoe UI;fontColor=#ffffff;fontSize=34;fontStyle=1;" value="Đường phát · từ seed đến TX RAM" vertex="1">
+          <mxGeometry height="45" width="1530" x="66" y="49" as="geometry" />
+        </mxCell>
+        <mxCell id="deck" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Segoe UI;fontColor=#c8d8e9;fontSize=17;" value="P0: 256 bit → 128 ký hiệu → 8 khối × (2 CP + 16 mẫu)" vertex="1">
+          <mxGeometry height="30" width="1540" x="68" y="100" as="geometry" />
+        </mxCell>
+        <mxCell id="page" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Segoe UI;fontColor=#91aac5;fontSize=16;align=right;" value="03 / 05" vertex="1">
+          <mxGeometry height="35" width="88" x="1600" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="band1" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#eaf3ff;fillOpacity=46;strokeColor=#90b8ea;strokeWidth=1;align=left;verticalAlign=top;spacingLeft=19;spacingTop=13;fontColor=#16477e;fontSize=15;fontStyle=1;fontFamily=Segoe UI;locked=1;" value="TẠO KÝ HIỆU VÀ BIẾN ĐỔI THEO HÀNG" vertex="1">
+          <mxGeometry height="303" width="1676" x="42" y="172" as="geometry" />
+        </mxCell>
+        <mxCell id="band8" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#e7f7f4;fillOpacity=46;strokeColor=#83c8bb;strokeWidth=1;align=left;verticalAlign=top;spacingLeft=19;spacingTop=13;fontColor=#11594e;fontSize=15;fontStyle=1;fontFamily=Segoe UI;locked=1;" value="ĐỌC THEO CỘT, THÊM CP VÀ GHI TX RAM" vertex="1">
+          <mxGeometry height="283" width="1676" x="42" y="500" as="geometry" />
+        </mxCell>
+        <mxCell id="ctl" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#f1f5fa;strokeColor=#c4d0de;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" value="&lt;div style=&quot;font-family:Segoe UI;color:#3d516c;font-size:20px&quot;&gt;&lt;b&gt;TX FSM&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;go_tx · tx_seed[31:0]&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;tx_train · fill_done&lt;/div&gt;" vertex="1">
+          <mxGeometry height="107" width="200" x="68" y="251" as="geometry" />
+        </mxCell>
+        <mxCell id="prbs" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#eaf3ff;strokeColor=#90b8ea;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" value="&lt;div style=&quot;font-family:Segoe UI;color:#16477e;font-size:20px&quot;&gt;&lt;b&gt;prbs32&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;128 cặp bit&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;m_index[GW−1:0]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="107" width="205" x="336" y="251" as="geometry" />
+        </mxCell>
+        <mxCell id="map" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#eaf3ff;strokeColor=#90b8ea;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" value="&lt;div style=&quot;font-family:Segoe UI;color:#16477e;font-size:20px&quot;&gt;&lt;b&gt;qpsk_mapper&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;(bI,bQ) → ±0,5 ± j0,5&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;map_data[47:0]&lt;/div&gt;" vertex="1">
+          <mxGeometry height="107" width="210" x="618" y="251" as="geometry" />
+        </mxCell>
+        <mxCell id="grid" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#eaf3ff;strokeColor=#90b8ea;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" value="&lt;div style=&quot;font-family:Segoe UI;color:#16477e;font-size:20px&quot;&gt;&lt;b&gt;grid_ram&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;MN × 48 bit · chung TX/RX&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;địa chỉ = m*N + n&lt;/div&gt;" vertex="1">
+          <mxGeometry height="107" width="218" x="905" y="251" as="geometry" />
+        </mxCell>
+        <mxCell id="txrow" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#eaf3ff;strokeColor=#90b8ea;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" value="&lt;div style=&quot;font-family:Segoe UI;color:#16477e;font-size:20px&quot;&gt;&lt;b&gt;otfs_tx&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Đọc và ghi hàng&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;inverse = 1&lt;/div&gt;" vertex="1">
+          <mxGeometry height="107" width="198" x="1204" y="251" as="geometry" />
+        </mxCell>
+        <mxCell id="fft" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#eaf3ff;strokeColor=#90b8ea;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" value="&lt;div style=&quot;font-family:Segoe UI;color:#16477e;font-size:20px&quot;&gt;&lt;b&gt;fft_row_core&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Qua fft_arbiter&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;P0: IFFT 8 điểm&lt;/div&gt;" vertex="1">
+          <mxGeometry height="107" width="207" x="1483" y="251" as="geometry" />
+        </mxCell>
+        <mxCell id="ref" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#f3edff;strokeColor=#c2aff1;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" value="&lt;div style=&quot;font-family:Segoe UI;color:#55368a;font-size:17px&quot;&gt;&lt;b&gt;ref_bit_ram&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:14px;line-height:1.35;margin-top:3px&quot;&gt;MN × 2 bit · bit gốc sang BER&lt;/div&gt;" vertex="1">
+          <mxGeometry height="65" width="365" x="458" y="385" as="geometry" />
+        </mxCell>
+        <mxCell id="dt" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#eaf3ff;strokeColor=#90b8ea;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" value="&lt;div style=&quot;font-family:Segoe UI;color:#16477e;font-size:20px&quot;&gt;&lt;b&gt;grid_ram · port B&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Lưới delay–time sau IFFT&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Đọc theo cột n&lt;/div&gt;" vertex="1">
+          <mxGeometry height="100" width="222" x="68" y="582" as="geometry" />
+        </mxCell>
+        <mxCell id="cp" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#e7f7f4;strokeColor=#83c8bb;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" value="&lt;div style=&quot;font-family:Segoe UI;color:#11594e;font-size:20px&quot;&gt;&lt;b&gt;cp_insert&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Hàng 14,15,0…15&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;8 × 18 mẫu&lt;/div&gt;" vertex="1">
+          <mxGeometry height="100" width="195" x="379" y="582" as="geometry" />
+        </mxCell>
+        <mxCell id="quant" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#e7f7f4;strokeColor=#83c8bb;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" value="&lt;div style=&quot;font-family:Segoe UI;color:#11594e;font-size:20px&quot;&gt;&lt;b&gt;iq_quant&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;24 → 16 bit / I, Q&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Làm tròn, clipping&lt;/div&gt;" vertex="1">
+          <mxGeometry height="100" width="202" x="658" y="582" as="geometry" />
+        </mxCell>
+        <mxCell id="txram" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#e7f7f4;strokeColor=#83c8bb;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" value="&lt;div style=&quot;font-family:Segoe UI;color:#11594e;font-size:20px&quot;&gt;&lt;b&gt;tx_ram&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Địa chỉ ghi = tx_len&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Mẫu {Q16,I16}&lt;/div&gt;" vertex="1">
+          <mxGeometry height="100" width="264" x="963" y="582" as="geometry" />
+        </mxCell>
+        <mxCell id="read" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#f3edff;strokeColor=#c2aff1;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" value="&lt;div style=&quot;font-family:Segoe UI;color:#55368a;font-size:20px&quot;&gt;&lt;b&gt;frame_ctrl → PC&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;READ_TX · txr_addr → RAM&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;txr_rdata[31:0] → byte UART&lt;/div&gt;" vertex="1">
+          <mxGeometry height="100" width="299" x="1391" y="582" as="geometry" />
+        </mxCell>
+        <mxCell id="train" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#fff3df;strokeColor=#e3bc72;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" value="&lt;div style=&quot;font-family:Segoe UI;color:#714507;font-size:17px&quot;&gt;&lt;b&gt;training_gen&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:14px;line-height:1.35;margin-top:3px&quot;&gt;4.096 mẫu I/Q32&lt;/div&gt;" vertex="1">
+          <mxGeometry height="57" width="202" x="658" y="707" as="geometry" />
+        </mxCell>
+        <mxCell id="note14" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#e7f7f4;strokeColor=#83c8bb;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" value="&lt;div style=&quot;font-family:Segoe UI;color:#11594e;font-size:20px&quot;&gt;&lt;b&gt;Ví dụ tại seed 0x12345678&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Bit đầu 00 → grid[0,0] = (131072,131072) trước IFFT.&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Sau IFFT, mẫu [0,0] = (92682,92682). Hai mẫu CP đi trước nó.&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;TX RAM[2] = (5793,5793) → A1 16 A1 16 trên payload.&lt;/div&gt;" vertex="1">
+          <mxGeometry height="171" width="822" x="42" y="815" as="geometry" />
+        </mxCell>
+        <mxCell id="note15" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#f1f5fa;strokeColor=#c4d0de;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" value="&lt;div style=&quot;font-family:Segoe UI;color:#3d516c;font-size:20px&quot;&gt;&lt;b&gt;Tín hiệu giữa các khối&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;PRBS/mapper: valid, ready, data, index. FFT và CP: valid, ready, data, sof/eof.&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;RAM lưới: địa chỉ GW bit, data 48 bit, write enable. GW = 7 (P0), 12 (P2).&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Số mẫu TX: P0 144 hoặc 4.240 · P2 4.608 hoặc 8.704 (khi có training).&lt;/div&gt;" vertex="1">
+          <mxGeometry height="171" width="829" x="889" y="815" as="geometry" />
+        </mxCell>
+        <mxCell id="edge2" edge="1" parent="1" source="ctl" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#667e9b;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#3d516c;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" target="prbs" value="seed32">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge3" edge="1" parent="1" source="prbs" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2868b9;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#16477e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" target="map" value="cặp 2b">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge4" edge="1" parent="1" source="map" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2868b9;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#16477e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" target="grid" value="I/Q48">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge5" edge="1" parent="1" source="grid" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2868b9;strokeWidth=2;endArrow=block;endFill=1;startArrow=block;startFill=1;labelBackgroundColor=#ffffff;fontColor=#16477e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" target="txrow" value="I/Q48">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge6" edge="1" parent="1" source="txrow" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2868b9;strokeWidth=2;endArrow=block;endFill=1;startArrow=block;startFill=1;labelBackgroundColor=#ffffff;fontColor=#16477e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" target="fft" value="I/Q48">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge7" edge="1" parent="1" source="prbs" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7656aa;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#55368a;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=0.5;exitY=1;entryX=0.15;entryY=0;exitPerimeter=1;entryPerimeter=1;" target="ref" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge9" edge="1" parent="1" source="dt" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#208476;strokeWidth=2;endArrow=block;endFill=1;startArrow=block;startFill=1;labelBackgroundColor=#ffffff;fontColor=#11594e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" target="cp" value="I/Q48">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge10" edge="1" parent="1" source="cp" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#208476;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#11594e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" target="quant" value="I/Q48">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge11" edge="1" parent="1" source="quant" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#208476;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#11594e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" target="txram" value="I/Q32">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge12" edge="1" parent="1" source="txram" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#208476;strokeWidth=2;endArrow=block;endFill=1;startArrow=block;startFill=1;labelBackgroundColor=#ffffff;fontColor=#11594e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" target="read" value="Word / địa chỉ">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge13" edge="1" parent="1" source="train" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#ac731e;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#714507;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.5;entryX=0.5;entryY=1;exitPerimeter=1;entryPerimeter=1;" target="txram" value="Training trước dữ liệu">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1095" y="735" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="otfs-04" name="04 · Thu RX">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1760" pageHeight="1030" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="banner" value="" style="rounded=1;arcSize=16;fillColor=#142b48;strokeColor=none;locked=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="30" width="1680" height="116" as="geometry" />
+        </mxCell>
+        <mxCell id="title" value="Đường thu · từ RX RAM đến BER" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Segoe UI;fontColor=#ffffff;fontSize=34;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="66" y="49" width="1530" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="deck" value="R0 bỏ qua bộ bù  ·  R1 nhận CSI từ PC  ·  R2 ước lượng CSI trên FPGA" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Segoe UI;fontColor=#c8d8e9;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry x="68" y="100" width="1540" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="page" value="04 / 05" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Segoe UI;fontColor=#91aac5;fontSize=16;align=right;" vertex="1" parent="1">
+          <mxGeometry x="1600" y="65" width="88" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="band1" value="ĐỌC MẪU VÀ TÁI TẠO LƯỚI DELAY–TIME" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#e7f7f4;fillOpacity=46;strokeColor=#83c8bb;strokeWidth=1;align=left;verticalAlign=top;spacingLeft=19;spacingTop=13;fontColor=#11594e;fontSize=15;fontStyle=1;fontFamily=Segoe UI;locked=1;" vertex="1" parent="1">
+          <mxGeometry x="42" y="170" width="1676" height="344" as="geometry" />
+        </mxCell>
+        <mxCell id="band9" value="FFT, QUYẾT ĐỊNH BIT VÀ ĐẾM LỖI" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#eaf3ff;fillOpacity=46;strokeColor=#90b8ea;strokeWidth=1;align=left;verticalAlign=top;spacingLeft=19;spacingTop=13;fontColor=#16477e;fontSize=15;fontStyle=1;fontFamily=Segoe UI;locked=1;" vertex="1" parent="1">
+          <mxGeometry x="42" y="540" width="1676" height="224" as="geometry" />
+        </mxCell>
+        <mxCell id="host" value="&lt;div style=&quot;font-family:Segoe UI;color:#55368a;font-size:20px&quot;&gt;&lt;b&gt;frame_ctrl / host&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;WRITE_RX&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;rxw_addr + rxw_wdata&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#f3edff;strokeColor=#c2aff1;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="67" y="256" width="225" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="ram" value="&lt;div style=&quot;font-family:Segoe UI;color:#11594e;font-size:20px&quot;&gt;&lt;b&gt;rx_ram&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;LRX × 32 bit&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;P0 R0: 176 mẫu nhận&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#e7f7f4;strokeColor=#83c8bb;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="381" y="256" width="213" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="cp" value="&lt;div style=&quot;font-family:Segoe UI;color:#11594e;font-size:20px&quot;&gt;&lt;b&gt;cp_remove&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;data_start[15:0]&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Bỏ LCP mẫu / cột&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#e7f7f4;strokeColor=#83c8bb;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="722" y="256" width="240" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="grid" value="&lt;div style=&quot;font-family:Segoe UI;color:#16477e;font-size:20px&quot;&gt;&lt;b&gt;grid_ram&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;MN × 48 bit&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Lưới delay–time&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#eaf3ff;strokeColor=#90b8ea;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="256" width="233" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="sync" value="&lt;div style=&quot;font-family:Segoe UI;color:#714507;font-size:17px&quot;&gt;&lt;b&gt;frame_sync · R2&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:14px;line-height:1.35;margin-top:3px&quot;&gt;I/Q32 → offset[4:0], done/fail&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#fff3df;strokeColor=#e3bc72;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="562" y="409" width="282" height="79" as="geometry" />
+        </mxCell>
+        <mxCell id="fsm" value="&lt;div style=&quot;font-family:Segoe UI;color:#3d516c;font-size:17px&quot;&gt;&lt;b&gt;RX FSM / timing&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:14px;line-height:1.35;margin-top:3px&quot;&gt;R0/R1: timing PC · R2: offset tự dò&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#f1f5fa;strokeColor=#c4d0de;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="409" width="293" height="79" as="geometry" />
+        </mxCell>
+        <mxCell id="cg" value="&lt;div style=&quot;font-family:Segoe UI;color:#714507;font-size:20px&quot;&gt;&lt;b&gt;cg_solver · R1/R2&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Đọc y từ grid_ram&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Ghi u đã bù về RAM&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#fff3df;strokeColor=#e3bc72;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="1452" y="256" width="236" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="rfft" value="&lt;div style=&quot;font-family:Segoe UI;color:#16477e;font-size:20px&quot;&gt;&lt;b&gt;otfs_rx + FFT chung&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;inverse = 0 · FFT hàng&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Đọc/ghi grid_ram tại chỗ&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#eaf3ff;strokeColor=#90b8ea;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="67" y="608" width="258" height="109" as="geometry" />
+        </mxCell>
+        <mxCell id="gdd" value="&lt;div style=&quot;font-family:Segoe UI;color:#16477e;font-size:20px&quot;&gt;&lt;b&gt;grid_ram · sau FFT&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Lưới delay–Doppler&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;I/Q48 theo từng ô&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#eaf3ff;strokeColor=#90b8ea;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="411" y="608" width="229" height="109" as="geometry" />
+        </mxCell>
+        <mxCell id="dm" value="&lt;div style=&quot;font-family:Segoe UI;color:#11594e;font-size:20px&quot;&gt;&lt;b&gt;qpsk_demapper&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Dấu I và Q → 2 bit&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;dm_index[GW−1:0]&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#e7f7f4;strokeColor=#83c8bb;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="727" y="608" width="218" height="109" as="geometry" />
+        </mxCell>
+        <mxCell id="ber" value="&lt;div style=&quot;font-family:Segoe UI;color:#11594e;font-size:20px&quot;&gt;&lt;b&gt;ber_counter&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;XOR bit thu với bit TX&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Mỗi cặp: bits_checked += 2&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#e7f7f4;strokeColor=#83c8bb;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="608" width="236" height="109" as="geometry" />
+        </mxCell>
+        <mxCell id="result" value="&lt;div style=&quot;font-family:Segoe UI;color:#55368a;font-size:20px&quot;&gt;&lt;b&gt;frame_ctrl → PC&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;READ_RESULT + READ_TAPS&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Chu kỳ, bit lỗi, flags, CSI&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#f3edff;strokeColor=#c2aff1;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="1410" y="608" width="278" height="109" as="geometry" />
+        </mxCell>
+        <mxCell id="note14" value="&lt;div style=&quot;font-family:Segoe UI;color:#3d516c;font-size:20px&quot;&gt;&lt;b&gt;Điều kiện chạy FFT&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;R0: cp_remove.done → FFT.&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;R1/R2: cg_solver.done và !fail → FFT.&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Lỗi sync, CSI hoặc CG → cờ lỗi; bỏ chấm BER.&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#f1f5fa;strokeColor=#c4d0de;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="42" y="803" width="523" height="161" as="geometry" />
+        </mxCell>
+        <mxCell id="note15" value="&lt;div style=&quot;font-family:Segoe UI;color:#55368a;font-size:20px&quot;&gt;&lt;b&gt;Bit tham chiếu và bộ đếm hiệu năng&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;ber_counter → ref_raddr → ref_bit_ram&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;ref_bit_ram → ref_rdata[1:0] → ber_counter&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;perf_counters → tx/rx_cycles, clip_tx/rx (32 bit)&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#f3edff;strokeColor=#c2aff1;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="608" y="803" width="527" height="161" as="geometry" />
+        </mxCell>
+        <mxCell id="note16" value="&lt;div style=&quot;font-family:Segoe UI;color:#11594e;font-size:20px&quot;&gt;&lt;b&gt;Ví dụ R0 · mẫu RX[2]&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;(5793,5793) → (92688,92688) ở grid[0,0].&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;FFT khôi phục ô DD đầu thành (131074,131075).&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Dấu dương/dương → 00; cặp gốc 00 → 0 bit sai.&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#e7f7f4;strokeColor=#83c8bb;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="1178" y="803" width="540" height="161" as="geometry" />
+        </mxCell>
+        <mxCell id="edge2" value="I/Q32 + we" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#208476;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#11594e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="host" target="ram">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge3" value="I/Q32 / addr" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#208476;strokeWidth=2;endArrow=block;endFill=1;startArrow=block;startFill=1;labelBackgroundColor=#ffffff;fontColor=#11594e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="ram" target="cp">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge4" value="I/Q48 + we" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#208476;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#11594e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="cp" target="grid">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge5" value="I/Q32" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#ac731e;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#714507;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=0.5;exitY=1;entryX=0;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="ram" target="sync">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="487" y="448" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge6" value="offset[4:0]" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#ac731e;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#714507;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="sync" target="fsm">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge7" value="data_start" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#667e9b;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#3d516c;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=0;exitY=0.23;entryX=0.85;entryY=1;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="fsm" target="cp">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="926" y="427" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge8" value="I/Q48 / addr" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#ac731e;strokeWidth=2;endArrow=block;endFill=1;startArrow=block;startFill=1;labelBackgroundColor=#ffffff;fontColor=#714507;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="grid" target="cg">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="grid_fft" value="Sau CP (R0) hoặc sau CG (R1/R2)" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2868b9;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#16477e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.84;entryX=0.5;entryY=0;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="grid" target="rfft">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1368" y="348.4" />
+              <mxPoint x="1368" y="525" />
+              <mxPoint x="196" y="525" />
+            </Array>
+            <mxPoint x="-35" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge10" value="I/Q48" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2868b9;strokeWidth=2;endArrow=block;endFill=1;startArrow=block;startFill=1;labelBackgroundColor=#ffffff;fontColor=#16477e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="rfft" target="gdd">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge11" value="I/Q48" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2868b9;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#16477e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="gdd" target="dm">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge12" value="2b + idx" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#208476;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#11594e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="dm" target="ber">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge13" value="Số đếm 32b" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#208476;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#11594e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="ber" target="result">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="otfs-05" name="05 · Đo và bù kênh">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1760" pageHeight="1110" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="banner" value="" style="rounded=1;arcSize=16;fillColor=#142b48;strokeColor=none;locked=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="30" width="1680" height="116" as="geometry" />
+        </mxCell>
+        <mxCell id="title" value="CSI và bộ bù kênh · R1 / R2" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Segoe UI;fontColor=#ffffff;fontSize=34;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="66" y="49" width="1530" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="deck" value="Tap 80 bit = {Q16, I16, phase_inc32, delay16}  ·  Tối đa 4 tap" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Segoe UI;fontColor=#c8d8e9;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry x="68" y="100" width="1540" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="page" value="05 / 05" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Segoe UI;fontColor=#91aac5;fontSize=16;align=right;" vertex="1" parent="1">
+          <mxGeometry x="1600" y="65" width="88" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="band1" value="NGUỒN CSI VÀ ĐỒNG BỘ" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#fff3df;fillOpacity=46;strokeColor=#e3bc72;strokeWidth=1;align=left;verticalAlign=top;spacingLeft=19;spacingTop=13;fontColor=#714507;fontSize=15;fontStyle=1;fontFamily=Segoe UI;locked=1;" vertex="1" parent="1">
+          <mxGeometry x="42" y="170" width="1676" height="354" as="geometry" />
+        </mxCell>
+        <mxCell id="band7" value="BÙ KÊNH TRÊN LƯỚI MẪU TRƯỚC FFT" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#eaf3ff;fillOpacity=46;strokeColor=#90b8ea;strokeWidth=1;align=left;verticalAlign=top;spacingLeft=19;spacingTop=13;fontColor=#16477e;fontSize=15;fontStyle=1;fontFamily=Segoe UI;locked=1;" vertex="1" parent="1">
+          <mxGeometry x="42" y="551" width="1676" height="343" as="geometry" />
+        </mxCell>
+        <mxCell id="pc" value="&lt;div style=&quot;font-family:Segoe UI;color:#55368a;font-size:20px&quot;&gt;&lt;b&gt;R1 · host / frame_ctrl&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;SET_CSI: csi_idx, csi_we&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;csi_wdata[79:0], csi_count&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#f3edff;strokeColor=#c2aff1;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="72" y="232" width="280" height="98" as="geometry" />
+        </mxCell>
+        <mxCell id="r" value="&lt;div style=&quot;font-family:Segoe UI;color:#11594e;font-size:17px&quot;&gt;&lt;b&gt;R2 · rx_ram&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:14px;line-height:1.35;margin-top:3px&quot;&gt;Training I/Q32&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:14px;line-height:1.35;margin-top:3px&quot;&gt;16 xung, cách 256 mẫu&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#e7f7f4;strokeColor=#83c8bb;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="72" y="394" width="280" height="94" as="geometry" />
+        </mxCell>
+        <mxCell id="sync" value="&lt;div style=&quot;font-family:Segoe UI;color:#714507;font-size:17px&quot;&gt;&lt;b&gt;frame_sync&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:14px;line-height:1.35;margin-top:3px&quot;&gt;r_raddr[11:0] → RAM&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:14px;line-height:1.35;margin-top:3px&quot;&gt;offset[4:0], done, fail&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#fff3df;strokeColor=#e3bc72;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="446" y="394" width="255" height="94" as="geometry" />
+        </mxCell>
+        <mxCell id="est" value="&lt;div style=&quot;font-family:Segoe UI;color:#714507;font-size:17px&quot;&gt;&lt;b&gt;channel_estimator&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:14px;line-height:1.35;margin-top:3px&quot;&gt;Năng lượng → delay · góc → Doppler&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:14px;line-height:1.35;margin-top:3px&quot;&gt;Xoay lại pha → gain I/Q&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#fff3df;strokeColor=#e3bc72;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="820" y="394" width="326" height="94" as="geometry" />
+        </mxCell>
+        <mxCell id="tap" value="&lt;div style=&quot;font-family:Segoe UI;color:#714507;font-size:20px&quot;&gt;&lt;b&gt;tap_ram&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;4 × 80 bit · csi_idx / est_waddr (2 bit)&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;CSI từ host hoặc estimator&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Đọc cho CG, hoặc trả READ_TAPS&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#fff3df;strokeColor=#e3bc72;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="1290" y="266" width="390" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="grid" value="&lt;div style=&quot;font-family:Segoe UI;color:#16477e;font-size:20px&quot;&gt;&lt;b&gt;grid_ram&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;y: lưới sau bỏ CP&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;u: lưới đã bù ghi đè&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;data48 + addrGW + we&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#eaf3ff;strokeColor=#90b8ea;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="72" y="635" width="276" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="cg" value="&lt;div style=&quot;font-family:Segoe UI;color:#16477e;font-size:20px&quot;&gt;&lt;b&gt;cg_solver&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;FSM: B, INIT, FWD, ADJ, LAM…&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;r/p/q/t RAM · vector trung gian&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;iters[7:0], done, fail&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#eaf3ff;strokeColor=#90b8ea;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="466" y="625" width="278" height="149" as="geometry" />
+        </mxCell>
+        <mxCell id="apply" value="&lt;div style=&quot;font-family:Segoe UI;color:#714507;font-size:20px&quot;&gt;&lt;b&gt;chan_apply&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;y = Cx hoặc áp Cᴴ&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;phase_nco → quay pha&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;complex_mac → cộng các tap&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#fff3df;strokeColor=#e3bc72;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="903" y="625" width="326" height="149" as="geometry" />
+        </mxCell>
+        <mxCell id="alu" value="&lt;div style=&quot;font-family:Segoe UI;color:#16477e;font-size:20px&quot;&gt;&lt;b&gt;vec_alu + fixed_div&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Tính α, β và cập nhật r, p, u&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Lặp tối đa rx_max_iters&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Báo CG_FAIL nếu tính toán lỗi&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#eaf3ff;strokeColor=#90b8ea;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="1371" y="625" width="309" height="149" as="geometry" />
+        </mxCell>
+        <mxCell id="txt12" value="Đầu vào điều khiển CG: data_start[15:0] = 0/4096 · lambda[31:0] Q16.16 · max_iters[7:0] · tap_count[2:0]" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;fontFamily=Segoe UI;fontColor=#3d516c;fontSize=15;align=center;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="78" y="840" width="1590" height="29" as="geometry" />
+        </mxCell>
+        <mxCell id="note13" value="&lt;div style=&quot;font-family:Segoe UI;color:#11594e;font-size:20px&quot;&gt;&lt;b&gt;Ví dụ P0 R2 · đầu frame ở mẫu 8&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;TX 4.240 mẫu → RX 4.272 mẫu. Xung đầu cùng tiếng vọng xuất hiện ở RX[8], RX[9], RX[10].&lt;/div&gt;&lt;div style=&quot;font-family:Segoe UI;color:#263e59;font-size:15px;line-height:1.35;margin-top:3px&quot;&gt;Đo delay 0/1/2, Doppler ≈ 0/+500/−1.000 Hz. Mẫu dữ liệu hữu ích đầu ở 8 + 4096 + 2 = 4106. Sau bù và FFT: 0/256 bit sai.&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#e7f7f4;strokeColor=#83c8bb;strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=9;spacingTop=2;spacingBottom=2;overflow=hidden;" vertex="1" parent="1">
+          <mxGeometry x="42" y="925" width="1676" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="edge2" value="R1 · tap80 + we + index" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7656aa;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#55368a;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.52;entryX=0;entryY=0.1;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="pc" target="tap">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge3" value="I/Q32" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#208476;strokeWidth=2;endArrow=block;endFill=1;startArrow=block;startFill=1;labelBackgroundColor=#ffffff;fontColor=#11594e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="r" target="sync">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge4" value="offset5" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#ac731e;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#714507;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="sync" target="est">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge5" value="R2 · mẫu training I/Q32" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#208476;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#11594e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=0.6;exitY=0;entryX=0.5;entryY=0;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="r" target="est">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="240" y="361" />
+              <mxPoint x="983" y="361" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge6" value="tap80 + we" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#ac731e;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=1;labelBackgroundColor=#ffffff;fontColor=#714507;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.55;entryX=0;entryY=0.88;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="est" target="tap">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1218" y="446" />
+              <mxPoint x="1218" y="416" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge8" value="I/Q48" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2868b9;strokeWidth=2;endArrow=block;endFill=1;startArrow=block;startFill=1;labelBackgroundColor=#ffffff;fontColor=#16477e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="grid" target="cg">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge9" value="vector + adj" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2868b9;strokeWidth=2;endArrow=block;endFill=1;startArrow=block;startFill=1;labelBackgroundColor=#ffffff;fontColor=#16477e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="cg" target="apply">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge10" value="Hệ số / vector" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2868b9;strokeWidth=2;endArrow=block;endFill=1;startArrow=block;startFill=1;labelBackgroundColor=#ffffff;fontColor=#16477e;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=0.5;exitY=1;entryX=0.5;entryY=1;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="cg" target="alu">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="605" y="817" />
+              <mxPoint x="1525" y="817" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge11" value="tap_raddr[1:0] ↔ tap_rdata[79:0]" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#ac731e;strokeWidth=2;endArrow=block;endFill=1;startArrow=block;startFill=1;labelBackgroundColor=#ffffff;fontColor=#714507;fontSize=13;fontStyle=1;fontFamily=Segoe UI;exitX=0.56;exitY=1;entryX=0.5;entryY=0;exitPerimeter=1;entryPerimeter=1;" edge="1" parent="1" source="tap" target="apply">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1508" y="590" />
+              <mxPoint x="1066" y="590" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

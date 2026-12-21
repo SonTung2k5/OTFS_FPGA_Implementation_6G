@@ -16,6 +16,8 @@
 | 9 | [Phân chia dự án](09_phan_chia_du_an.md) | Module, người phụ trách và mốc triển khai | — |
 | 10 | [Phân chia công việc](10_phan_chia_cong_viec.md) | Nhiệm vụ, checkpoint và lịch trình | — |
 | 11 | [Host PC, Questa và Quartus](11_host_pc_quartus.md) | Lệnh mô phỏng Python ↔ RTL, build P0/P2, chạy demo tại lab và đọc log | — |
+| 12 | [Demo DE2-115 và đo oscilloscope](12_demo_de2_115.md) | Chuẩn bị bàn lab, nạp từng bản, đọc LED, chạy G4, đo DB9 và lưu bằng chứng | — |
+| 13 | [Kế hoạch đo bằng Keysight EDUX1002G](13_do_oscilloscope_edux1002g.md) | Nối probe tại DB9 và GPIO, cài scope, sáu thí nghiệm và giá trị phải thấy | — |
 
 ---
 **Tiếp theo:** [1. Tổng quan dự án →](01_tong_quan_du_an.md)

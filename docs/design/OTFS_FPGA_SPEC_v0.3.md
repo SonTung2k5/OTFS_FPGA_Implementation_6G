@@ -220,6 +220,7 @@ Vì chỉ một frame chạy tại một thời điểm và TX xong trước khi
 | `UART_RXD` | in | 1 | `PIN_G12` |
 | `UART_TXD` | out | 1 | `PIN_G9` |
 | `LEDG[8:0]`, `LEDR[17:0]` | out | 27 | trạng thái, bảng dưới |
+| `GPIO[3:0]` | out | 4 | điểm đo scope trên JP5, 3,3 V: `[0]` `core_tx_busy` (`PIN_AB22`), `[1]` `core_rx_busy` (`PIN_AC15`), `[2]` bản sao `UART_TXD` (`PIN_AB21`), `[3]` bản sao `UART_RXD` (`PIN_Y17`) |
 
 Tham số: `PROFILE_ID` (0 hoặc 2), `SELFTEST` (1 = build G3 dùng `loopback_selftest` thay `frame_ctrl` và UART). Không dùng RTS/CTS.
 
