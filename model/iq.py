@@ -4,6 +4,10 @@ import numpy as np
 IQ16_SCALE = 1 << 14
 
 
+# Allowed floating-vs-fixed difference: 0.5% of the QPSK symbol level 0.5 (41 steps of 1/16384).
+ROUNDING_LIMIT = 0.005 * 0.5
+
+
 def qpsk_map(bits):
     bits = np.asarray(bits)
     if bits.ndim != 1 or bits.size % 2 or np.any((bits != 0) & (bits != 1)):

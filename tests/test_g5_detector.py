@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+from model.iq import ROUNDING_LIMIT
 from model.channel import apply_channel
 from model.config import case_taps, load_channel_cases, load_profile
 from model.detector import CG_FAIL, channel_adj, channel_op, detect_cg, detect_dense
@@ -84,7 +85,7 @@ def test_fixed_detector(name, case):
     reference, _, flags = detect_cg(np.fft.fft(y, axis=1, norm="ortho"), taps, 2**-16, 4, prof, train * 4096)
     assert flags == 0
     x = result["x_hat"]
-    np.testing.assert_allclose((x[..., 0] + 1j*x[..., 1]) / 2**18, reference, atol=.004, rtol=0)
+    np.testing.assert_allclose((x[..., 0] + 1j*x[..., 1]) / 2**18, reference, atol=ROUNDING_LIMIT, rtol=0)
     np.testing.assert_array_equal((x < 0).ravel(), tx["bits"])
 
 

@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+from model.iq import ROUNDING_LIMIT
 from model.channel import apply_channel
 from model.config import load_profile
 from model.fixed import fft_row_fixed, fixed_rx, fixed_tx, rs
@@ -48,7 +49,7 @@ def test_fixed_tx(name):
     tx = fixed_tx(SEED, p)
     np.testing.assert_array_equal(tx["bits"], prbs_bits(SEED, 2 * p.MN))
     x = tx_reduced(grid_from_symbols(qpsk_map(tx["bits"]), p), p)
-    assert np.max(abs(iq_to_complex(tx["tx_iq16"]) - x)) <= 4 * 2**-14
+    assert np.max(abs(iq_to_complex(tx["tx_iq16"]) - x)) <= ROUNDING_LIMIT
     assert tx["clip_tx"] == 0
     with pytest.raises(ValueError):
         fixed_tx(0, p)
