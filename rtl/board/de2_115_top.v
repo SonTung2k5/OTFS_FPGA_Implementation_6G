@@ -7,7 +7,8 @@ module de2_115_top #(parameter PROFILE_ID = 0, parameter CAPS = 8'h07, parameter
                      parameter TIMEOUT_CYC = 500_000, parameter SELFTEST = 0, parameter SELFTEST_FRAMES = 4000, parameter HEARTBEAT_HALF = 25_000_000) (
     input CLOCK_50, input [3:0] KEY, input UART_RXD, output UART_TXD,
     output [8:0] LEDG, output [17:0] LEDR,
-    output [3:0] GPIO
+    output [3:0] GPIO,
+    input  [0:0] SW, output [7:0] DAC, output DAC_SYNC
 );
     localparam M   = (PROFILE_ID == 2) ? 128 : 16;
     localparam N   = (PROFILE_ID == 2) ? 32 : 8;
@@ -142,6 +143,12 @@ module de2_115_top #(parameter PROFILE_ID = 0, parameter CAPS = 8'h07, parameter
     end
     assign LEDG = {3'd0, st_pass, core_tx_busy | core_rx_busy, state, hb};
     assign LEDR = {15'd0, clip_led, ber_led, link_led};
+    // SW[0] selects the waveform on the R2R DAC: 0 = before the channel, 1 = after
+    dac_playback #(.LDATA(N * (M + LCP)), .TXAW(TXAW), .RXAW(RXAW)) u_dac (
+        .clk(clk), .rst(rst), .sel_async(SW[0]), .state(state), .tx_len(core_tx_len),
+        .txr_addr(c_txr_addr), .txr_rdata(txr_rdata),
+        .rxw_we(c_rxw_we), .rxw_addr(c_rxw_addr), .rxw_wdata(c_rxw_wdata), .dac(DAC), .sync(DAC_SYNC));
+
     // Scope test points on JP5
     assign GPIO = {UART_RXD, UART_TXD, core_rx_busy, core_tx_busy};
 endmodule

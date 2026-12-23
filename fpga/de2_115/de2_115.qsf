@@ -12,6 +12,7 @@ set_parameter -name CAPS 7
 
 set_global_assignment -name VERILOG_FILE ../../rtl/board/de2_115_top.v
 set_global_assignment -name VERILOG_FILE ../../rtl/board/reset_sync.v
+set_global_assignment -name VERILOG_FILE ../../rtl/board/dac_playback.v
 set_global_assignment -name VERILOG_FILE ../../rtl/board/frame_ctrl.v
 set_global_assignment -name VERILOG_FILE ../../rtl/board/loopback_selftest.v
 set_global_assignment -name VERILOG_FILE ../../rtl/transport/uart_tx.v
@@ -85,6 +86,21 @@ set_location_assignment PIN_AC15 -to GPIO[1]
 set_location_assignment PIN_AB21 -to GPIO[2]
 set_location_assignment PIN_Y17 -to GPIO[3]
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to GPIO[*]
+
+# SW0 and the R2R DAC on JP5: DAC[7:0] = GPIO[17:10], DAC_SYNC = GPIO[4]
+set_location_assignment PIN_AB28 -to SW[0]
+set_location_assignment PIN_AC19 -to DAC[0]
+set_location_assignment PIN_AF16 -to DAC[1]
+set_location_assignment PIN_AD19 -to DAC[2]
+set_location_assignment PIN_AF15 -to DAC[3]
+set_location_assignment PIN_AF24 -to DAC[4]
+set_location_assignment PIN_AE21 -to DAC[5]
+set_location_assignment PIN_AF25 -to DAC[6]
+set_location_assignment PIN_AC22 -to DAC[7]
+set_location_assignment PIN_AC21 -to DAC_SYNC
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to SW[*]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to DAC[*]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to DAC_SYNC
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to CLOCK_50
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to UART_RXD
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to UART_TXD
