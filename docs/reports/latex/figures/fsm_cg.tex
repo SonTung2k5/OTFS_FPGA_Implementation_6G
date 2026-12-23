@@ -1,0 +1,17 @@
+\begin{tikzpicture}[rtl,every node/.style={inner sep=2pt,font=\footnotesize},st/.style={khoi,fill=fsub,draw=lsub,minimum width=2.1cm,minimum height=.8cm},l/.style={font=\scriptsize}]
+\foreach \n/\x/\y/\a in {id/0/0/IDLE, b/3/0/B, in/6/0/INIT, r0/9/0/RHO0, dn/12/0/DONE,
+  fw/0/2.4/FWD, ad/3/2.4/ADJ, la/6/2.4/LAM, da/9/2.4/DIVA, uu/12/2.4/UPU,
+  up/0/4.6/UPP, db/3/4.6/DIVB, te/9/4.6/TEST, ur/12/4.6/UPR}
+  \node[st](\n) at (\x,-\y){\texttt{\a}};
+\fill (-1.6,0) circle (3pt); \draw[day](-1.6,0)--(id.west);
+\draw[day](id)--node[above,l]{start}(b); \draw[day](b)--(in); \draw[day](in)--(r0);
+\draw[day]([xshift=-5mm]r0.south) -- (8.5,-1) -| (fw.north);
+\draw[day](fw)--(ad); \draw[day](ad)--(la); \draw[day](la)--(da); \draw[day](da)--(uu); \draw[day](uu)--(ur); \draw[day](ur)--(te);
+\draw[day](te)--node[above,l]{continue}(db); \draw[day](db)--(up); \draw[day](up)--node[right,l]{next iteration}(fw);
+% exits to DONE
+\draw[day](r0)--node[above,l]{zero}(dn);
+\draw[day]([xshift=4mm]da.north) |- (10.6,-1.45) -| node[l,pos=.25,above]{error} ([xshift=-3mm]dn.south);
+\draw[day](te.south) -- (9,-5.5) -| (13.6,-.15) node[l,pos=.25,above]{stop} -- ([yshift=-1.5mm]dn.east);
+\draw[day](db.south) -- (3,-6.3) -| (14.1,.15) node[l,pos=.25,above]{division error} -- ([yshift=1.5mm]dn.east);
+\draw[day](dn.north) -- (12,.9) -| (id.north);
+\end{tikzpicture}

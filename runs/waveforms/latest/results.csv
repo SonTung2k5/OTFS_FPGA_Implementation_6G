@@ -1,0 +1,104 @@
+test,label,err,ber,fst_file
+Test A,Test A | OTFS R0 | Car 400Hz (3-tap) | 0 dB,40938,19.9893%,testA_3tap_400Hz_r0_0dB.fst
+Test A,Test A | OTFS R0 | Car 400Hz (3-tap) | 4 dB,23135,11.2964%,testA_3tap_400Hz_r0_4dB.fst
+Test A,Test A | OTFS R0 | Car 400Hz (3-tap) | 8 dB,11335,5.5347%,testA_3tap_400Hz_r0_8dB.fst
+Test A,Test A | OTFS R0 | Car 400Hz (3-tap) | 10 dB,8019,3.9155%,testA_3tap_400Hz_r0_10dB.fst
+Test A,Test A | OTFS R0 | Car 400Hz (3-tap) | 12 dB,5846,2.8545%,testA_3tap_400Hz_r0_12dB.fst
+Test A,Test A | OTFS R0 | Car 400Hz (3-tap) | 14 dB,4383,2.1401%,testA_3tap_400Hz_r0_14dB.fst
+Test A,Test A | OTFS R0 | Car 400Hz (3-tap) | 18 dB,3067,1.4976%,testA_3tap_400Hz_r0_18dB.fst
+Test A,Test A | OTFS R0 | Car 400Hz (3-tap) | 22 dB,2516,1.2285%,testA_3tap_400Hz_r0_22dB.fst
+Test A,Test A | OTFS R0 | Car 400Hz (3-tap) | 26 dB,2323,1.1343%,testA_3tap_400Hz_r0_26dB.fst
+Test A,Test A | OTFS R1 | Car 400Hz (3-tap) | 0 dB,43109,21.0493%,testA_3tap_400Hz_r1_0dB.fst
+Test A,Test A | OTFS R1 | Car 400Hz (3-tap) | 4 dB,20567,10.0425%,testA_3tap_400Hz_r1_4dB.fst
+Test A,Test A | OTFS R1 | Car 400Hz (3-tap) | 8 dB,4307,2.1030%,testA_3tap_400Hz_r1_8dB.fst
+Test A,Test A | OTFS R1 | Car 400Hz (3-tap) | 10 dB,1136,0.5547%,testA_3tap_400Hz_r1_10dB.fst
+Test A,Test A | OTFS R1 | Car 400Hz (3-tap) | 12 dB,135,0.0659%,testA_3tap_400Hz_r1_12dB.fst
+Test A,Test A | OTFS R1 | Car 400Hz (3-tap) | 14 dB,5,0.0024%,testA_3tap_400Hz_r1_14dB.fst
+Test A,Test A | OTFS R1 | Car 400Hz (3-tap) | 18 dB,0,0.0000%,testA_3tap_400Hz_r1_18dB.fst
+Test A,Test A | OTFS R1 | Car 400Hz (3-tap) | 22 dB,0,0.0000%,testA_3tap_400Hz_r1_22dB.fst
+Test A,Test A | OTFS R1 | Car 400Hz (3-tap) | 26 dB,0,0.0000%,testA_3tap_400Hz_r1_26dB.fst
+Test A,Test A | OTFS R2 | Car 400Hz (3-tap) | 0 dB,0 (25/25 rej),REJECTED,testA_3tap_400Hz_r2_0dB.fst
+Test A,Test A | OTFS R2 | Car 400Hz (3-tap) | 4 dB,0 (25/25 rej),REJECTED,testA_3tap_400Hz_r2_4dB.fst
+Test A,Test A | OTFS R2 | Car 400Hz (3-tap) | 8 dB,0 (25/25 rej),REJECTED,testA_3tap_400Hz_r2_8dB.fst
+Test A,Test A | OTFS R2 | Car 400Hz (3-tap) | 10 dB,0 (25/25 rej),REJECTED,testA_3tap_400Hz_r2_10dB.fst
+Test A,Test A | OTFS R2 | Car 400Hz (3-tap) | 12 dB,17687 (6/25 rej),11.3635%,testA_3tap_400Hz_r2_12dB.fst
+Test A,Test A | OTFS R2 | Car 400Hz (3-tap) | 14 dB,18288,8.9297%,testA_3tap_400Hz_r2_14dB.fst
+Test A,Test A | OTFS R2 | Car 400Hz (3-tap) | 18 dB,9663 (1/25 rej),4.9149%,testA_3tap_400Hz_r2_18dB.fst
+Test A,Test A | OTFS R2 | Car 400Hz (3-tap) | 22 dB,1052 (6/25 rej),0.6759%,testA_3tap_400Hz_r2_22dB.fst
+Test A,Test A | OTFS R2 | Car 400Hz (3-tap) | 26 dB,13,0.0063%,testA_3tap_400Hz_r2_26dB.fst
+Test A,Test A | OTFS R0 | HSR 1kHz (3-tap) | 0 dB,40846,19.9443%,testA_3tap_1000Hz_r0_0dB.fst
+Test A,Test A | OTFS R0 | HSR 1kHz (3-tap) | 4 dB,23260,11.3574%,testA_3tap_1000Hz_r0_4dB.fst
+Test A,Test A | OTFS R0 | HSR 1kHz (3-tap) | 8 dB,11117,5.4282%,testA_3tap_1000Hz_r0_8dB.fst
+Test A,Test A | OTFS R0 | HSR 1kHz (3-tap) | 10 dB,7730,3.7744%,testA_3tap_1000Hz_r0_10dB.fst
+Test A,Test A | OTFS R0 | HSR 1kHz (3-tap) | 12 dB,5154,2.5166%,testA_3tap_1000Hz_r0_12dB.fst
+Test A,Test A | OTFS R0 | HSR 1kHz (3-tap) | 14 dB,3614,1.7646%,testA_3tap_1000Hz_r0_14dB.fst
+Test A,Test A | OTFS R0 | HSR 1kHz (3-tap) | 18 dB,1861,0.9087%,testA_3tap_1000Hz_r0_18dB.fst
+Test A,Test A | OTFS R0 | HSR 1kHz (3-tap) | 22 dB,1176,0.5742%,testA_3tap_1000Hz_r0_22dB.fst
+Test A,Test A | OTFS R0 | HSR 1kHz (3-tap) | 26 dB,975,0.4761%,testA_3tap_1000Hz_r0_26dB.fst
+Test A,Test A | OTFS R1 | HSR 1kHz (3-tap) | 0 dB,42836,20.9160%,testA_3tap_1000Hz_r1_0dB.fst
+Test A,Test A | OTFS R1 | HSR 1kHz (3-tap) | 4 dB,20346,9.9346%,testA_3tap_1000Hz_r1_4dB.fst
+Test A,Test A | OTFS R1 | HSR 1kHz (3-tap) | 8 dB,4315,2.1069%,testA_3tap_1000Hz_r1_8dB.fst
+Test A,Test A | OTFS R1 | HSR 1kHz (3-tap) | 10 dB,1086,0.5303%,testA_3tap_1000Hz_r1_10dB.fst
+Test A,Test A | OTFS R1 | HSR 1kHz (3-tap) | 12 dB,149,0.0728%,testA_3tap_1000Hz_r1_12dB.fst
+Test A,Test A | OTFS R1 | HSR 1kHz (3-tap) | 14 dB,4,0.0020%,testA_3tap_1000Hz_r1_14dB.fst
+Test A,Test A | OTFS R1 | HSR 1kHz (3-tap) | 18 dB,0,0.0000%,testA_3tap_1000Hz_r1_18dB.fst
+Test A,Test A | OTFS R1 | HSR 1kHz (3-tap) | 22 dB,0,0.0000%,testA_3tap_1000Hz_r1_22dB.fst
+Test A,Test A | OTFS R1 | HSR 1kHz (3-tap) | 26 dB,0,0.0000%,testA_3tap_1000Hz_r1_26dB.fst
+Test A,Test A | OTFS R2 | HSR 1kHz (3-tap) | 0 dB,0 (25/25 rej),REJECTED,testA_3tap_1000Hz_r2_0dB.fst
+Test A,Test A | OTFS R2 | HSR 1kHz (3-tap) | 4 dB,0 (25/25 rej),REJECTED,testA_3tap_1000Hz_r2_4dB.fst
+Test A,Test A | OTFS R2 | HSR 1kHz (3-tap) | 8 dB,0 (25/25 rej),REJECTED,testA_3tap_1000Hz_r2_8dB.fst
+Test A,Test A | OTFS R2 | HSR 1kHz (3-tap) | 10 dB,0 (25/25 rej),REJECTED,testA_3tap_1000Hz_r2_10dB.fst
+Test A,Test A | OTFS R2 | HSR 1kHz (3-tap) | 12 dB,15057 (7/25 rej),10.2112%,testA_3tap_1000Hz_r2_12dB.fst
+Test A,Test A | OTFS R2 | HSR 1kHz (3-tap) | 14 dB,18452,9.0098%,testA_3tap_1000Hz_r2_14dB.fst
+Test A,Test A | OTFS R2 | HSR 1kHz (3-tap) | 18 dB,9451 (1/25 rej),4.8070%,testA_3tap_1000Hz_r2_18dB.fst
+Test A,Test A | OTFS R2 | HSR 1kHz (3-tap) | 22 dB,1201 (4/25 rej),0.6981%,testA_3tap_1000Hz_r2_22dB.fst
+Test A,Test A | OTFS R2 | HSR 1kHz (3-tap) | 26 dB,4,0.0020%,testA_3tap_1000Hz_r2_26dB.fst
+Test A,Test A | OTFS R0 | mmWave HSR 8kHz (3-tap) | 0 dB,40772,19.9082%,testA_3tap_8000Hz_r0_0dB.fst
+Test A,Test A | OTFS R0 | mmWave HSR 8kHz (3-tap) | 4 dB,23164,11.3105%,testA_3tap_8000Hz_r0_4dB.fst
+Test A,Test A | OTFS R0 | mmWave HSR 8kHz (3-tap) | 8 dB,11383,5.5581%,testA_3tap_8000Hz_r0_8dB.fst
+Test A,Test A | OTFS R0 | mmWave HSR 8kHz (3-tap) | 10 dB,7860,3.8379%,testA_3tap_8000Hz_r0_10dB.fst
+Test A,Test A | OTFS R0 | mmWave HSR 8kHz (3-tap) | 12 dB,5548,2.7090%,testA_3tap_8000Hz_r0_12dB.fst
+Test A,Test A | OTFS R0 | mmWave HSR 8kHz (3-tap) | 14 dB,4022,1.9639%,testA_3tap_8000Hz_r0_14dB.fst
+Test A,Test A | OTFS R0 | mmWave HSR 8kHz (3-tap) | 18 dB,2511,1.2261%,testA_3tap_8000Hz_r0_18dB.fst
+Test A,Test A | OTFS R0 | mmWave HSR 8kHz (3-tap) | 22 dB,1847,0.9019%,testA_3tap_8000Hz_r0_22dB.fst
+Test A,Test A | OTFS R0 | mmWave HSR 8kHz (3-tap) | 26 dB,1615,0.7886%,testA_3tap_8000Hz_r0_26dB.fst
+Test A,Test A | OTFS R1 | mmWave HSR 8kHz (3-tap) | 0 dB,42855,20.9253%,testA_3tap_8000Hz_r1_0dB.fst
+Test A,Test A | OTFS R1 | mmWave HSR 8kHz (3-tap) | 4 dB,20660,10.0879%,testA_3tap_8000Hz_r1_4dB.fst
+Test A,Test A | OTFS R1 | mmWave HSR 8kHz (3-tap) | 8 dB,4369,2.1333%,testA_3tap_8000Hz_r1_8dB.fst
+Test A,Test A | OTFS R1 | mmWave HSR 8kHz (3-tap) | 10 dB,1107,0.5405%,testA_3tap_8000Hz_r1_10dB.fst
+Test A,Test A | OTFS R1 | mmWave HSR 8kHz (3-tap) | 12 dB,139,0.0679%,testA_3tap_8000Hz_r1_12dB.fst
+Test A,Test A | OTFS R1 | mmWave HSR 8kHz (3-tap) | 14 dB,4,0.0020%,testA_3tap_8000Hz_r1_14dB.fst
+Test A,Test A | OTFS R1 | mmWave HSR 8kHz (3-tap) | 18 dB,0,0.0000%,testA_3tap_8000Hz_r1_18dB.fst
+Test A,Test A | OTFS R1 | mmWave HSR 8kHz (3-tap) | 22 dB,0,0.0000%,testA_3tap_8000Hz_r1_22dB.fst
+Test A,Test A | OTFS R1 | mmWave HSR 8kHz (3-tap) | 26 dB,0,0.0000%,testA_3tap_8000Hz_r1_26dB.fst
+Test A,Test A | OTFS R2 | mmWave HSR 8kHz (3-tap) | 0 dB,0 (25/25 rej),REJECTED,testA_3tap_8000Hz_r2_0dB.fst
+Test A,Test A | OTFS R2 | mmWave HSR 8kHz (3-tap) | 4 dB,0 (25/25 rej),REJECTED,testA_3tap_8000Hz_r2_4dB.fst
+Test A,Test A | OTFS R2 | mmWave HSR 8kHz (3-tap) | 8 dB,0 (25/25 rej),REJECTED,testA_3tap_8000Hz_r2_8dB.fst
+Test A,Test A | OTFS R2 | mmWave HSR 8kHz (3-tap) | 10 dB,0 (25/25 rej),REJECTED,testA_3tap_8000Hz_r2_10dB.fst
+Test A,Test A | OTFS R2 | mmWave HSR 8kHz (3-tap) | 12 dB,17256 (7/25 rej),11.7025%,testA_3tap_8000Hz_r2_12dB.fst
+Test A,Test A | OTFS R2 | mmWave HSR 8kHz (3-tap) | 14 dB,18564,9.0645%,testA_3tap_8000Hz_r2_14dB.fst
+Test A,Test A | OTFS R2 | mmWave HSR 8kHz (3-tap) | 18 dB,9740,4.7559%,testA_3tap_8000Hz_r2_18dB.fst
+Test A,Test A | OTFS R2 | mmWave HSR 8kHz (3-tap) | 22 dB,12049 (3/25 rej),6.6856%,testA_3tap_8000Hz_r2_22dB.fst
+Test A,Test A | OTFS R2 | mmWave HSR 8kHz (3-tap) | 26 dB,20802,10.1572%,testA_3tap_8000Hz_r2_26dB.fst
+Test B,Test B | OFDM R1 | 1-tap 0 Hz | 10 dB,153,0.0747%,testB_ofdm_1tap_0Hz_10dB.fst
+Test B,Test B | OTFS R1 | 1-tap 0 Hz | 10 dB,138,0.0674%,testB_otfs_1tap_0Hz_10dB.fst
+Test B,Test B | OFDM R1 | 1-tap 200 Hz | 10 dB,156,0.0762%,testB_ofdm_1tap_200Hz_10dB.fst
+Test B,Test B | OTFS R1 | 1-tap 200 Hz | 10 dB,183,0.0894%,testB_otfs_1tap_200Hz_10dB.fst
+Test B,Test B | OFDM R1 | 1-tap 400 Hz (Car) | 10 dB,184,0.0898%,testB_ofdm_1tap_400Hz_10dB.fst
+Test B,Test B | OTFS R1 | 1-tap 400 Hz (Car) | 10 dB,144,0.0703%,testB_otfs_1tap_400Hz_10dB.fst
+Test B,Test B | OFDM R1 | 1-tap 700 Hz | 10 dB,237,0.1157%,testB_ofdm_1tap_700Hz_10dB.fst
+Test B,Test B | OTFS R1 | 1-tap 700 Hz | 10 dB,147,0.0718%,testB_otfs_1tap_700Hz_10dB.fst
+Test B,Test B | OFDM R1 | 1-tap 1000 Hz (HSR) | 10 dB,330,0.1611%,testB_ofdm_1tap_1000Hz_10dB.fst
+Test B,Test B | OTFS R1 | 1-tap 1000 Hz (HSR) | 10 dB,162,0.0791%,testB_otfs_1tap_1000Hz_10dB.fst
+Test B,Test B | OFDM R1 | 1-tap 1500 Hz | 10 dB,662,0.3232%,testB_ofdm_1tap_1500Hz_10dB.fst
+Test B,Test B | OTFS R1 | 1-tap 1500 Hz | 10 dB,142,0.0693%,testB_otfs_1tap_1500Hz_10dB.fst
+Test B,Test B | OFDM R1 | 1-tap 2000 Hz | 10 dB,1273,0.6216%,testB_ofdm_1tap_2000Hz_10dB.fst
+Test B,Test B | OTFS R1 | 1-tap 2000 Hz | 10 dB,165,0.0806%,testB_otfs_1tap_2000Hz_10dB.fst
+Test B,Test B | OFDM R1 | 1-tap 3000 Hz | 10 dB,4332,2.1152%,testB_ofdm_1tap_3000Hz_10dB.fst
+Test B,Test B | OTFS R1 | 1-tap 3000 Hz | 10 dB,166,0.0811%,testB_otfs_1tap_3000Hz_10dB.fst
+Test B,Test B | OFDM R1 | 1-tap 4000 Hz | 10 dB,10448,5.1016%,testB_ofdm_1tap_4000Hz_10dB.fst
+Test B,Test B | OTFS R1 | 1-tap 4000 Hz | 10 dB,156,0.0762%,testB_otfs_1tap_4000Hz_10dB.fst
+Test B,Test B | OFDM R1 | 1-tap 6000 Hz | 10 dB,30386,14.8369%,testB_ofdm_1tap_6000Hz_10dB.fst
+Test B,Test B | OTFS R1 | 1-tap 6000 Hz | 10 dB,155,0.0757%,testB_otfs_1tap_6000Hz_10dB.fst
+Test B,Test B | OFDM R1 | 1-tap 8000 Hz (mmWave HSR) | 10 dB,54421,26.5728%,testB_ofdm_1tap_8000Hz_10dB.fst
+Test B,Test B | OTFS R1 | 1-tap 8000 Hz (mmWave HSR) | 10 dB,151,0.0737%,testB_otfs_1tap_8000Hz_10dB.fst

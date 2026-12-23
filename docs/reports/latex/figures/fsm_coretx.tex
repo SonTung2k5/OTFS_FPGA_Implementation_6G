@@ -1,0 +1,9 @@
+\begin{tikzpicture}[rtl,every node/.style={inner sep=2pt,font=\footnotesize},st/.style={khoi,fill=fsub,draw=lsub,minimum width=1.75cm,minimum height=.8cm},l/.style={font=\scriptsize}]
+\foreach \n/\x/\a in {i/0/IDLE, f/2.6/FILL, x/5.2/XFORM, t/8.5/TRAIN, s/11.2/SEND, d/13.7/DONE}
+  \node[st](\n) at (\x,0){\texttt{T\_\a}};
+\fill (-1.6,0) circle (3pt); \draw[day](-1.6,0)--(i.west);
+\draw[day](i)--node[above,l]{start}(f); \draw[day](f)--(x);
+\draw[day](x)--node[above,l]{training}(t); \draw[day](t)--(s); \draw[day](s)--(d);
+\draw[day](x.north) -- ++(0,.6) -| node[l,pos=.25,above]{no training} (s.north);
+\draw[day](d.south) -- ++(0,-.6) -| (i.south);
+\end{tikzpicture}

@@ -1,0 +1,29 @@
+[timestart] 0
+[size] 1440 820
+[pos] -1 -1
+*-25.5 0 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[sst_width] 240
+[signals_width] 220
+@28
+tb_matrix.dut.clk
+tb_matrix.dut.tx_start
+tb_matrix.dut.tx_done
+tb_matrix.dut.rx_start
+tb_matrix.dut.rx_done
+@24
+tb_matrix.dut.tstate[2:0]
+tb_matrix.dut.rstate[2:0]
+tb_matrix.dut.tx_cycles[31:0]
+tb_matrix.dut.rx_cycles[31:0]
+tb_matrix.dut.bit_errors[31:0]
+tb_matrix.dut.bits_checked[31:0]
+tb_matrix.dut.cg_iters[7:0]
+@28
+tb_matrix.dut.u_otfs_tx.state[2:0]
+@24
+tb_matrix.dut.u_otfs_tx.row[3:0]
+tb_matrix.dut.u_otfs_tx.col[2:0]
+@28
+tb_matrix.dut.u_fft.state[2:0]
+[pattern_trace] 1
+[pattern_trace] 0

@@ -1,0 +1,25 @@
+\begin{tikzpicture}[rtl,every node/.style={inner sep=2pt,font=\footnotesize},st/.style={khoi,fill=fsub,draw=lsub,minimum width=3.6cm,minimum height=.9cm},l/.style={font=\scriptsize,fill=white,inner sep=1pt}]
+\node[font=\small\bfseries] at (0,.9){Transmit};
+\node[font=\small\bfseries] at (8,.9){Receive};
+\foreach \n/\y/\a/\b in {ti/0/IDLE/waiting, tf/1.5/FILL/fill the grid, tx/3/XFORM/inverse FFT of rows, tt/4.5/TRAIN/write training signal, ts/6/SEND/prefix and samples out, td/7.5/DONE/report finished}
+  \node[st](\n) at (0,-\y){\texttt{T\_\a}\\ \b};
+\foreach \n/\y/\a/\b in {ri/0/IDLE/waiting, rs/1.5/SYNC/find frame start, re/3/EST/estimate paths, rc/4.5/CP/remove prefix, rv/6/SOLVE/compensate, rx/7.5/XFORM/FFT of rows, rq/9/DECIDE/decide bits, rd/10.5/DONE/report finished}
+  \node[st](\n) at (8,-\y){\texttt{R\_\a}\\ \b};
+\draw[day](ti)--node[l,right]{start}(tf); \draw[day](tf)--(tx); \draw[day](tx)--node[l,right]{training on}(tt); \draw[day](tt)--(ts); \draw[day](ts)--(td);
+\draw[day](tx.west) -- ++(-.6,0) |- node[l,pos=.25]{no training} (ts.west);
+\draw[day](td.east) -- ++(.5,0) |- (ti.east);
+\draw[day](ri)--node[l,right]{search}(rs); \draw[day](rs)--node[l,right]{R2}(re); \draw[day](re)--(rc); \draw[day](rc)--node[l,right]{R1, R2}(rv); \draw[day](rv)--(rx); \draw[day](rx)--(rq); \draw[day](rq)--(rd);
+% skip arrows: one vertical track each, label written along it
+\draw[day](ri.east) -- ++(.5,0) |- (re.east);
+\draw[day](rs.east) -- ++(1.3,0) |- ([yshift=2mm]rc.east);
+\draw[day]([yshift=2mm]ri.east) -- ++(2.1,0) |- ([yshift=-2mm]rc.east);
+\draw[day]([yshift=-3.5mm]rc.east) -- ++(.5,0) |- (rx.east);
+\node[l,rotate=90] at (10.3,-.75){R2, start given};
+\node[l,rotate=90] at (11.1,-2.55){R0, R1};
+\node[l,rotate=90] at (11.9,-1.8){R0, R1, start given};
+\node[l,rotate=90] at (10.3,-6.2){R0};
+\draw[day,dashed](rs.west) -- ++(-.7,0) |- ([yshift=1mm]rd.west);
+\draw[day,dashed](re.west) -- ++(-.7,0);
+\draw[day,dashed](rv.west) -- ++(-.7,0);
+\node[l,rotate=90] at (5.2,-7.5){failure};
+\end{tikzpicture}

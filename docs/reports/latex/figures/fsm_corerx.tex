@@ -1,0 +1,22 @@
+\begin{tikzpicture}[rtl,every node/.style={inner sep=2pt,font=\footnotesize},st/.style={khoi,fill=fsub,draw=lsub,minimum width=3.2cm,minimum height=.75cm},l/.style={font=\scriptsize,anchor=west}]
+\foreach \n/\y/\a in {i/0/IDLE, s/1.5/SYNC, e/3/EST, c/4.5/CP, v/6/SOLVE, x/7.5/XFORM, q/9/DECIDE, d/10.5/DONE}
+  \node[st](\n) at (0,-\y){\texttt{R\_\a}};
+\fill (0,1.1) circle (3pt); \draw[day](0,1.1)--(i.north);
+\node[l] at (.2,1.1){reset};
+\draw[day](i)--node[l]{self-search}(s); \draw[day](s)--node[l]{R2}(e); \draw[day](e)--(c);
+\draw[day](c)--node[l]{R1, R2}(v); \draw[day](v)--(x); \draw[day](x)--(q); \draw[day](q)--(d);
+% skips on the right
+\draw[day]([yshift=-1mm]i.east) -- (2.3,-.1) |- (e.east);
+\node[l] at (2.35,-2.3){R2, start given};
+\draw[day](s.east) -- (4.9,-1.5) |- ([yshift=1.5mm]c.east);
+\node[l] at (4.95,-2.9){R0, R1};
+\draw[day]([yshift=1.5mm]i.east) -- (7.1,.15) |- ([yshift=-1.5mm]c.east);
+\node[l,align=left] at (7.15,-1){R0, R1,\\start given};
+\draw[day]([yshift=-2.8mm]c.east) -- (2.3,-4.78) |- (x.east);
+\node[l] at (2.35,-6){R0};
+% failures and return on the left
+\draw[day,dashed](i.west) -- (-2.5,0) |- ([yshift=1.5mm]d.west);
+\draw[day,dashed](s.west) -- (-2.5,-1.5); \draw[day,dashed](e.west) -- (-2.5,-3); \draw[day,dashed](v.west) -- (-2.5,-6);
+\node[l,anchor=east,align=right] at (-2.6,-4.5){failure or\\invalid request};
+\draw[day]([yshift=-1.5mm]d.west) -- (-5.3,-10.65) |- ([yshift=2.5mm]i.west);
+\end{tikzpicture}

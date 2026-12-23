@@ -1,0 +1,29 @@
+[timestart] 0
+[size] 1440 820
+[pos] -1 -1
+*-29.0 0 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[sst_width] 240
+[signals_width] 240
+@28
+TOP.tb_ofdm_compare.dut.clk
+TOP.tb_ofdm_compare.dut.tx_start
+TOP.tb_ofdm_compare.dut.tx_done
+TOP.tb_ofdm_compare.dut.rx_start
+TOP.tb_ofdm_compare.dut.rx_done
+@24
+TOP.tb_ofdm_compare.dut.tstate[2:0]
+TOP.tb_ofdm_compare.dut.rstate[2:0]
+TOP.tb_ofdm_compare.dut.tx_cycles[31:0]
+TOP.tb_ofdm_compare.dut.rx_cycles[31:0]
+TOP.tb_ofdm_compare.dut.bit_errors[31:0]
+TOP.tb_ofdm_compare.dut.bits_checked[31:0]
+@28
+TOP.tb_ofdm_compare.dut.u_ofdm_tx.state[2:0]
+TOP.tb_ofdm_compare.dut.u_ofdm_rx.state[2:0]
+TOP.tb_ofdm_compare.dut.u_eq.state[2:0]
+TOP.tb_ofdm_compare.dut.u_fft.state[2:0]
+@24
+TOP.tb_ofdm_compare.dut.u_eq.row[6:0]
+TOP.tb_ofdm_compare.dut.u_eq.col[4:0]
+[pattern_trace] 1
+[pattern_trace] 0

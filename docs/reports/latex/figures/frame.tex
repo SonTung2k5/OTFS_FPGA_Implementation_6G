@@ -18,12 +18,12 @@
 \node[num] at (11,-2.9) {2};
 % 3
 \draw[khung] (-.6,-3.95) rectangle (12.6,-6.55);
-\node[tenkhung,font=\fontsize{8.5}{9}\selectfont\bfseries] at (-.45,-3.95) {Channel on the PC};
-\node[port,minimum width=2.1cm,minimum height=1.45cm,text width=1.95cm] (c1) at (1.45,-5.60) {\phu\textbf{Convert}\\[-1pt]\phu 16-bit integers to complex values};
-\node[port,minimum width=2.1cm,minimum height=1.45cm,text width=1.95cm] (c2) at (4.0,-5.60) {\phu\textbf{Apply each path}\\[-1pt]\phu delay, Doppler rotation, gain; paths added};
-\node[port,minimum width=2.1cm,minimum height=1.45cm,text width=1.95cm] (c3) at (6.55,-5.60) {\phu\textbf{Start offset}\\[-1pt]\phu signal placed 0 to 16 samples late};
-\node[port,minimum width=2.1cm,minimum height=1.45cm,text width=1.95cm] (c4) at (9.1,-5.60) {\phu\textbf{Add noise}\\[-1pt]\phu random noise at the chosen SNR};
-\node[port,minimum width=2.1cm,minimum height=1.45cm,text width=1.95cm] (c5) at (11.65,-5.60) {\phu\textbf{Back to 16 bits}\\[-1pt]\phu rounded, clipped values counted};
+\node[tenkhung,fill=white,font=\fontsize{8.5}{9}\selectfont\bfseries] at (-.45,-3.95) {Channel on the PC};
+\node[port,minimum width=2.1cm,minimum height=1.45cm,text width=1.95cm] (c1) at (.9,-5.60) {\phu\textbf{Convert}\\[-1pt]\phu 16-bit integers to complex values};
+\node[port,minimum width=2.1cm,minimum height=1.45cm,text width=1.95cm] (c2) at (3.45,-5.60) {\phu\textbf{Apply each path}\\[-1pt]\phu delay, Doppler rotation, gain; paths added};
+\node[port,minimum width=2.1cm,minimum height=1.45cm,text width=1.95cm] (c3) at (6,-5.60) {\phu\textbf{Start offset}\\[-1pt]\phu signal placed 0 to 16 samples late};
+\node[port,minimum width=2.1cm,minimum height=1.45cm,text width=1.95cm] (c4) at (8.55,-5.60) {\phu\textbf{Add noise}\\[-1pt]\phu random noise at the chosen SNR};
+\node[port,minimum width=2.1cm,minimum height=1.45cm,text width=1.95cm] (c5) at (11.1,-5.60) {\phu\textbf{Back to 16 bits}\\[-1pt]\phu rounded, clipped values counted};
 \foreach \u/\v in {c1/c2,c2/c3,c3/c4,c4/c5}{\draw[msg] (\u.east) -- (\v.west);}
 \node[num] at (-.9,-3.95) {3};
 % 4

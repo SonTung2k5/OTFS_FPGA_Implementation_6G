@@ -105,7 +105,7 @@ for title,ids in PICK:
 out.append('\\end{longtable}\\endgroup\n')
 assert n_all==10
 txt='\n'.join(out); assert not VN.search(txt),VN.search(txt).group()
-open(L+'survey.tex','w',encoding='utf-8').write(txt)
+# survey.tex is now edited by hand (numbered citations), so it is not written here
 
 # ---- module table
 G=[('Board and serial link',[

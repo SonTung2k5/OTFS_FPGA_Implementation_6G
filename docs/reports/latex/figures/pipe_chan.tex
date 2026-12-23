@@ -1,0 +1,10 @@
+\begin{tikzpicture}[rtl,every node/.style={inner sep=2pt,font=\scriptsize},s/.style={khoi,fill=fdp,draw=ldp,minimum width=1.75cm,minimum height=1.25cm,align=center}]
+\node[s](a) at (0,0){1\\read\\the path};
+\node[s](b) at (2.15,0){2\\row and\\time};
+\node[s,minimum width=2.2cm](c) at (4.53,0){3 to 6\\cosine and sine\\(\texttt{phase\_nco})};
+\node[s](d) at (6.9,0){7\\gain times\\phase};
+\node[s](e) at (9.05,0){8\\round weight,\\sample in};
+\node[s](f) at (11.2,0){9 to 10\\add over\\the paths};
+\node[s](g) at (13.35,0){11\\round and\\write};
+\foreach \x/\y in {a/b,b/c,c/d,d/e,e/f,f/g} \draw[day](\x)--(\y);
+\end{tikzpicture}

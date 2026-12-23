@@ -1,0 +1,24 @@
+\begin{tikzpicture}[rtl,every node/.style={inner sep=2pt,font=\footnotesize},st/.style={khoi,fill=fsub,draw=lsub,minimum width=2cm,minimum height=.8cm},l/.style={font=\scriptsize}]
+\node[st](idle) at (0,0){\texttt{IDLE}};
+\node[st](mk) at (3.8,0){\texttt{MAKE\_TX}};
+\node[st](txr) at (7.6,0){\texttt{TX\_READY}};
+\node[st](load) at (11.4,0){\texttt{LOAD\_RX}};
+\node[st](rxr) at (11.4,-2.6){\texttt{RX\_READY}};
+\node[st](run) at (5.7,-2.6){\texttt{RUN\_RX}};
+\node[st](done) at (0,-2.6){\texttt{DONE}};
+\draw[khung] (-1.7,1.35) rectangle (13.3,-3.9);
+\fill (-2.4,0) circle (3pt); \draw[day](-2.4,0)--(idle.west);
+\node[l,anchor=south] at (-2.4,.15){reset};
+\draw[day]([yshift=0mm]-1.7,-1) -| node[l,pos=.25,above]{\texttt{ABORT}} ([xshift=-6mm]idle.south);
+\draw[day](idle)--node[above,l]{\texttt{START\_TX}}(mk);
+\draw[day](mk)--node[above,l]{core done}(txr);
+\draw[day](txr)--node[above,l]{\texttt{BEGIN\_RX}}(load);
+\draw[day](load)--node[right,l]{\texttt{COMMIT\_RX}}(rxr);
+\draw[day](rxr)--node[above,l]{\texttt{START\_RX}}(run);
+\draw[day](run)--node[above,l]{core done}(done);
+\draw[day]([xshift=5mm]done.north)--node[right,l]{\texttt{RELEASE}}([xshift=5mm]idle.south);
+\draw[day](load) to[loop above,looseness=5] node[above,l]{\texttt{WRITE\_RX}} (load);
+\draw[day](rxr) to[loop below,looseness=5] node[below,l]{\texttt{SET\_CSI}} (rxr);
+\draw[day](txr) to[loop above,looseness=5] node[above,l]{\texttt{READ\_TX}} (txr);
+\draw[day](done) to[loop below,looseness=5] node[below,l]{read result and paths} (done);
+\end{tikzpicture}

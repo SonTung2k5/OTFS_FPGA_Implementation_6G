@@ -68,25 +68,31 @@ def frame_time():
 
 
 def ber():
-    """Bit error rate against SNR from runs/huy_fixed_p0/ber.csv (fixed-point model, small configuration, 50 frames per point)."""
-    rows = list(csv.DictReader(open(ROOT / "runs/huy_fixed_p0/ber.csv")))
-    cases = [("awgn_20", "Noise only"), ("static_two_tap", "Two static paths"), ("doppler_three_tap", "Three paths, Doppler")]
-    fig, axes = plt.subplots(2, 3, figsize=(7.4, 4.6), sharex=True)
-    for col, (case, title) in enumerate(cases):
-        top, bot = axes[0, col], axes[1, col]
-        for mode in ("R0", "R1", "R2"):
-            pts = sorted((float(r["snr_db"]), float(r["ber"]) if r["ber"] else float("nan"), int(r["failed_frames"])) for r in rows
-                         if r["case"] == case and r["mode"] == mode)
-            xs = [p[0] for p in pts if p[1] == p[1]]; ys = [p[1] for p in pts if p[1] == p[1]]
-            top.plot(xs, ys, marker=MODE_MARK[mode], ms=3.5, lw=1.2, color=MODE_COLOR[mode], label=mode)
-            if mode == "R2":
-                bot.plot([p[0] for p in pts], [p[2] for p in pts], marker="^", ms=3.5, lw=1.2, color=RED)
-        top.set_yscale("symlog", linthresh=1e-4); top.set_ylim(0, .3); top.set_title(title, fontsize=9.5)
-        bot.set_ylim(-2, 55); bot.set_xlabel("SNR (dB)")
-        if col == 0:
-            top.set_ylabel("Bit error rate"); bot.set_ylabel("Frames rejected in R2\n(out of 50)")
-            top.legend(frameon=False, fontsize=8.5, loc="lower left")
-    fig.tight_layout(); save(fig, "ber")
+    """Bit error rate against SNR from runs/20261216_ber (fixed-point model). Hollow markers: fewer than 100 errors."""
+    cases = [("awgn_20", "Noise only"), ("static_two_tap", "Two static paths"), ("doppler_three_tap", "Three paths, Doppler"),
+             ("doppler_four_tap_p2", "Four paths, Doppler")]
+    for profile, name, n in (("p0", "ber", 3), ("p2", "ber_large", 4)):
+        rows = list(csv.DictReader(open(ROOT / f"runs/20261216_ber/ber_{profile}.csv")))
+        fig, axes = plt.subplots(2, n, figsize=(7.4, 4.8), sharex=True, sharey="row")
+        for col, (case, title) in enumerate(cases[:n]):
+            top, bot = axes[0, col], axes[1, col]
+            for mode in ("R0", "R1", "R2"):
+                pts = sorted((float(r["snr_db"]), int(r["bit_errors"]), int(r["bits_checked"]), int(r["failed_frames"]), int(r["frames"]))
+                             for r in rows if r["case"] == case and r["mode"] == mode)
+                line = [(s, e / b, e) for s, e, b, _, _ in pts if e]  # zero errors cannot be drawn on a log axis
+                top.plot([p[0] for p in line], [p[1] for p in line], lw=1.1, color=MODE_COLOR[mode])
+                for solid in (True, False):
+                    sel = [p for p in line if (p[2] >= 100) == solid]
+                    top.plot([p[0] for p in sel], [p[1] for p in sel], ls="", marker=MODE_MARK[mode], ms=3.5, color=MODE_COLOR[mode],
+                             mfc=MODE_COLOR[mode] if solid else "white", label=mode if solid else None)
+                if mode == "R2":
+                    bot.plot([p[0] for p in pts], [100 * p[3] / p[4] for p in pts], marker="^", ms=3, lw=1.1, color=RED)
+            top.set_yscale("log"); top.set_ylim(1e-7, .4); top.set_title(title, fontsize=9 if n == 4 else 9.5)
+            bot.set_ylim(-4, 108); bot.set_xlabel("SNR (dB)")
+            if col == 0:
+                top.set_ylabel("Bit error rate"); bot.set_ylabel("Frames rejected\nin R2 (%)")
+                top.legend(frameon=False, fontsize=8, loc="lower left")
+        fig.tight_layout(); save(fig, name)
 
 
 if __name__ == "__main__":

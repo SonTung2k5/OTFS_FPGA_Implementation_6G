@@ -1,0 +1,34 @@
+run,source,case,snr_db,mode,frame_id,board_bits,board_errors,model_bits,model_errors,model_flags,rx_iq_saved,iq_source
+runs/20261212-193805_questa/awgn_20,Questa RTL simulation,awgn_20,20,R0,11,256,0,256,0,0,True,dump
+runs/20261212-193805_questa/identity,Questa RTL simulation,identity,,R0,1,256,0,256,0,0,True,dump
+runs/20261212-193805_questa/identity,Questa RTL simulation,identity,,R0,2,256,0,256,0,0,True,dump
+runs/20261212-193805_questa/identity,Questa RTL simulation,identity,,R0,3,256,0,256,0,0,True,dump
+runs/20261212-193805_questa/identity,Questa RTL simulation,identity,,R0,4,256,0,256,0,0,True,dump
+runs/20261212-193805_questa/identity,Questa RTL simulation,identity,,R0,5,256,0,256,0,0,True,dump
+runs/20261212-193805_questa/identity,Questa RTL simulation,identity,,R0,6,256,0,256,0,0,True,dump
+runs/20261212-193805_questa/identity,Questa RTL simulation,identity,,R0,7,256,0,256,0,0,True,dump
+runs/20261212-193805_questa/identity,Questa RTL simulation,identity,,R0,8,256,0,256,0,0,True,dump
+runs/20261212-193805_questa/identity,Questa RTL simulation,identity,,R0,9,256,0,256,0,0,True,dump
+runs/20261212-193805_questa/identity,Questa RTL simulation,identity,,R0,10,256,0,256,0,0,True,dump
+runs/20261214_questa/detector/doppler_three_tap_s0_r0,"Questa RTL byte FIFO, simulator wall time",doppler_three_tap,,R0,3,256,0,,,,False,
+runs/20261214_questa/detector/doppler_three_tap_s0_r1,"Questa RTL byte FIFO, simulator wall time",doppler_three_tap,,R1,4,256,0,,,,False,
+runs/20261214_questa/detector/doppler_three_tap_s0_r2,"Questa RTL byte FIFO, simulator wall time",doppler_three_tap,,R2,5,256,0,,,,False,
+runs/20261214_questa/detector/doppler_three_tap_s16_r0,"Questa RTL byte FIFO, simulator wall time",doppler_three_tap,,R0,9,256,0,,,,False,
+runs/20261214_questa/detector/doppler_three_tap_s16_r1,"Questa RTL byte FIFO, simulator wall time",doppler_three_tap,,R1,10,256,0,,,,False,
+runs/20261214_questa/detector/doppler_three_tap_s16_r2,"Questa RTL byte FIFO, simulator wall time",doppler_three_tap,,R2,11,256,0,,,,False,
+runs/20261214_questa/detector/doppler_three_tap_s8_r0,"Questa RTL byte FIFO, simulator wall time",doppler_three_tap,,R0,6,256,0,,,,False,
+runs/20261214_questa/detector/doppler_three_tap_s8_r1,"Questa RTL byte FIFO, simulator wall time",doppler_three_tap,,R1,7,256,0,,,,False,
+runs/20261214_questa/detector/doppler_three_tap_s8_r2,"Questa RTL byte FIFO, simulator wall time",doppler_three_tap,,R2,8,256,0,,,,False,
+runs/20261214_questa/detector/static_two_tap_s0_r0,"Questa RTL byte FIFO, simulator wall time",static_two_tap,,R0,1,256,0,,,,False,
+runs/20261214_questa/detector/static_two_tap_s0_r1,"Questa RTL byte FIFO, simulator wall time",static_two_tap,,R1,2,256,0,,,,False,
+runs/20261214_questa/uart/awgn_20,Questa RTL simulation,awgn_20,20,R0,11,256,0,256,0,0,False,uart.hex
+runs/20261214_questa/uart/identity,Questa RTL simulation,identity,,R0,1,256,0,256,0,0,False,uart.hex
+runs/20261214_questa/uart/identity,Questa RTL simulation,identity,,R0,2,256,0,256,0,0,False,uart.hex
+runs/20261214_questa/uart/identity,Questa RTL simulation,identity,,R0,3,256,0,256,0,0,False,uart.hex
+runs/20261214_questa/uart/identity,Questa RTL simulation,identity,,R0,4,256,0,256,0,0,False,uart.hex
+runs/20261214_questa/uart/identity,Questa RTL simulation,identity,,R0,5,256,0,256,0,0,False,uart.hex
+runs/20261214_questa/uart/identity,Questa RTL simulation,identity,,R0,6,256,0,256,0,0,False,uart.hex
+runs/20261214_questa/uart/identity,Questa RTL simulation,identity,,R0,7,256,0,256,0,0,False,uart.hex
+runs/20261214_questa/uart/identity,Questa RTL simulation,identity,,R0,8,256,0,256,0,0,False,uart.hex
+runs/20261214_questa/uart/identity,Questa RTL simulation,identity,,R0,9,256,0,256,0,0,False,uart.hex
+runs/20261214_questa/uart/identity,Questa RTL simulation,identity,,R0,10,256,0,256,0,0,False,uart.hex

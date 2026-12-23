@@ -1,0 +1,10 @@
+  rx_static_two_tap.hex cg_static_two_tap_r1_x_hat.hex ['PASS tb_vectors_cg', 'tb/tb_vectors_cg.v:78: $finish called at 172300000 (1ps)']
+  rx_doppler_three_tap.hex cg_doppler_three_tap_r1_x_hat.hex ['PASS tb_vectors_cg', 'tb/tb_vectors_cg.v:78: $finish called at 359220000 (1ps)']
+  rx_doppler_three_tap.hex cg_doppler_three_tap_r2_x_hat.hex ['PASS tb_vectors_cg', 'tb/tb_vectors_cg.v:78: $finish called at 388820000 (1ps)']
+PASS p0: 3 compensation tests identical to the model
+  rx_static_two_tap.hex cg_static_two_tap_r1_x_hat.hex ['PASS tb_vectors_cg', 'tb/tb_vectors_cg.v:78: $finish called at 5693260000 (1ps)']
+  rx_doppler_three_tap.hex cg_doppler_three_tap_r1_x_hat.hex ['PASS tb_vectors_cg', 'tb/tb_vectors_cg.v:78: $finish called at 6594420000 (1ps)']
+  rx_doppler_three_tap.hex cg_doppler_three_tap_r2_x_hat.hex ['PASS tb_vectors_cg', 'tb/tb_vectors_cg.v:78: $finish called at 6630180000 (1ps)']
+  rx_doppler_four_tap_p2.hex cg_doppler_four_tap_p2_r1_x_hat.hex ['PASS tb_vectors_cg', 'tb/tb_vectors_cg.v:78: $finish called at 7331720000 (1ps)']
+  rx_doppler_four_tap_p2.hex cg_doppler_four_tap_p2_r2_x_hat.hex ['PASS tb_vectors_cg', 'tb/tb_vectors_cg.v:78: $finish called at 7368860000 (1ps)']
+PASS p2: 5 compensation tests identical to the model
