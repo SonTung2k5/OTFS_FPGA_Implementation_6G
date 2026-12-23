@@ -6,7 +6,7 @@ Mục tiêu của buổi đo là lấy bằng chứng độc lập với phần 
 2. Mỗi frame trên dây diễn ra đúng thứ tự: FPGA gửi mẫu TX, PC gửi mẫu RX, FPGA trả kết quả.
 3. Lõi OTFS tính xong trong vài chục đến vài trăm µs, khớp với số chu kỳ FPGA tự báo.
 
-**Scope không hiển thị dạng sóng I/Q hay BER.** Board không xuất I/Q ra DAC. Mẫu I/Q nằm trong các byte UART, nên xem I/Q bằng đồ thị trong app và BER bằng `frames.csv`.
+**Scope không hiển thị dạng sóng I/Q hay BER.** Các bản nạp trong file này không xuất I/Q ra DAC. Muốn xem sóng I trước và sau kênh, dùng bản nạp có DAC trong [hướng dẫn 15](15_do_dac_r2r.md). Mẫu I/Q nằm trong các byte UART, nên xem I/Q bằng đồ thị trong app và BER bằng `frames.csv`.
 
 | Phần | Thí nghiệm | Cần gì trên board | Trạng thái |
 |---|---|---|---|
