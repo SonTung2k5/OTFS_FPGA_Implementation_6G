@@ -78,7 +78,7 @@ Bộ nhớ thêm: 2 × 144 × 8 bit cho P0.
 
 **Giới hạn:** cửa sổ "sau" không bù offset. Demo phải đặt offset 0; đặt 8 hoặc 16 thì sóng "sau" bị dịch đúng bấy nhiêu mẫu.
 
-Trong lúc frame mới đang truyền, sóng là hỗn hợp mẫu cũ và mới. Chỉ đọc scope sau khi app báo xong. Sóng giữ lại là của frame cuối cùng trong lượt.
+Trong lúc frame mới đang truyền, sóng là hỗn hợp mẫu cũ và mới. Chỉ đọc scope sau khi app báo xong. Sóng giữ lại là của frame cuối cùng trong lượt. Nếu frame bị hủy giữa chừng, hai sóng có thể thuộc hai frame khác nhau: chạy lại một lượt đủ frame.
 
 ### 4.2. File phải đổi
 
@@ -106,7 +106,7 @@ Mô phỏng RTL và Quartus làm được trên PC. Bước cuối và toàn b�
 
 ## 6. Quy trình đo
 
-**Scope (EDUX1002G):** CH1 = ngõ ra DAC, 500 mV/div. CH2 = `DAC_SYNC`, 1 V/div. Trigger CH2 sườn lên, 1,5 V. 10 µs/div, probe 10:1, coupling DC.
+**Scope (EDUX1002G):** CH1 = ngõ ra DAC, 500 mV/div, offset 1,65 V. CH2 = `DAC_SYNC`, 2 V/div. Trigger CH2 sườn lên, 1,5 V. 10 µs/div, probe 10:1, coupling DC.
 
 | Bước | Thao tác | Phải thấy |
 |---|---|---|

@@ -43,7 +43,7 @@ Nối vào header **JP5**:
 | `DAC[6]` | 19 | `GPIO[16]` | PIN_AF25 |
 | `DAC[7]`, bit cao nhất | 20 | `GPIO[17]` | PIN_AC22 |
 | `DAC_SYNC`, để trigger | 5 | `GPIO[4]` | PIN_AC21 |
-| GND của mạch DAC và hai probe | 12 | | |
+| GND, một dây ra đường GND trên breadboard | 12 | | |
 
 ```text
             cột trái           cột phải
@@ -57,6 +57,8 @@ hàng 10     19 DAC[6]    ●  ●  20 DAC[7]
 ```
 
 > **Chân 11 là 5 V, nằm sát GND và `DAC[0]`.** Nối dây khi board đã tắt nguồn. Dùng đồng hồ kiểm tra chân 11 không thông với chân 12, chân 13 hoặc mạch DAC trước khi bật nguồn.
+
+> **Không kẹp mỏ cá sấu lên header JP5.** Trượt kẹp một chút là chập 5 V xuống mass. Dùng một dây Dupont cái từ chân 12 ra đường GND của breadboard, rồi nối mạch DAC và kẹp mass của cả hai probe tại đó. `DAC_SYNC` cũng đưa ra breadboard bằng dây Dupont.
 
 > Kẹp mass của probe nối thẳng với đất nguồn điện. Chỉ kẹp vào GND.
 
@@ -89,8 +91,11 @@ Làm mục 4 của [hướng dẫn 13](13_do_oscilloscope_edux1002g.md) trước
 | | CH1 | CH2 |
 |---|---|---|
 | Nối vào | Ngõ ra DAC | `DAC_SYNC`, chân 5 |
-| Volt/div | 500 mV | 1 V |
+| Volt/div | 500 mV | 2 V |
+| Vị trí dọc | Offset **1,65 V**, để màn hình phủ khoảng −0,35 đến 3,65 V | Kéo xuống sát đáy màn hình |
 | Coupling | DC | DC |
+
+Phải chỉnh offset CH1, vì **[Default Setup]** đặt 0 V ở giữa màn hình. Khi đó phần sóng trên 2 V bị cắt, ảnh sai và FFT cũng sai.
 
 Trigger **CH2**, sườn lên, mức 1,5 V, Mode Normal. Time/div **10 µs**, kéo điểm trigger về khoảng 1 ô từ mép trái.
 
@@ -104,6 +109,8 @@ Mức 0 của tín hiệu nằm ở khoảng 1,65 V. Dải biên độ ±2,0 c�
 ## 4. Các bước đo
 
 Luôn đặt **Offset 0**. Offset 8 hoặc 16 làm sóng "sau" bị dịch. Chỉ đọc scope **sau khi app báo xong**, vì trong lúc truyền sóng gồm lẫn mẫu cũ và mới. Sóng giữ lại là của **frame cuối** trong lượt, trùng với đồ thị I trong app.
+
+**Nếu app báo Lỗi, bỏ cả hai sóng và chạy lại một lượt đủ frame.** Khi frame bị hủy giữa chừng, hai vị trí `SW0` có thể thuộc hai frame khác nhau, nên sóng khác nhau dù kênh lý tưởng.
 
 ### Bước 1. Kiểm tra mạch DAC
 
@@ -182,6 +189,8 @@ Phổ gồm các vạch cách nhau 12,5 kHz, vì sóng lặp mỗi 80 µs. So c�
 |---|---|
 | CH2 luôn 0 V | Đang nạp bản cũ, sai chân 5, hoặc đang giữ KEY0 |
 | Vẫn là răng cưa sau khi chạy app | Frame chưa ghi xong RX. Xem app có timeout không |
+| Hai sóng khác nhau dù Kênh lý tưởng | Lượt vừa rồi bị Lỗi hoặc timeout, hoặc app chưa chạy xong. Chạy lại đủ frame |
+| Đỉnh sóng bị cắt phẳng | Offset CH1 chưa đặt 1,65 V |
 | Hai sóng luôn giống nhau | App đang ở Kênh lý tưởng hoặc Mô phỏng Python, hoặc gạt nhầm công tắc |
 | Sóng "sau" bị dịch ngang | Offset khác 0 |
 | Sóng bị bo tròn | Probe đang ở 1:1 hoặc dây quá dài |
