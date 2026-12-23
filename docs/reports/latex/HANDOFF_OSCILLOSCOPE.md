@@ -142,11 +142,11 @@ White line = spectrum: 0 to 1 MHz, 100 kHz/div, 5 dB/div. Yellow line = the wave
 
 0 / 2,560
 
-The channel does not treat all frequencies alike. The peak near 134 kHz gains about 3 dB, the peaks above 500 kHz lose 4 to 5 dB: the delayed copies add up at one end and cancel at the other. This is frequency-selective fading.
-
 bit errors, same run as step 2  
 Three paths, SNR 25 dB  
 offset 0, 10 frames
+
+The channel does not treat all frequencies alike. The peak near 134 kHz gains about 3 dB, the peaks above 500 kHz lose 4 to 5 dB: the delayed copies add up at one end and cancel at the other. This is frequency-selective fading.
 
 ## Slide 41: 7.11 Measured values against the design
 
@@ -175,27 +175,27 @@ THD and SFDR are not listed: they need a single tone, and OTFS fills the whole b
 
 0.999
 
-−4 to −5 dB
-
-0 / 2,560
-
 correlation with the design model
 
-above 500 kHz
-
-bit errors
-
 The signal is right
-
-The channel damage is visible
-
-The receiver undoes it
 
 The waveform on the screen follows the Python model step by step.  
 Timing is within 0.5 %: 0.5 µs per sample, 80 µs per loop.
 
+−4 to −5 dB
+
+above 500 kHz
+
+The channel damage is visible
+
 Echoes move single steps by up to 0.6 V.  
 The spectrum loses power at high frequencies and gains it at low ones.
+
+0 / 2,560
+
+bit errors
+
+The receiver undoes it
 
 The FPGA finds the paths on its own: two of two, then three of three.  
 No bit error was observed, at rest or at high-speed rail Doppler.
