@@ -196,6 +196,7 @@ de2_115_top
 ├─ uart_rx → byte_fifo (RX) → packet_endpoint ─┐   (cobs_dec, cobs_enc, crc32 bên trong)
 ├─ uart_tx ← byte_fifo (TX) ← packet_endpoint  │
 ├─ frame_ctrl (build G4+) ◄────────────────────┘   hoặc loopback_selftest (build G3)
+├─ dac_playback (nghe bus đọc tx_ram và bus ghi rx_ram → DAC R2R trên JP5)
 └─ otfs_core
    ├─ TX: prbs32 ─┬→ qpsk_mapper → grid_ram ⇄ otfs_tx ⇄ fft_row_core
    │              └→ ref_bit_ram
@@ -221,6 +222,9 @@ Vì chỉ một frame chạy tại một thời điểm và TX xong trước khi
 | `UART_TXD` | out | 1 | `PIN_G9` |
 | `LEDG[8:0]`, `LEDR[17:0]` | out | 27 | trạng thái, bảng dưới |
 | `GPIO[3:0]` | out | 4 | điểm đo scope trên JP5, 3,3 V: `[0]` `core_tx_busy` (`PIN_AB22`), `[1]` `core_rx_busy` (`PIN_AC15`), `[2]` bản sao `UART_TXD` (`PIN_AB21`), `[3]` bản sao `UART_RXD` (`PIN_Y17`) |
+| `SW[0]` | in | 1 | chọn sóng cho DAC: 0 = trước kênh, 1 = sau kênh, `PIN_AB28` |
+| `DAC[7:0]` | out | 8 | mã DAC R2R 8 bit trên JP5 chân 13–20 (`GPIO[17:10]`), bit 0 ở chân 13: `PIN_AC19`, `AF16`, `AD19`, `AF15`, `AF24`, `AE21`, `AF25`, `AC22` |
+| `DAC_SYNC` | out | 1 | trigger scope, JP5 chân 5 (`GPIO[4]`), `PIN_AC21` |
 
 Tham số: `PROFILE_ID` (0 hoặc 2), `SELFTEST` (1 = build G3 dùng `loopback_selftest` thay `frame_ctrl` và UART). Không dùng RTS/CTS.
 
@@ -233,6 +237,25 @@ Tham số: `PROFILE_ID` (0 hoặc 2), `SELFTEST` (1 = build G3 dùng `loopback_s
 | `LEDR[0]` | đã có lỗi đường truyền từ lúc reset (giữ đến reset) |
 | `LEDR[1]` | frame gần nhất có `bit_errors ≠ 0` |
 | `LEDR[2]` | frame gần nhất có clipping TX hoặc RX |
+
+#### `dac_playback`
+
+Phát lặp thành phần I của frame gần nhất ra DAC để xem trên oscilloscope. Khối chỉ nghe các bus có sẵn ở top, không điều khiển tín hiệu nào của đường xử lý. Tham số `LDATA = N*(M+LCP)`, `TXAW`, `RXAW`, `STEP = 25` (2 MS/s), `GAP = 16`.
+
+| Port | Chiều | Bit | Ý nghĩa |
+|---|---|---:|---|
+| `sel_async` | in | 1 | `SW[0]`, bất đồng bộ, qua 2 flip-flop |
+| `state` | in | 3 | trạng thái `frame_ctrl`, bằng 0 ở build `SELFTEST=1` |
+| `tx_len` | in | 16 | số mẫu của burst TX |
+| `txr_addr`, `txr_rdata` | in | `TXAW`/32 | bus đọc `tx_ram`, dữ liệu trễ 1 chu kỳ |
+| `rxw_we`, `rxw_addr`, `rxw_wdata` | in | 1/`RXAW`/32 | bus ghi `rx_ram` |
+| `dac` | out | 8 | `{~I[15], I[14:8]}`, mức 0 là mã 128 |
+| `sync` | out | 1 | mức 1 trong `LDATA` mẫu dữ liệu, sườn lên ở mẫu đầu |
+
+- Chép sóng "trước" khi PC đọc TX (`TX_READY`), sóng "sau" khi PC ghi RX (`LOAD_RX`). Cửa sổ chép là `[tx_len − LDATA, tx_len)`, không gồm training và 32 mẫu đuôi của RX.
+- Cửa sổ "sau" không bù offset của kênh. Đo với offset 0.
+- Mỗi vòng gồm `LDATA` mẫu dữ liệu và `GAP` mẫu mã 128. P0: 4.000 chu kỳ, 80 µs.
+- Từ reset đến khi nhận đủ frame RX đầu tiên, và ở build `SELFTEST=1`: phát răng cưa 0–255, mỗi mã `STEP` chu kỳ, `sync = 1` ở mã 0–127.
 
 #### `reset_sync`
 
@@ -611,6 +634,7 @@ Mỗi ký hiệu: `bits_checked += 2`, `bit_errors += popcount(s_data ^ ref)`. K
 | `tx_ram` | 144 × 32 bit |
 | `rx_ram` | 176 × 32 bit |
 | `ref_bit_ram` | 128 × 2 bit |
+| RAM của `dac_playback` | 288 × 8 bit |
 | Bộ đệm request + 2 FIFO | 3 × 1.024 × 8 bit |
 
 Tổng dưới 40 Kbit, khoảng 1% RAM của EP4CE115. P2 xem mục 10.
