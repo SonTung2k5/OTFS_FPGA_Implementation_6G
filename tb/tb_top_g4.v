@@ -9,10 +9,12 @@ module tb_top_g4;
 
     reg uart_line; reg [3:0] key;
     wire uart_mon; wire [8:0] ledg; wire [17:0] ledr;
+    reg sw; wire [7:0] dac; wire dac_sync;
     localparam BIT = 16;                       // 50 MHz / 3_125_000
 
     de2_115_top #(.PROFILE_ID(0), .CAPS(8'h00), .BAUD(3_125_000), .TIMEOUT_CYC(2000), .HEARTBEAT_HALF(50)) dut (
-        .CLOCK_50(clk), .KEY(key), .UART_RXD(uart_line), .UART_TXD(uart_mon), .LEDG(ledg), .LEDR(ledr));
+        .CLOCK_50(clk), .KEY(key), .UART_RXD(uart_line), .UART_TXD(uart_mon), .LEDG(ledg), .LEDR(ledr),
+        .SW(sw), .DAC(dac), .DAC_SYNC(dac_sync));
 
     `include "uart_bfm.vh"
 
@@ -171,8 +173,22 @@ module tb_top_g4;
         end
     endtask
 
+    // the DAC replays the I bytes of this identity frame: SW0 = 0 the TX samples, SW0 = 1 the RX samples
+    task check_dac(input sel);
+        integer t;
+        begin
+            sw = sel;
+            @(posedge dac_sync); @(posedge dac_sync); repeat (12) @(posedge clk);
+            for (t = 0; t < 144; t = t + 1) begin
+                if (dac !== (txb[4*t + 1] ^ 8'h80)) fail("DAC code");
+                repeat (25) @(posedge clk);
+            end
+            if (dac !== 8'd128 || dac_sync !== 1'b0) fail("DAC gap");
+        end
+    endtask
+
     initial begin
-        key = 4'hF; uart_line = 1'b1;
+        key = 4'hF; uart_line = 1'b1; sw = 1'b0;
         load("tb/vectors/g4/tx_bytes.hex");
         if (vec_n != 576) fail("tx_bytes length");
         for (k = 0; k < 576; k = k + 1) txb[k] = vec[k];
@@ -187,6 +203,8 @@ module tb_top_g4;
         status; if (s_state !== 8'd0 || s_lerr !== lerr0 + 1) fail("after bad crc");
         // frame_over_uart with wrong_id_mid_frame and timeout_mid_packet inside
         frame(1'b1, 32'd0);
+        check_dac(1'b0);
+        check_dac(1'b1);
         // errored frame sets LEDR[1]; the next clean frame clears it; no link error over two frames
         status; lerr0 = s_lerr;
         frame(1'b0, 32'd1);
@@ -194,7 +212,7 @@ module tb_top_g4;
         status; if (s_lerr !== lerr0) fail("link_errors changed over clean frames");
         if (ledr[0] !== 1'b1) fail("LEDR[0] after link errors");
 
-        $display("PASS tb_top_g4 frame_over_uart bad_crc_mid_frame wrong_id_mid_frame timeout_mid_packet ledr_ber_clip");
+        $display("PASS tb_top_g4 frame_over_uart bad_crc_mid_frame wrong_id_mid_frame timeout_mid_packet dac_before_after ledr_ber_clip");
         $finish;
     end
 endmodule
