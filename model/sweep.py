@@ -188,10 +188,11 @@ def _plots(out, rows, comparisons):
     for col, case in enumerate(cases):
         top, bottom = axes[:, col]
         top.set_title(case)
-        for mode, marker in zip(MODES, ("o", "x", "^")):
+        names = {"R1": "R1, told the taps", "R2": "R2, measures the taps"}
+        for mode, marker in zip(MODES[1:], ("x", "^")):  # R0 (no removal) is not plotted
             subset = [r for r in rows if r["case"] == case and r["mode"] == mode]
             snr = [r["snr_db"] for r in subset]
-            top.plot(snr, [r["ber"] for r in subset], marker=marker, label=mode, ms=4)
+            top.plot(snr, [r["ber"] for r in subset], marker=marker, label=names[mode], ms=4)
             bottom.plot(snr, [r["failed_frames"] for r in subset], marker=marker, ms=4)
         top.set_yscale("symlog", linthresh=1e-4)
         top.set_ylabel("BER on valid frames")

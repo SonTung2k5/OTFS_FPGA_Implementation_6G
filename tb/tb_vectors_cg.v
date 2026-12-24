@@ -74,6 +74,9 @@ module tb_vectors_cg;
                 $display("FAIL grid %d: %h expected %h",i,dut.grid_ram.mem[i],expected[i]);
                 $stop;
             end
+        $display("checked_bits=%0d bit_errors=%0d solver_rounds=%0d frame_offset=%0d taps=%0d",checked,bit_errors,iters,sync_offset,tap_count);
+        for(i=0;i<count;i=i+1) $display("tap %0d: hardware=%h golden=%h",i,dut.tap_ram.mem[i],taps[i]);
+        $display("grid: all %0d recovered values identical to golden model",MN);
         $display("PASS tb_vectors_cg");
         $finish;
     end

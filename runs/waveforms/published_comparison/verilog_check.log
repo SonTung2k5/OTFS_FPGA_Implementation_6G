@@ -1,0 +1,6 @@
+channel   2,  8 dB:   29 bit errors in 4096 bits, PASS, Verilog = model bit for bit
+channel   0,  0 dB:  404 bit errors in 4096 bits, PASS, Verilog = model bit for bit
+channel   1,  4 dB:  233 bit errors in 4096 bits, PASS, Verilog = model bit for bit
+channel   4, 16 dB:    5 bit errors in 4096 bits, PASS, Verilog = model bit for bit
+channel   3, 12 dB:   37 bit errors in 4096 bits, PASS, Verilog = model bit for bit
+channel 191, 10 dB:    1 bit errors in 4096 bits, PASS, Verilog = model bit for bit
