@@ -83,7 +83,7 @@ module cg_solver #(
     assign g_raddr = state == B ? ch_raddr : i;
     assign g_we    = z_we && (state == INIT || state == UPU);
     assign g_waddr = o;
-    assign g_wdata = state == INIT ? 48'd0 : z;
+    assign g_wdata = state == INIT ? 48'd0 : z; // khoi tao u = 0
 
     // ---------------------------------------------------------------- channel
     chan_apply #(.M(M), .N(N), .LCP(LCP)) u_chan (.clk(clk), .rst(rst), .start(go && is_chan), .busy(),
@@ -99,16 +99,16 @@ module cg_solver #(
     wire [31:0] quot;
     wire signed [63:0] dot;
 
-    vec_alu u_alu (.clk(clk), .rst(rst), .sub(state == UPR), .s_valid(v1),
+    vec_alu u_alu (.clk(clk), .rst(rst), .sub(state == UPR), .s_valid(v1), // thuc hien m = a+-kb, sub = 0/1
         .k(state == INIT ? 32'd0 : state == LAM ? lambda : quot),
         .a(state == LAM ? q_q : state == UPU ? g_rdata : r_q),
         .b(state == UPR ? q_q : state == INIT ? r_q : p_q),     // INIT: k = 0, p_ram is still empty
         .m_valid(z_we), .m_data(z), .sat_pulse(z_sat));
 
-    complex_mac u_dot (.clk(clk), .rst(rst), .conj(1'b1), .s_valid(z_we), .s_first(o == 0), .s_last(&o),
+    complex_mac u_dot (.clk(clk), .rst(rst), .conj(1'b1), .s_valid(z_we), .s_first(o == 0), .s_last(&o), // thuc hien sigma ab, sigma conj(a)b
         .a(state == LAM ? p3 : z), .b(z), .m_valid(pass_done), .m_re(dot), .m_im());
 
-    fixed_div u_div (.clk(clk), .rst(rst), .start(go && is_div), .busy(), .done(div_done),
+    fixed_div u_div (.clk(clk), .rst(rst), .start(go && is_div), .busy(), .done(div_done), //  q = num/den = 32 bit
         .num(state == DIVA ? rho : acc), .den(state == DIVA ? acc : rho), .q(quot), .err(div_err));
 
     // ---------------------------------------------------------------- sequence

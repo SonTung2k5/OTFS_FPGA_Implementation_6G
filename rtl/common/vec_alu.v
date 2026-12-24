@@ -28,20 +28,20 @@ module vec_alu (
     endfunction
 
     wire signed [32:0] ks = {1'b0, k};
-    wire signed [23:0] bi = b[23:0], bq = b[47:24];
+    wire signed [23:0] bi = b[23:0], bq = b[47:24]; // 24 bit cho I, 24 bit cho Q cua b
 
     reg                v, s;
     reg  signed [56:0] pi, pq;
     reg  signed [39:0] ai, aq;       // a * 65536
 
-    wire [24:0] ri = rs16(s ? ai - pi : ai + pi);
+    wire [24:0] ri = rs16(s ? ai - pi : ai + pi); // s = 1 thuc hien a - ks x bi
     wire [24:0] rq = rs16(s ? aq - pq : aq + pq);
 
     always @(posedge clk) begin
         v         <= s_valid && !rst;
         s         <= sub;
-        pi        <= ks * bi;
-        pq        <= ks * bq;
+        pi        <= ks * bi; // k x bi, cho phan I
+        pq        <= ks * bq; // k xbq, cho phan Q
         ai        <= {a[23:0], 16'd0};
         aq        <= {a[47:24], 16'd0};
         m_valid   <= v && !rst;

@@ -1,0 +1,808 @@
+{
+  "config": {
+    "serial": "COM9",
+    "baud": 115200,
+    "profile": "p0",
+    "case": "static_two_tap",
+    "frames": 10,
+    "first_id": 1,
+    "seed": 305419896,
+    "noise_seed": 41,
+    "offset": 0,
+    "mode": 2,
+    "iters": 8,
+    "train": true,
+    "snr_db": null,
+    "bitstream": "de2_115.sof",
+    "out": "runs\\board_gui_20261223_154415_517239",
+    "probe": false,
+    "code": "2511c28-dirty",
+    "caps": 7,
+    "taps": [
+      [
+        0,
+        0,
+        0.85,
+        0
+      ],
+      [
+        1,
+        0,
+        0.3,
+        -0.1
+      ]
+    ],
+    "initial_link_errors": 0
+  },
+  "frame_ids": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "bits_checked": 2560,
+  "bit_errors": 0,
+  "ber": 0.0,
+  "transport_failures": 0,
+  "sync_failures": 0,
+  "csi_failures": 0,
+  "cg_failures": 0,
+  "frames": [
+    {
+      "frame_id": 1,
+      "bits_checked": 256,
+      "bit_errors": 0,
+      "flags": 0,
+      "tx_cycles": 5861,
+      "rx_cycles": 11359,
+      "t_uart_tx_s": 1.7467176999998628,
+      "t_uart_rx_s": 1.7883738000000449,
+      "t_channel_s": 0.0031469000005017733,
+      "t_total_s": 3.606932999999117,
+      "clip_tx": 0,
+      "clip_rx": 0,
+      "clip_channel": 0,
+      "noise_variance": 0.0,
+      "seed": 305419896,
+      "noise_seed": 41,
+      "mode": 2,
+      "cg_iters": 7,
+      "lambda_q16": 1,
+      "sync_offset": 0,
+      "taps": [
+        [
+          0,
+          0,
+          13926,
+          0
+        ],
+        [
+          1,
+          0,
+          4916,
+          -1638
+        ]
+      ],
+      "link_errors": 0,
+      "tx_iq": [
+        [
+          8192,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "rx_iq": [
+        [
+          6963,
+          0
+        ],
+        [
+          2458,
+          -819
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "transport_error": "",
+      "ber": 0.0
+    },
+    {
+      "frame_id": 2,
+      "bits_checked": 256,
+      "bit_errors": 0,
+      "flags": 0,
+      "tx_cycles": 5861,
+      "rx_cycles": 11359,
+      "t_uart_tx_s": 1.7553248000003805,
+      "t_uart_rx_s": 1.7867661000000226,
+      "t_channel_s": 0.0014119999996182742,
+      "t_total_s": 3.6114949000002525,
+      "clip_tx": 0,
+      "clip_rx": 0,
+      "clip_channel": 0,
+      "noise_variance": 0.0,
+      "seed": 305419897,
+      "noise_seed": 42,
+      "mode": 2,
+      "cg_iters": 7,
+      "lambda_q16": 1,
+      "sync_offset": 0,
+      "taps": [
+        [
+          0,
+          0,
+          13926,
+          0
+        ],
+        [
+          1,
+          0,
+          4916,
+          -1638
+        ]
+      ],
+      "link_errors": 0,
+      "tx_iq": [
+        [
+          8192,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "rx_iq": [
+        [
+          6963,
+          0
+        ],
+        [
+          2458,
+          -819
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "transport_error": "",
+      "ber": 0.0
+    },
+    {
+      "frame_id": 3,
+      "bits_checked": 256,
+      "bit_errors": 0,
+      "flags": 0,
+      "tx_cycles": 5861,
+      "rx_cycles": 11359,
+      "t_uart_tx_s": 1.7437129999998433,
+      "t_uart_rx_s": 1.780075599999691,
+      "t_channel_s": 0.0008252000006905291,
+      "t_total_s": 3.592544999999518,
+      "clip_tx": 0,
+      "clip_rx": 0,
+      "clip_channel": 0,
+      "noise_variance": 0.0,
+      "seed": 305419898,
+      "noise_seed": 43,
+      "mode": 2,
+      "cg_iters": 7,
+      "lambda_q16": 1,
+      "sync_offset": 0,
+      "taps": [
+        [
+          0,
+          0,
+          13926,
+          0
+        ],
+        [
+          1,
+          0,
+          4916,
+          -1638
+        ]
+      ],
+      "link_errors": 0,
+      "tx_iq": [
+        [
+          8192,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "rx_iq": [
+        [
+          6963,
+          0
+        ],
+        [
+          2458,
+          -819
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "transport_error": "",
+      "ber": 0.0
+    },
+    {
+      "frame_id": 4,
+      "bits_checked": 256,
+      "bit_errors": 0,
+      "flags": 0,
+      "tx_cycles": 5861,
+      "rx_cycles": 11359,
+      "t_uart_tx_s": 1.7518433000004734,
+      "t_uart_rx_s": 1.7985067999998137,
+      "t_channel_s": 0.0028452000005927403,
+      "t_total_s": 3.6216301000004023,
+      "clip_tx": 0,
+      "clip_rx": 0,
+      "clip_channel": 0,
+      "noise_variance": 0.0,
+      "seed": 305419899,
+      "noise_seed": 44,
+      "mode": 2,
+      "cg_iters": 7,
+      "lambda_q16": 1,
+      "sync_offset": 0,
+      "taps": [
+        [
+          0,
+          0,
+          13926,
+          0
+        ],
+        [
+          1,
+          0,
+          4916,
+          -1638
+        ]
+      ],
+      "link_errors": 0,
+      "tx_iq": [
+        [
+          8192,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "rx_iq": [
+        [
+          6963,
+          0
+        ],
+        [
+          2458,
+          -819
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "transport_error": "",
+      "ber": 0.0
+    },
+    {
+      "frame_id": 5,
+      "bits_checked": 256,
+      "bit_errors": 0,
+      "flags": 0,
+      "tx_cycles": 5861,
+      "rx_cycles": 11359,
+      "t_uart_tx_s": 1.7535666000003403,
+      "t_uart_rx_s": 1.8042930999999953,
+      "t_channel_s": 0.001376199999867822,
+      "t_total_s": 3.6277827999983856,
+      "clip_tx": 0,
+      "clip_rx": 0,
+      "clip_channel": 0,
+      "noise_variance": 0.0,
+      "seed": 305419900,
+      "noise_seed": 45,
+      "mode": 2,
+      "cg_iters": 7,
+      "lambda_q16": 1,
+      "sync_offset": 0,
+      "taps": [
+        [
+          0,
+          0,
+          13926,
+          0
+        ],
+        [
+          1,
+          0,
+          4916,
+          -1638
+        ]
+      ],
+      "link_errors": 0,
+      "tx_iq": [
+        [
+          8192,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "rx_iq": [
+        [
+          6963,
+          0
+        ],
+        [
+          2458,
+          -819
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "transport_error": "",
+      "ber": 0.0
+    },
+    {
+      "frame_id": 6,
+      "bits_checked": 256,
+      "bit_errors": 0,
+      "flags": 0,
+      "tx_cycles": 5861,
+      "rx_cycles": 11359,
+      "t_uart_tx_s": 1.7648275999999896,
+      "t_uart_rx_s": 1.8003038999995624,
+      "t_channel_s": 0.0012867999994341517,
+      "t_total_s": 3.6349145000003773,
+      "clip_tx": 0,
+      "clip_rx": 0,
+      "clip_channel": 0,
+      "noise_variance": 0.0,
+      "seed": 305419901,
+      "noise_seed": 46,
+      "mode": 2,
+      "cg_iters": 7,
+      "lambda_q16": 1,
+      "sync_offset": 0,
+      "taps": [
+        [
+          0,
+          0,
+          13926,
+          0
+        ],
+        [
+          1,
+          0,
+          4916,
+          -1638
+        ]
+      ],
+      "link_errors": 0,
+      "tx_iq": [
+        [
+          8192,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "rx_iq": [
+        [
+          6963,
+          0
+        ],
+        [
+          2458,
+          -819
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "transport_error": "",
+      "ber": 0.0
+    },
+    {
+      "frame_id": 7,
+      "bits_checked": 256,
+      "bit_errors": 0,
+      "flags": 0,
+      "tx_cycles": 5861,
+      "rx_cycles": 11359,
+      "t_uart_tx_s": 1.764717500000188,
+      "t_uart_rx_s": 1.7893036999994365,
+      "t_channel_s": 0.000742599999284721,
+      "t_total_s": 3.626464799999667,
+      "clip_tx": 0,
+      "clip_rx": 0,
+      "clip_channel": 0,
+      "noise_variance": 0.0,
+      "seed": 305419902,
+      "noise_seed": 47,
+      "mode": 2,
+      "cg_iters": 7,
+      "lambda_q16": 1,
+      "sync_offset": 0,
+      "taps": [
+        [
+          0,
+          0,
+          13926,
+          0
+        ],
+        [
+          1,
+          0,
+          4916,
+          -1638
+        ]
+      ],
+      "link_errors": 0,
+      "tx_iq": [
+        [
+          8192,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "rx_iq": [
+        [
+          6963,
+          0
+        ],
+        [
+          2458,
+          -819
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "transport_error": "",
+      "ber": 0.0
+    },
+    {
+      "frame_id": 8,
+      "bits_checked": 256,
+      "bit_errors": 0,
+      "flags": 0,
+      "tx_cycles": 5861,
+      "rx_cycles": 11359,
+      "t_uart_tx_s": 1.742566999999326,
+      "t_uart_rx_s": 1.7877741000011156,
+      "t_channel_s": 0.00043340000047464855,
+      "t_total_s": 3.59598829999959,
+      "clip_tx": 0,
+      "clip_rx": 0,
+      "clip_channel": 0,
+      "noise_variance": 0.0,
+      "seed": 305419903,
+      "noise_seed": 48,
+      "mode": 2,
+      "cg_iters": 7,
+      "lambda_q16": 1,
+      "sync_offset": 0,
+      "taps": [
+        [
+          0,
+          0,
+          13926,
+          0
+        ],
+        [
+          1,
+          0,
+          4916,
+          -1638
+        ]
+      ],
+      "link_errors": 0,
+      "tx_iq": [
+        [
+          8192,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "rx_iq": [
+        [
+          6963,
+          0
+        ],
+        [
+          2458,
+          -819
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "transport_error": "",
+      "ber": 0.0
+    },
+    {
+      "frame_id": 9,
+      "bits_checked": 256,
+      "bit_errors": 0,
+      "flags": 0,
+      "tx_cycles": 5861,
+      "rx_cycles": 11359,
+      "t_uart_tx_s": 1.7482632999999623,
+      "t_uart_rx_s": 1.7845300999997562,
+      "t_channel_s": 0.0011675000005197944,
+      "t_total_s": 3.601491100000203,
+      "clip_tx": 0,
+      "clip_rx": 0,
+      "clip_channel": 0,
+      "noise_variance": 0.0,
+      "seed": 305419904,
+      "noise_seed": 49,
+      "mode": 2,
+      "cg_iters": 7,
+      "lambda_q16": 1,
+      "sync_offset": 0,
+      "taps": [
+        [
+          0,
+          0,
+          13926,
+          0
+        ],
+        [
+          1,
+          0,
+          4916,
+          -1638
+        ]
+      ],
+      "link_errors": 0,
+      "tx_iq": [
+        [
+          8192,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "rx_iq": [
+        [
+          6963,
+          0
+        ],
+        [
+          2458,
+          -819
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "transport_error": "",
+      "ber": 0.0
+    },
+    {
+      "frame_id": 10,
+      "bits_checked": 256,
+      "bit_errors": 0,
+      "flags": 0,
+      "tx_cycles": 5861,
+      "rx_cycles": 11359,
+      "t_uart_tx_s": 1.7539428000000044,
+      "t_uart_rx_s": 1.7904508000010537,
+      "t_channel_s": 0.0008498999995936174,
+      "t_total_s": 3.6142396000013832,
+      "clip_tx": 0,
+      "clip_rx": 0,
+      "clip_channel": 0,
+      "noise_variance": 0.0,
+      "seed": 305419905,
+      "noise_seed": 50,
+      "mode": 2,
+      "cg_iters": 7,
+      "lambda_q16": 1,
+      "sync_offset": 0,
+      "taps": [
+        [
+          0,
+          0,
+          13926,
+          0
+        ],
+        [
+          1,
+          0,
+          4916,
+          -1638
+        ]
+      ],
+      "link_errors": 0,
+      "tx_iq": [
+        [
+          8192,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "rx_iq": [
+        [
+          6963,
+          0
+        ],
+        [
+          2458,
+          -819
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "transport_error": "",
+      "ber": 0.0
+    }
+  ]
+}

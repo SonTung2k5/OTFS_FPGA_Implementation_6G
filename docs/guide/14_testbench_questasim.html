@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chạy testbench bằng QuestaSim - OTFS DE2-115</title>
+<style>
+:root { --bg:#fff; --fg:#1a1d21; --mut:#5b636d; --line:#d8dde3; --code:#f2f4f7; --acc:#0b62c4; }
+@media (prefers-color-scheme: dark) { :root { --bg:#14171a; --fg:#e6e9ed; --mut:#9aa4af; --line:#333a42; --code:#1f242a; --acc:#6cb2ff; } }
+body { margin:0 auto; max-width:1000px; padding:24px 16px 64px; background:var(--bg); color:var(--fg); font:15px/1.55 system-ui,Segoe UI,sans-serif; }
+h1 { font-size:1.6rem; margin:0 0 4px; } h2 { font-size:1.2rem; margin:32px 0 8px; border-bottom:1px solid var(--line); padding-bottom:4px; }
+h3 { font-size:1rem; margin:18px 0 4px; }
+a { color:var(--acc); }
+code, pre { font-family:Consolas,ui-monospace,monospace; font-size:.9em; background:var(--code); border-radius:4px; }
+code { padding:1px 4px; }
+.cmd { display:flex; gap:8px; align-items:flex-start; margin:6px 0; }
+.cmd pre { flex:1; margin:0; padding:8px 10px; white-space:pre-wrap; word-break:break-all; }
+button, input, select { font:inherit; color:var(--fg); background:var(--code); border:1px solid var(--line); border-radius:4px; padding:4px 10px; }
+button { cursor:pointer; }
+.scroll { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; }
+th, td { border:1px solid var(--line); padding:5px 8px; text-align:left; vertical-align:top; }
+.filters { display:flex; gap:8px; flex-wrap:wrap; position:sticky; top:0; background:var(--bg); padding:8px 0; }
+.filters input { flex:1; min-width:200px; }
+.test { border:1px solid var(--line); border-radius:6px; padding:10px 12px; margin:10px 0; }
+.test h3 { margin:0; font-family:Consolas,ui-monospace,monospace; }
+.meta { color:var(--mut); font-size:.88rem; margin:2px 0 6px; }
+.test p { margin:4px 0; }
+figure { margin:10px 0 18px; } figure img { width:100%; border:1px solid var(--line); } figcaption { color:var(--mut); font-size:.9rem; }
+.warn { border-left:4px solid #c98a00; padding:4px 12px; }
+</style>
+</head>
+<body>
+
+<h1>Chạy testbench bằng QuestaSim</h1>
+<p>OTFS TX/RX trên DE2-115. Mọi lệnh chạy từ <b>thư mục gốc repo</b>. Đây là mô phỏng RTL, không thay cho Quartus timing hay đo trên board.</p>
+<p><a href="#prep">Chuẩn bị</a> · <a href="#run">Cách chạy</a> · <a href="#result">Đọc kết quả</a> · <a href="#groups">File .do theo mốc</a> · <a href="#show">Waveform để trình bày</a> · <a href="#list">Danh sách test</a></p>
+
+<h2 id="prep">1. Chuẩn bị</h2>
+<ol>
+<li>Kiểm tra <code>vsim</code> có trong PATH (đã thử với Questa Intel Starter FPGA Edition 2024.3):
+<div class="cmd"><pre>vsim -version</pre></div></li>
+<li>Vào thư mục gốc repo:
+<div class="cmd"><pre>cd E:\RadioComm\OTFS_FPGA_Implementation_6G</pre></div></li>
+<li>Có <code>python</code> trong PATH: <code>tb_vectors_cg</code> (nên cả <code>all</code>) đọc <code>manifest.json</code> qua <code>tb/cg_cases.py</code>.</li>
+</ol>
+
+<h2 id="run">2. Cách chạy</h2>
+
+<h3>2.1 Một testbench, không mở giao diện</h3>
+<p>Tên testbench là tên file trong <code>tb/</code> bỏ đuôi <code>.v</code>.</p>
+<div class="cmd"><pre>vsim -c -do "do tb/run.do tb_crc32"</pre></div>
+
+<h3>2.2 Toàn bộ testbench</h3>
+<p>Chạy hết kể cả khi có test lỗi, cuối cùng in bảng <code>SUMMARY</code> (47 lượt chạy, khoảng 12 phút, riêng <code>tb_p0_long</code> khoảng 5,5 phút). Ghi log ra file để xem lại:</p>
+<div class="cmd"><pre>vsim -c -do "do tb/run.do all" -l build/run_all.log</pre></div>
+
+<h3>2.3 Trong giao diện Questa, xem waveform</h3>
+<ol>
+<li>Mở QuestaSim:
+<div class="cmd"><pre>vsim</pre></div></li>
+<li>Trong cửa sổ <b>Transcript</b>, chuyển thư mục (dùng dấu <code>/</code>):
+<div class="cmd"><pre>cd E:/RadioComm/OTFS_FPGA_Implementation_6G</pre></div></li>
+<li>Chạy test:
+<div class="cmd"><pre>do tb/run.do tb_uart_tx</pre></div></li>
+<li>Cửa sổ <b>Wave</b> đã có tín hiệu ở mức trên cùng của testbench. Bấm <b>Zoom Full</b> (phím <code>f</code>).</li>
+<li>Muốn thêm tín hiệu bên trong DUT: chọn instance ở cửa sổ <b>sim</b>, chuột phải → Add Wave, rồi chạy lại phần mô phỏng:
+<div class="cmd"><pre>restart -f; run -all</pre></div></li>
+</ol>
+<p class="warn">Trong giao diện chỉ dùng <code>tb/run.do</code> và <code>tb/show.do</code>. Các file <code>tb/g*.do</code> kết thúc bằng <code>quit -f</code> nên sẽ <b>đóng Questa</b>.</p>
+
+<h3>2.4 Đổi tham số (profile P2: M=128, N=32, LCP=16)</h3>
+<p>Mọi đối số sau tên testbench được chuyển cho <code>vsim</code>. Ví dụ:</p>
+<div class="cmd"><pre>vsim -c -do "do tb/run.do tb_cp_insert -gM=128 -gN=32 -gLCP=16"</pre></div>
+<p>Cùng ba tham số này dùng được cho <code>tb_cp_remove</code>, <code>tb_chan_apply</code>, <code>tb_cg_solver</code> (lâu nhất, khoảng 4 phút). <code>tb_fft_row_core</code> dùng <code>-gN=32</code>, <code>tb_otfs_tx</code> dùng <code>-gRX=1</code>.</p>
+
+<h3>2.5 Đồng mô phỏng UART với host Python (<code>tb_host_uart</code>)</h3>
+<p>Python gửi từng gói qua file, RTL của board trả lời. Không cần cổng COM. Cần <code>numpy</code> và <code>pyserial</code>. Kết quả lưu trong <code>runs/&lt;thời gian&gt;_questa/</code>.</p>
+<div class="cmd"><pre>python -m tb.host_uart</pre></div>
+<p>So sánh các chế độ detector (G5/G6), đưa byte thẳng vào FIFO, bỏ qua thời gian bit UART:</p>
+<div class="cmd"><pre>python -m tb.host_uart --detector</pre></div>
+
+<h2 id="result">3. Đọc kết quả</h2>
+<ul>
+<li><b>PASS</b>: testbench kết thúc bằng <code>$finish</code>, có dòng <code>PASS tb_...</code>. Lệnh trả exit code 0.</li>
+<li><b>FAIL</b>: testbench dừng bằng <code>$stop</code>, dòng <code>FAIL: ...</code> ngay phía trên nêu lý do. Exit code khác 0.</li>
+<li>Thông báo <code>Break at ... line N</code> sau dòng PASS là bình thường (<code>-onfinish stop</code>).</li>
+<li>Xem exit code trong PowerShell:
+<div class="cmd"><pre>$LASTEXITCODE</pre></div></li>
+</ul>
+<div class="scroll"><table>
+<tr><th>Lỗi</th><th>Cách xử lý</th></tr>
+<tr><td><code>couldn't read file "tb/questa.tcl"</code></td><td>Đang ở sai thư mục. <code>cd</code> về gốc repo.</td></tr>
+<tr><td><code>$readmemh</code> / không mở được file vector</td><td>Cũng do sai thư mục, hoặc thiếu file trong <code>tb/vectors/</code>.</td></tr>
+<tr><td>Lỗi license khi mở <code>vsim</code></td><td>Kiểm tra biến <code>LM_LICENSE_FILE</code> / <code>SALT_LICENSE_SERVER</code> của bản Questa đang gọi (máy có thể cài nhiều bản; xem <code>Get-Command vsim</code>).</td></tr>
+<tr><td><code>UnicodeEncodeError: 'charmap' codec can't encode</code> khi chuyển output của <code>python -m tb.host_uart</code> ra file</td><td>Đặt <code>$env:PYTHONUTF8 = 1</code> rồi chạy lại.</td></tr>
+<tr><td>Còn file <code>taps.hex</code> ở gốc repo</td><td>Lần chạy <code>tb_vectors_cg</code> bị ngắt giữa chừng. Xóa được.</td></tr>
+</table></div>
+
+<h2 id="groups">4. File .do theo mốc (đã có sẵn)</h2>
+<p>Dừng ngay ở test lỗi đầu tiên và tự thoát. Cách gọi:</p>
+<div class="cmd"><pre>vsim -c -do tb/g0.do</pre></div>
+<div class="scroll"><table>
+<tr><th>File</th><th>Nội dung</th></tr>
+<tr><td><code>tb/g0.do</code></td><td>UART, FIFO, CRC32, COBS, packet, HELLO/GET_STATUS trên top</td></tr>
+<tr><td><code>tb/g2.do</code></td><td>Khối TX, FFT, RAM, lõi OTFS, vector P0</td></tr>
+<tr><td><code>tb/g3.do</code></td><td>Khối RX, lõi OTFS, self-test trên board, 4000 frame P0</td></tr>
+<tr><td><code>tb/g3_board.do</code></td><td>Chỉ hai bench self-test trên board</td></tr>
+<tr><td><code>tb/g4.do</code></td><td>Điều khiển frame với lõi thật và một frame trọn vẹn qua UART</td></tr>
+<tr><td><code>tb/g4_board.do</code></td><td>Hồi quy phần board: g0 + self-test + g4</td></tr>
+<tr><td><code>tb/g5.do</code></td><td>Lệnh CSI và các khối detector (CG)</td></tr>
+<tr><td><code>tb/g6.do</code></td><td>Lệnh CSI, training, frame sync, ước lượng kênh</td></tr>
+<tr><td><code>tb/host_uart.do</code></td><td>Do <code>python -m tb.host_uart</code> gọi, không chạy trực tiếp</td></tr>
+</table></div>
+
+<h2 id="show">5. Waveform để trình bày</h2>
+<p>Dùng <code>tb_vectors_p0</code>: một lõi <code>otfs_core</code> phát và thu ba frame P0 (M=16, N=8, CP=2), clock 50 MHz. Mỗi frame có 256 bit = 128 ký hiệu QPSK, thành 144 mẫu sau khi thêm CP.</p>
+<div class="cmd"><pre>vsim -do tb/show.do</pre></div>
+<p>Cửa sổ <b>Wave</b> mở sẵn ở frame 1. Chuyển cảnh bằng menu <b>Bookmarks</b>, theo thứ tự dưới đây. Bấm vào ảnh để xem to.</p>
+
+<h3>Cảnh 1: <code>1_frame1_ideal</code>, toàn bộ đường đi của một frame</h3>
+<figure><a href="../../figures/waveform_demo/1_frame1_ideal.png"><img src="../../figures/waveform_demo/1_frame1_ideal.png" alt="Đọc hai dòng TX stage và RX stage từ trái sang phải: đủ 6 bước."></a><figcaption>Đọc hai dòng TX stage và RX stage từ trái sang phải: đủ 6 bước.</figcaption></figure>
+<div class="scroll"><table>
+<tr><th>Bước trên waveform</th><th>Khối RTL</th><th>Lời giải thích</th></tr>
+<tr><td>1 bits+QPSK</td><td><code>prbs32</code>, <code>qpsk_mapper</code></td><td>Sinh bit giả ngẫu nhiên, cứ 2 bit thành một điểm QPSK, xếp vào lưới delay-Doppler 16×8. <i>QPSK symbol I</i> chỉ có hai mức.</td></tr>
+<tr><td>2 IFFT</td><td><code>otfs_tx</code>, <code>fft_row_core</code></td><td>IFFT 8 điểm theo trục Doppler cho 16 hàng của lưới: đây là phép biến đổi OTFS rút gọn. Kết quả ghi lại vào chính RAM lưới, nên các đường sóng đứng yên.</td></tr>
+<tr><td>3 add CP</td><td><code>cp_insert</code>, <code>iq_quant</code></td><td>Đọc lưới theo cột, thêm CP, lượng tử 16 bit. <i>TX sample I/Q</i> giờ giống tín hiệu nhiều mức, không còn hai mức.</td></tr>
+<tr><td>AFTER CHANNEL</td><td>testbench</td><td>Mẫu sau kênh được nạp vào RAM thu. Kênh do mô hình Python tính sẵn, không nằm trong FPGA.</td></tr>
+<tr><td>4 remove CP</td><td><code>cp_remove</code></td><td>Bỏ CP, xếp mẫu về lưới 16×8.</td></tr>
+<tr><td>5 FFT</td><td><code>otfs_rx</code>, <code>fft_row_core</code></td><td>FFT 8 điểm, phép ngược của bước 2, dùng chung một khối FFT với phía phát.</td></tr>
+<tr><td>6 decide+BER</td><td><code>qpsk_demapper</code>, <code>ber_counter</code></td><td><i>grid RAM out I</i> trở lại đúng hai mức như ở bước 1. Xét dấu để ra bit rồi so với bit đã phát: <i>bit errors</i> = 0.</td></tr>
+</table></div>
+
+<h3>Cảnh 2: <code>5_zoom_cyclic_prefix</code>, CP là gì</h3>
+<figure><a href="../../figures/waveform_demo/5_zoom_cyclic_prefix.png"><img src="../../figures/waveform_demo/5_zoom_cyclic_prefix.png" alt="Hai mẫu đầu (từ 29,61 µs) lặp lại đúng hai mẫu cuối của cột (từ 30,25 µs)."></a><figcaption>Hai mẫu đầu (từ 29,61 µs) lặp lại đúng hai mẫu cuối của cột (từ 30,25 µs).</figcaption></figure>
+<p>Một cột có 2 mẫu CP + 16 mẫu dữ liệu. So hai mẫu đầu với hai mẫu cách đó 16 mẫu (0,64 µs) trên <i>TX sample I</i> và <i>Q</i>: giống nhau, vì CP chép phần đuôi lên đầu.</p>
+
+<h3>Cảnh 3: <code>6_zoom_decide_ideal</code>, so từng cặp bit</h3>
+<figure><a href="../../figures/waveform_demo/6_zoom_decide_ideal.png"><img src="../../figures/waveform_demo/6_zoom_decide_ideal.png" alt="sent bits và received bits trùng nhau; bits checked tăng 2 mỗi ký hiệu."></a><figcaption>sent bits và received bits trùng nhau; bits checked tăng 2 mỗi ký hiệu.</figcaption></figure>
+<p>Bit ghi theo thứ tự {Q, I}. Đường <i>grid RAM out I</i> ở mức thấp (âm) thì bit bên phải là 1, ở mức cao (dương) là 0.</p>
+
+<h3>Cảnh 4: <code>7_zoom_decide_noise</code>, khi có nhiễu 20 dB</h3>
+<figure><a href="../../figures/waveform_demo/7_zoom_decide_noise.png"><img src="../../figures/waveform_demo/7_zoom_decide_noise.png" alt="Hai mức không còn phẳng vì nhiễu, nhưng dấu vẫn đúng nên vẫn 0 lỗi."></a><figcaption>Hai mức không còn phẳng vì nhiễu, nhưng dấu vẫn đúng nên vẫn 0 lỗi.</figcaption></figure>
+
+<h3>Cảnh 5: <code>0_all_three_frames</code>, tổng kết</h3>
+<figure><a href="../../figures/waveform_demo/0_all_three_frames.png"><img src="../../figures/waveform_demo/0_all_three_frames.png" alt="Ba frame: kênh lý tưởng, đến trễ 5 mẫu, nhiễu 20 dB. Cả ba đều 0 lỗi trên 256 bit."></a><figcaption>Ba frame: kênh lý tưởng, đến trễ 5 mẫu, nhiễu 20 dB. Cả ba đều 0 lỗi trên 256 bit.</figcaption></figure>
+<ul>
+<li><b>Nếu thầy hỏi kiểm tra bằng gì:</b> ngoài đếm bit lỗi, testbench so từng mẫu TX và từng ô lưới RX với vector của mô hình Python fixed-point, phải khớp từng bit mới in <code>PASS</code>.</li>
+<li><b>Nếu thầy hỏi thời gian:</b> phát 1764 chu kỳ (35,3 µs), thu 1860 chu kỳ (37,2 µs) ở 50 MHz. Đây là số chu kỳ từ mô phỏng.</li>
+<li><b>Giới hạn:</b> ba frame này thu ở mode 0, chưa có đa đường và chưa bật detector. 768 bit không lỗi là kiểm chức năng, không phải phép đo BER.</li>
+<li><i>sent bits</i> và <i>received bits</i> chỉ có nghĩa trong bước 6. Đường đỏ ở đầu là tín hiệu chưa có giá trị.</li>
+</ul>
+
+<h2 id="list">6. Danh sách test</h2>
+<div class="filters">
+<input id="q" type="search" placeholder="Tìm theo tên, khối RTL, nội dung (ví dụ: uart, cp, kênh)" aria-label="Tìm test">
+<select id="g" aria-label="Lọc theo nhóm"><option value="">Tất cả nhóm</option></select>
+<span id="n"></span>
+</div>
+<div id="tests"></div>
+
+<script>
+// [name, group, RTL under test, .do files, what it checks]
+const T = [
+["tb_reset_sync","Board","rtl/board/reset_sync.v","g0 g4_board","Reset bật bất đồng bộ, nhả đồng bộ sau đúng hai cạnh clock."],
+["tb_uart_tx","Truyền thông","rtl/transport/uart_tx.v","g0 g4_board","Gửi một byte, giữ dữ liệu khi bận, độ dài từng bit và stop bit, hai byte liền nhau."],
+["tb_uart_rx","Truyền thông","rtl/transport/uart_rx.v","g0 g4_board","Baud danh định và lệch ±2, byte liền nhau, stop bit sai báo frame_err, lọc xung nhiễu ngắn."],
+["tb_byte_fifo","Truyền thông","rtl/transport/byte_fifo.v","g0 g4_board","FWFT, đầy, overflow, stall ngẫu nhiên, đường bypass khi rỗng, reset xóa FIFO."],
+["tb_crc32","Truyền thông","rtl/transport/crc32.v","g0 g4_board","CRC-32/ISO-HDLC: chuỗi rỗng, giá trị kiểm tra chuẩn, residue, enable ngắt quãng, clear và reset."],
+["tb_cobs","Truyền thông","rtl/transport/cobs_codec.v","g0 g4_board","Encoder, decoder và nối tiếp enc→dec với các vector biên (khối 254 byte, nhiều byte 0), có và không có stall."],
+["tb_packet_endpoint","Truyền thông","rtl/transport/packet_endpoint.v","g0 g4_board","Nhận request, mã lỗi, timeout gói cụt, giới hạn độ dài, đọc payload, hai gói liên tiếp, đường response."],
+["tb_frame_ctrl_g0","Board","rtl/board/frame_ctrl.v","g0 g4_board","HELLO (P0 và P2), GET_STATUS, bộ đếm lỗi link và bão hòa, frame_id sai, opcode lạ, echo seq, giữ response khi endpoint bận."],
+["tb_top_g0","Toàn board","rtl/board/de2_115_top.v","g0 g4_board","Qua chân UART: heartbeat LED, HELLO, GET_STATUS, CRC sai thì im lặng, rác rồi HELLO, reset giữa gói."],
+["tb_prbs32","TX","rtl/tx/prbs32.v","g2","Chuỗi bit đúng so với tham chiếu tính độc lập bằng Python, bỏ qua start lặp, abort giữa chừng."],
+["tb_qpsk_mapper","TX","rtl/tx/qpsk_mapper.v","g2","Ánh xạ cặp bit sang điểm QPSK với từ ngẫu nhiên và stall."],
+["tb_iq_quant","Dùng chung","rtl/common/iq_quant.v","g2","Lượng tử hóa I/Q: các trường hợp biên tính tay (làm tròn half-even, clip) và từ ngẫu nhiên có stall."],
+["tb_frame_ram","Dùng chung","rtl/common/frame_ram.v","g2","Ghi đầy, đọc lại trên cả hai port, ghi ngẫu nhiên port A trong khi đọc hai port."],
+["tb_fft_row_core","Dùng chung","rtl/common/fft_row_core.v","g2","FFT/IFFT một hàng so với DFT unitary số thực, stall ngẫu nhiên, reset giữa hàng, bão hòa. run.do chạy N=8 và N=32."],
+["tb_otfs_tx","TX","rtl/tx/otfs_tx.v, rtl/rx/otfs_rx.v","g2 g3","Biến đổi theo hàng trên grid_ram so với (I)DFT số thực. RX=0 kiểm TX, RX=1 kiểm RX (g3)."],
+["tb_cp_insert","TX","rtl/tx/cp_insert.v","g2","Mỗi ô lưới chứa chính địa chỉ của nó, kiểm thứ tự phát và chèn CP."],
+["tb_cp_remove","RX","rtl/rx/cp_remove.v","g3","Bỏ CP từ rx_ram sang grid_ram với các vị trí bắt đầu dữ liệu khác nhau."],
+["tb_qpsk_demapper","RX","rtl/rx/qpsk_demapper.v","g3","Quyết định cứng QPSK trên 20 frame, gồm cả giá trị 0 và ±1."],
+["tb_ber_counter","RX","rtl/rx/ber_counter.v","g3","Đếm bit và bit lỗi với ref_bit_ram thật, có lỗi ngẫu nhiên và lỗi chèn (inject)."],
+["tb_otfs_core","Lõi OTFS","rtl/common/otfs_core.v","g2 g3","Đầu cuối P0: mẫu TX so với tham chiếu, loopback 0 lỗi, trễ, lỗi chèn, tín hiệu đảo, abort, detector đa đường, tự đồng bộ, ước lượng kênh (mode 2) và các trường hợp thất bại."],
+["tb_vectors_p0","Lõi OTFS","otfs_core + tb/vectors/p0","g2","TX và RX khớp từng bit với vector fixed-point sinh từ mô hình Python (P0)."],
+["tb_vectors_cg","Detector","otfs_core + tb/vectors/p0, p2","","Detector CG khớp từng bit với vector mô hình: 3 case P0 và 5 case P2 (nhiều kênh, mode 1 và 2). run.do tự ghi taps.hex và plusargs."],
+["tb_loopback_selftest","Board","rtl/board/loopback_selftest.v","g3 g3_board g4_board","Self-test với lõi thật, 3 frame: chạy lại xóa bộ đếm, bấm khi đang bận, lỗi chèn, seed 0 được đổi thành 1."],
+["tb_top_selftest","Toàn board","rtl/board/de2_115_top.v","g3 g3_board g4_board","KEY[1] khởi động self-test, chống dội phím, bản SELFTEST=0 vẫn trả lời HELLO."],
+["tb_p0_long","Toàn board","rtl/board/de2_115_top.v","g3","4000 frame P0 qua self-test: 0 lỗi trên 1 024 000 bit. Test chạy lâu."],
+["tb_frame_ctrl","Board","rtl/board/frame_ctrl.v + lõi thật","g4 g4_board","Mọi lệnh START_TX, READ_TX, BEGIN_RX, WRITE_RX, COMMIT_RX, START_RX, ABORT, RELEASE: tham số sai, sai trạng thái, hai frame; mẫu TX so với tx_dump.hex."],
+["tb_top_g4","Toàn board","rtl/board/de2_115_top.v","g4 g4_board","Một frame P0 trọn vẹn qua UART; CRC sai, sai frame_id, timeout giữa gói, LED báo BER và clip."],
+["tb_frame_ctrl_g5","Board","rtl/board/frame_ctrl.v + tb/stubs/otfs_core_tapstub.v","g5 g6","SET_CSI, START_RX mode 1/2, READ_TAPS, các bit CAPS, khung training. Dùng lõi giả nên chỉ kiểm phần điều khiển."],
+["tb_complex_mac","Detector","rtl/common/complex_mac.v","g5","Nhân cộng phức (thường và liên hợp) so với tính 64 bit, tổng lớn nhất, reset giữa tổng."],
+["tb_vec_alu","Detector","rtl/common/vec_alu.v","g5","a ± k·b/65536, làm tròn half-even, bão hòa."],
+["tb_fixed_div","Detector","rtl/common/fixed_div.v","g5","Chia fixed-point, kiểm thương bằng phép nhân ngược, báo lỗi khi không hợp lệ."],
+["tb_phase_nco","Detector","rtl/rx/phase_nco.v","g5","cos/sin: đúng tại 64 góc bảng, khớp bit với quy tắc, gần cos/sin thật."],
+["tb_chan_apply","Detector","rtl/rx/chan_apply.v","g5","Áp kênh xuôi và liên hợp khớp bit với tham chiếu cả burst, bão hòa, reset."],
+["tb_cg_solver","Detector","rtl/rx/cg_solver.v","g5","Khớp bit với cùng thuật toán viết bằng vòng lặp; tín hiệu gốc được khôi phục; giới hạn vòng lặp, chia lỗi, bão hòa, reset."],
+["tb_training_gen","Ước lượng kênh","rtl/tx/training_gen.v","g6","4096 mẫu training, 16 xung, có stall."],
+["tb_frame_sync","Ước lượng kênh","rtl/rx/frame_sync.v","g6","Tìm đúng offset, giới hạn offset, ngưỡng nhiễu, full scale, reset."],
+["tb_vec_angle","Ước lượng kênh","rtl/common/vec_angle.v","g6","Góc và biên độ so với atan2 và sqrt."],
+["tb_channel_estimator","Ước lượng kênh","rtl/rx/channel_estimator.v","g6","Tìm lại các đường truyền đã biết, chọn 4 đường mạnh nhất, từng điều kiện thất bại và ngưỡng của nó, reset."],
+["tb_host_uart","Đồng mô phỏng","rtl/board/de2_115_top.v + host/","host_uart","Host Python thật: 10 frame identity (0 lỗi) và 1 frame AWGN 20 dB. Chạy bằng python -m tb.host_uart, không qua run.do."],
+];
+
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+const fold = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+const box = document.getElementById("tests"), q = document.getElementById("q"), g = document.getElementById("g");
+
+for (const group of [...new Set(T.map(t => t[1]))]) g.append(el("option", group));
+for (const [name, group, dut, files, what] of T) {
+  const d = el("div", "", "test");
+  d.id = name;
+  d.dataset.group = group;
+  d.dataset.text = fold([name, group, dut, files, what].join(" "));
+  const cmd = el("div", "", "cmd");
+  cmd.append(el("pre", name === "tb_host_uart" ? "python -m tb.host_uart" : `vsim -c -do "do tb/run.do ${name}"`));
+  const inDo = files ? files.split(" ").map(f => `tb/${f}.do`).join(", ") : "chỉ tb/run.do";
+  d.append(el("h3", name), el("div", `${group} · DUT: ${dut} · File: tb/${name}.v · Có trong: ${inDo}`, "meta"), el("p", what), cmd);
+  box.append(d);
+}
+
+function filter() {
+  let shown = 0;
+  for (const d of box.children) {
+    const ok = d.dataset.text.includes(fold(q.value.trim())) && (!g.value || d.dataset.group === g.value);
+    d.hidden = !ok;
+    shown += ok;
+  }
+  document.getElementById("n").textContent = `${shown}/${T.length} test`;
+}
+q.addEventListener("input", filter);
+g.addEventListener("change", filter);
+filter();
+
+for (const cmd of document.querySelectorAll(".cmd")) {
+  const b = el("button", "Chép");
+  b.onclick = () => navigator.clipboard.writeText(cmd.querySelector("pre").textContent)
+    .then(() => { b.textContent = "Đã chép"; setTimeout(() => b.textContent = "Chép", 1200); });
+  cmd.append(b);
+}
+</script>
+</body>
+</html>
