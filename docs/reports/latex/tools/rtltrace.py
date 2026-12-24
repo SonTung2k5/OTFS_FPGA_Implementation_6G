@@ -1,6 +1,6 @@
 """Instance-to-instance connections of every module in rtl/, followed through wires and assigns."""
-import re, glob
-R='/home/legion/OTFS_FPGA_Implementation_6G/'
+import re, glob, pathlib
+R=pathlib.Path(__file__).resolve().parents[4].as_posix()+'/'
 def paren(s,i):
     d=0
     for j in range(i,len(s)):

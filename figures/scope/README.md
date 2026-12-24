@@ -46,13 +46,3 @@ Máy Keysight EDUX1002G, đo ngõ ra DAC R2R của DE2-115, bản nạp `build/d
 | `vi_tri_nut_bam.png` | Đánh số nút trên mặt máy |
 
 Giá trị trong các hình chồng được số hóa từ ảnh chụp. Khi lên slide, ghi chú "số hóa từ ảnh chụp oscilloscope".
-
-## Không dùng, `khong_dung/`
-
-Ảnh chụp lúc cài sai trigger hoặc time/div. Không đưa vào slide.
-
-## Còn thiếu
-
-- [ ] Kênh lý tưởng, `SW0` xuống và lên
-- [ ] Xung `core_rx_busy` ở chân 2
-- [ ] Màn hình app

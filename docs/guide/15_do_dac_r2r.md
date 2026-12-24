@@ -216,4 +216,3 @@ Tên ảnh PNG và thư mục runs/ tương ứng =
 ## Nguồn
 
 - [Terasic, DE2-115 User Manual](https://www.cl.cam.ac.uk/teaching/1213/ECAD+Arch/labs/files/DE2_115_User_manual.pdf): `SW` bảng 4-1, JP5 mục 4.8 và bảng 4-12, JP6 bảng 4-11.
-- Bản thiết kế: [2026-12-23-dac-r2r-waveform-design.md](../superpowers/specs/2026-12-23-dac-r2r-waveform-design.md).

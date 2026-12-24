@@ -11,7 +11,7 @@ import threading
 import time
 import numpy as np
 
-REPO = Path("/home/legion/OTFS_FPGA_Implementation_6G")
+REPO = Path(__file__).resolve().parents[2]
 WAVE_DIR = REPO / "runs/waveforms"
 VBUILD = WAVE_DIR / "_vbuild"
 SUITE_DIR = WAVE_DIR / "suite"

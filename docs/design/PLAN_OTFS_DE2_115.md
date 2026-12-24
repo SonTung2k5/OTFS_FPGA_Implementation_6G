@@ -1,7 +1,5 @@
 # Kế hoạch triển khai OTFS trên một DE2-115 và một PC
 
-> **Cho agent triển khai:** Dùng `superpowers:subagent-driven-development` hoặc `superpowers:executing-plans` để thực hiện từng mốc. Chỉ đánh dấu checkbox khi có bằng chứng tương ứng.
-
 **Mục tiêu** — Demo P0 chạy đủ vòng TX → kênh số → RX qua một PC, với FPGA sinh bit, khôi phục bit và đếm lỗi.
 
 **Kiến trúc** — Một DE2-115 chạy cả TX và RX. Một PC nạp bitstream qua USB-Blaster/JTAG và dùng một cổng COM qua bộ chuyển USB–RS-232 để nhận I/Q từ FPGA, chạy mô hình kênh cục bộ, gửi lại I/Q cùng `frame_id` và hiển thị kết quả.

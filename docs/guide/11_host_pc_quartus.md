@@ -12,7 +12,7 @@ Push-Location $lab
 python -m pytest -q
 ```
 
-[prepare.ps1](../../fpga/de2_115/prepare.ps1) sao chép mã nguồn hiện tại từ workspace vào thư mục mới trong `build/`, gồm cả các file mới chưa được Git theo dõi nếu không bị ignore. Board top đã nối `.TRAIN_EN(CORE_TRAIN)` cho `u_core` theo [ghi chú bàn giao](../design/block_specs/NOTE_ban_giao_Khoi.md). Sau khi chỉnh source, chạy lại script từ gốc để tạo bản mới.
+[prepare.ps1](../../fpga/de2_115/prepare.ps1) sao chép mã nguồn hiện tại từ workspace vào thư mục mới trong `build/`, gồm cả các file mới chưa được Git theo dõi nếu không bị ignore. Board top đã nối `.TRAIN_EN(CORE_TRAIN)` cho `u_core`. Sau khi chỉnh source, chạy lại script từ gốc để tạo bản mới.
 
 ## Mô phỏng không cần bo
 

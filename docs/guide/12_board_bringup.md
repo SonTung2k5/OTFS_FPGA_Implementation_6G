@@ -10,7 +10,7 @@ The older Vietnamese guide [11_host_pc_quartus.md](11_host_pc_quartus.md) has th
 |---|---|---|---|
 | 1 | Self-test build runs on the board | LEDG[5] lights after KEY[1]: 4,000 frames, 1,024,000 bits, 0 errors | guide 11 |
 | 2 | Serial link works | `--probe` prints `caps=0x7`, `state=0`, `link_errors=0` | guide 11 |
-| 3 | G4: 10 identity frames | IDs 1 to 10 in order, 0 bit errors in 2,560 bits, no link error, no flag | plan, CLAUDE.md |
+| 3 | G4: 10 identity frames | IDs 1 to 10 in order, 0 bit errors in 2,560 bits, no link error, no flag | plan |
 | 4 | Modes R1 and R2 | flags 0; R1 returns exactly the paths sent; R2 within the tolerances of section 6 | guide 11 |
 | 5 | Board against model | the board's RX file gives the same bits as the fixed-point model | Huy's `model.sweep.compare_runs` |
 | 6 | Large configuration | same as 3 and 4 for the large build | guide 11 |

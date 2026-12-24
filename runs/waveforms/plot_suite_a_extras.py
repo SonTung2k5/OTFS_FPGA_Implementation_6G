@@ -11,7 +11,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-SUITE_DIR = Path("/home/legion/OTFS_FPGA_Implementation_6G/runs/waveforms/suite")
+SUITE_DIR = Path(__file__).resolve().parent / "suite"
 
 plt.rcParams.update({
     "font.family": "serif",

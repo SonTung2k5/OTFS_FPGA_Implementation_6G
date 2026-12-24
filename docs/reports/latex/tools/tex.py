@@ -1,6 +1,6 @@
 """English LaTeX parts: TikZ diagrams, survey tables, module table."""
-import re, scenes as sc
-R='/home/legion/OTFS_FPGA_Implementation_6G/'; L=R+'docs/reports/latex/'
+import re, pathlib, scenes as sc
+R=pathlib.Path(__file__).resolve().parents[4].as_posix()+'/'; L=R+'docs/reports/latex/'
 SUB=[('thanh ghi header','header registers'),('16 xung training','16 training pulses'),('tối đa 4','at most 4'),('ngưỡng 3W','threshold 3W'),
  ('FSM 14 trạng thái','14-state FSM'),('Ghép gói (FSM ph)','Packet builder (FSM ph)'),('Kiểm tra gói','Packet check'),('Làm tròn gain','Round gain'),
  ('Làm tròn','Rounding'),('Chọn path','Select paths'),('Thanh ghi trễ','Delay register'),('bit lỗi','bit errors'),('bit đã phát','transmitted bits'),

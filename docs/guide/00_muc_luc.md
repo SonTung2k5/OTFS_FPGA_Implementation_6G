@@ -20,7 +20,6 @@
 | 13 | [Kế hoạch đo bằng Keysight EDUX1002G](13_do_oscilloscope_edux1002g.md) | Nối probe tại DB9 và GPIO, cài scope, sáu thí nghiệm và giá trị phải thấy | — |
 | 14 | [Chạy testbench bằng QuestaSim](14_testbench_questasim.html) | `tb/run.do` (một test, tất cả, GUI), file `.do` theo mốc và danh sách testbench có ô tìm kiếm (mở bằng trình duyệt) | — |
 | 15 | [Xem sóng trước và sau kênh bằng DAC R2R](15_do_dac_r2r.md) | Nối mạch R2R 8 bit vào JP5, gạt `SW0` để đổi sóng, đo FFT và đối chiếu BER | — |
-| 16 | [Kịch bản đo và trình bày với R2](16_kich_ban_do_R2.md) | Năm kịch bản đo, lời nói, giá trị phải thấy, checklist và phiếu ghi | — |
 
 ---
 **Tiếp theo:** [1. Tổng quan dự án →](01_tong_quan_du_an.md)
